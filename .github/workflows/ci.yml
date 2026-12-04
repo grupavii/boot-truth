@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Set up JDK ${{ matrix.java }}
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
@@ -30,8 +30,11 @@ jobs:
 
       - name: Smoke-test boot-truth-diff CLI on sample Boot 3 -> Boot 4 snapshots
         run: |
+          ./gradlew :boot-truth-diff:installDist --quiet
           set +e
-          ./gradlew :boot-truth-diff:run --quiet --args="samples/baseline-boot3.json samples/target-boot4.json --format markdown --fail-on-regression"
+          ./boot-truth-diff/build/install/boot-truth-diff/bin/boot-truth-diff \
+            samples/baseline-boot3.json samples/target-boot4.json \
+            --format markdown --fail-on-regression
           STATUS=$?
           set -e
           test "$STATUS" -eq 2

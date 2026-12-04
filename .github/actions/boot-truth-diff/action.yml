@@ -38,8 +38,12 @@ runs:
           EXTRA_FLAGS="--fail-on-regression"
         fi
 
+        ./gradlew :boot-truth-diff:installDist --quiet
+
         set +e
-        ./gradlew :boot-truth-diff:run --quiet --args="${{ inputs.baseline }} ${{ inputs.target }} --format markdown ${EXTRA_FLAGS}" > "${REPORT_FILE}"
+        ./boot-truth-diff/build/install/boot-truth-diff/bin/boot-truth-diff \
+          "${{ inputs.baseline }}" "${{ inputs.target }}" \
+          --format markdown ${EXTRA_FLAGS} > "${REPORT_FILE}"
         EXIT_CODE=$?
         set -e
 
