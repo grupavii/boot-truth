@@ -52,12 +52,14 @@ class InfrastructureContractTest(
 }
 ```
 
-### 3. Enable opt-in startup guard in `application.yml`
+### 3. Enable opt-in startup guard & live property verification in `application.yml`
 
 ```yaml
 boot-truth:
   enabled: true
   mode: FAIL # WARN (default) logs diagnostics; FAIL aborts startup in CI/staging
+  live-verification:
+    enabled: true # Optional: verify live bean values (Hikari, Cache, Virtual Threads, R2DBC, Micrometer, Security, Kafka)
 ```
 
 ### 4. Diff `/actuator/conditions` before a Spring Boot 3 → 4 cutover (10-second demo)
@@ -110,7 +112,7 @@ bootTruthDiff {
 
 ---
 
-## Built-In Rule Catalog (v0.1)
+## Built-In Rule Catalog (v0.3)
 
 | Rule ID | Watched Property Prefix | Expected Consumer | Silent Production Trap Prevented |
 |---|---|---|---|
@@ -120,6 +122,12 @@ bootTruthDiff {
 | `BT-RSOCKET-001` | `spring.rsocket.server.fragment-size` | `RSocketServerAutoConfiguration$EmbeddedServerConfiguration` | WebFlux WebSocket RSocket ignoring `fragment-size` (`16MB` frame crash) |
 | `BT-KAFKA-001` | `spring.kafka.listener` | `KafkaAnnotationDrivenConfiguration#kafkaListenerContainerFactory` | Custom listener factory dropping YAML concurrency & Virtual Threads |
 | `BT-SEC-001` | `spring.security` | `ServletWebSecurityAutoConfiguration` / `ReactiveWebSecurityAutoConfiguration` | Servlet security chain silently skipped in reactive WebFlux context |
+| `BT-OBS-001` | `management.otlp.metrics.export` | `OtlpMetricsExportAutoConfiguration` | Boot 4 missing `spring-boot-starter-opentelemetry` silently falling back to `SimpleMeterRegistry` |
+| `BT-OBS-002` | `management.prometheus.metrics.export` | `PrometheusMetricsExportAutoConfiguration` | Missing `micrometer-registry-prometheus` silently falling back to `SimpleMeterRegistry` |
+| `BT-R2DBC-001` | `spring.r2dbc.pool` | `ConnectionFactoryConfigurations$PoolConfiguration$PooledConnectionFactoryConfiguration` | Missing `r2dbc-pool` or custom `ConnectionFactory` silently falling back to unpooled connections |
+| `BT-AMQP-001` | `spring.rabbitmq.listener` | `RabbitAnnotationDrivenConfiguration#simpleRabbitListenerContainerFactory` | Custom RabbitMQ listener factory dropping YAML concurrency & prefetch |
+| `BT-VTHREADS-001` | `spring.threads.virtual.enabled=true` | `TaskExecutorConfigurations$TaskExecutorConfiguration#applicationTaskExecutorVirtualThreads` | Custom `Executor` bean silently reverting `@Async` to platform threads |
+| `BT-TASK-001` | `spring.task.execution.pool` | `TaskExecutorConfigurations$TaskExecutorConfiguration#applicationTaskExecutor` | Enabling Virtual Threads silently ignoring pool caps (unbounded concurrency) |
 
 ---
 

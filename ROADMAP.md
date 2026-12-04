@@ -2,7 +2,7 @@
 
 This roadmap tracks completed milestones and upcoming work for **BootTruth** (`eu.grupavii.boottruth`) on the path from core foundation to `v1.0.0`.
 
-> **Current status:** `v0.2.0` complete · `v0.3.0` in progress · Preparing for Maven Central release.
+> **Current status:** `v0.3.0` complete · Next up: `v0.4.0` Maven Central release & public launch.
 
 ---
 
@@ -30,7 +30,7 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ---
 
-## v0.3.0 — Live Property-Value Verification 🚧
+## v0.3.0 — Live Property-Value Verification ✅
 
 - [x] Runtime bean contract assertions in `BootTruthAssertions`:
   - `assertNoSilentCacheFallback()`
@@ -38,8 +38,9 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
   - `assertKafkaListenerConfigApplied(...)`
   - `assertSecurityFilterChainPresent()`
   - `assertRSocketCustomizerPresent()`
-- [ ] Optional live bean/property-value verification inside `boot-truth-starter` at application startup
-- [ ] Additional built-in rules for high-impact Boot 4 migration & runtime traps (e.g., Observability/Micrometer, R2DBC, AMQP/RabbitMQ, Virtual Threads)
+  - `assertLivePropertiesApplied()`
+- [x] Optional live bean/property-value verification inside `boot-truth-starter` at application startup (`boot-truth.live-verification.enabled=true`, `LivePropertyVerifier`, `BuiltInLiveChecks`, plus custom `LivePropertyCheck` bean SPI)
+- [x] Additional built-in rules for high-impact Boot 4 migration & runtime traps (`BT-OBS-001` OTLP / OpenTelemetry, `BT-OBS-002` Prometheus, `BT-R2DBC-001` R2DBC Pool, `BT-AMQP-001` RabbitMQ Listener, `BT-VTHREADS-001` Virtual Threads Executor, `BT-TASK-001` Task Execution Pool)
 
 ---
 

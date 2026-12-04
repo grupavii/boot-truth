@@ -21,6 +21,7 @@ class InfrastructureContractExampleTest {
         fun `healthy service passes all BootTruth infrastructure contracts`() {
             BootTruthAssertions.verify(context)
                 .assertNoOrphanedProperties()
+                .assertLivePropertiesApplied()
                 .assertNoSilentCacheFallback()
                 .assertHikariPoolConfigApplied(expectedMaxPoolSize = 25, expectedConnectionTimeoutMs = 5_000L)
         }
@@ -40,6 +41,14 @@ class InfrastructureContractExampleTest {
             }
                 .isInstanceOf(AssertionError::class.java)
                 .hasMessageContaining("BT-JDBC-001")
+
+            assertThatThrownBy {
+                BootTruthAssertions.verify(context).assertLivePropertiesApplied()
+            }
+                .isInstanceOf(AssertionError::class.java)
+                .hasMessageContaining("LIVE-JDBC-001")
+                .hasMessageContaining("25")
+                .hasMessageContaining("10")
 
             assertThatThrownBy {
                 BootTruthAssertions.verify(context).assertHikariPoolConfigApplied(expectedMaxPoolSize = 25)

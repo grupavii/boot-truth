@@ -1,8 +1,11 @@
 package eu.grupavii.boottruth.junit
 
 import com.zaxxer.hikari.HikariDataSource
+import eu.grupavii.boottruth.core.BuiltInLiveChecks
 import eu.grupavii.boottruth.core.BuiltInRules
 import eu.grupavii.boottruth.core.ConditionReportAssert
+import eu.grupavii.boottruth.core.LivePropertyCheck
+import eu.grupavii.boottruth.core.LivePropertyVerifier
 import eu.grupavii.boottruth.core.OrphanedPropertyGuard
 import eu.grupavii.boottruth.core.PropertyConsumerRule
 import org.springframework.cache.CacheManager
@@ -17,6 +20,8 @@ class BootTruthAssertions private constructor(
     private val context: ConfigurableApplicationContext,
     private val customRules: MutableList<PropertyConsumerRule> = mutableListOf(),
     private val ignoredRuleIds: MutableSet<String> = mutableSetOf(),
+    private val customLiveChecks: MutableList<LivePropertyCheck> = mutableListOf(),
+    private val ignoredLiveCheckIds: MutableSet<String> = mutableSetOf(),
 ) {
 
     fun withCustomRules(vararg rules: PropertyConsumerRule): BootTruthAssertions = apply {
@@ -27,12 +32,35 @@ class BootTruthAssertions private constructor(
         ignoredRuleIds += ruleIds
     }
 
+    fun withCustomLiveChecks(vararg checks: LivePropertyCheck): BootTruthAssertions = apply {
+        customLiveChecks += checks
+    }
+
+    fun ignoringLiveChecks(vararg checkIds: String): BootTruthAssertions = apply {
+        ignoredLiveCheckIds += checkIds
+    }
+
     fun assertNoOrphanedProperties(): BootTruthAssertions = apply {
         val guard = OrphanedPropertyGuard(
             rules = BuiltInRules.defaults() + customRules,
             disabledRuleIds = ignoredRuleIds,
         )
         val report = guard.inspect(context)
+        if (report.hasViolations) {
+            throw AssertionError(report.formatReport())
+        }
+    }
+
+    /**
+     * Verifies that explicitly configured YAML/environment property values actually took effect
+     * on the live instantiated Spring beans via [LivePropertyVerifier].
+     */
+    fun assertLivePropertiesApplied(): BootTruthAssertions = apply {
+        val verifier = LivePropertyVerifier(
+            checks = BuiltInLiveChecks.defaults() + customLiveChecks,
+            disabledCheckIds = ignoredLiveCheckIds,
+        )
+        val report = verifier.verify(context)
         if (report.hasViolations) {
             throw AssertionError(report.formatReport())
         }

@@ -10,10 +10,16 @@ class BootTruthProperties {
     var mode: Mode = Mode.WARN
     var disabledRules: MutableSet<String> = mutableSetOf()
     var customRules: MutableList<CustomRuleProperty> = mutableListOf()
+    var liveVerification: LiveVerificationProperties = LiveVerificationProperties()
 
     enum class Mode {
         WARN,
         FAIL,
+    }
+
+    class LiveVerificationProperties {
+        var enabled: Boolean = false
+        var disabledChecks: MutableSet<String> = mutableSetOf()
     }
 
     class CustomRuleProperty {
@@ -23,6 +29,9 @@ class BootTruthProperties {
         var description: String = "Configured properties have no active auto-configuration consumer."
         var remediation: String = "Check @Conditional negative matches in /actuator/conditions or --debug output."
         var severity: RuleSeverity = RuleSeverity.ERROR
+        var requiredPropertyValues: MutableMap<String, String> = mutableMapOf()
+        var disabledWhenPropertyValues: MutableMap<String, String> = mutableMapOf()
+        var ignoreWhenAbsentFromReport: Boolean = false
 
         fun toRule(): PropertyConsumerRule = PropertyConsumerRule(
             id = id,
@@ -31,6 +40,9 @@ class BootTruthProperties {
             description = description,
             remediation = remediation,
             severity = severity,
+            requiredPropertyValues = requiredPropertyValues.toMap(),
+            disabledWhenPropertyValues = disabledWhenPropertyValues.toMap(),
+            ignoreWhenAbsentFromReport = ignoreWhenAbsentFromReport,
         )
     }
 }

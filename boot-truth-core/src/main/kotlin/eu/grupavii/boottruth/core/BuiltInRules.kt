@@ -66,6 +66,69 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
+    val OBSERVABILITY_OTLP_METRICS_BACKOFF = PropertyConsumerRule(
+        id = "BT-OBS-001",
+        propertyPrefixes = listOf("management.otlp.metrics.export"),
+        expectedConsumers = listOf("OtlpMetricsExportAutoConfiguration"),
+        description = "management.otlp.metrics.export.* properties are configured, but OtlpMetricsExportAutoConfiguration did not match (in Spring Boot 4, OTLP metrics export requires both micrometer-registry-otlp and spring-boot-starter-opentelemetry).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-opentelemetry and io.micrometer:micrometer-registry-otlp (plus spring-boot-starter-actuator) so metrics do not silently fall back to SimpleMeterRegistry.",
+        severity = RuleSeverity.ERROR,
+        disabledWhenPropertyValues = mapOf("management.otlp.metrics.export.enabled" to "false"),
+    )
+
+    val OBSERVABILITY_PROMETHEUS_METRICS_BACKOFF = PropertyConsumerRule(
+        id = "BT-OBS-002",
+        propertyPrefixes = listOf("management.prometheus.metrics.export"),
+        expectedConsumers = listOf("PrometheusMetricsExportAutoConfiguration"),
+        description = "management.prometheus.metrics.export.* properties are configured, but PrometheusMetricsExportAutoConfiguration did not match (metrics may silently fall back to SimpleMeterRegistry).",
+        remediation = "Add io.micrometer:micrometer-registry-prometheus and spring-boot-starter-actuator to the classpath and verify a PrometheusMeterRegistry bean is active.",
+        severity = RuleSeverity.ERROR,
+        disabledWhenPropertyValues = mapOf("management.prometheus.metrics.export.enabled" to "false"),
+    )
+
+    val R2DBC_POOL_BACKOFF = PropertyConsumerRule(
+        id = "BT-R2DBC-001",
+        propertyPrefixes = listOf("spring.r2dbc.pool"),
+        expectedConsumers = listOf("ConnectionFactoryConfigurations\$PoolConfiguration\$PooledConnectionFactoryConfiguration"),
+        description = "spring.r2dbc.pool.* properties are configured, but PooledConnectionFactoryConfiguration did not match (risk of silent fallback to unpooled ConnectionFactory or custom bean override).",
+        remediation = "Ensure io.r2dbc:r2dbc-pool and spring-boot-starter-r2dbc are on the classpath, and mark auxiliary ConnectionFactory beans with @Bean(defaultCandidate = false).",
+        severity = RuleSeverity.ERROR,
+        disabledWhenPropertyValues = mapOf("spring.r2dbc.pool.enabled" to "false"),
+    )
+
+    val AMQP_RABBIT_LISTENER_BACKOFF = PropertyConsumerRule(
+        id = "BT-AMQP-001",
+        propertyPrefixes = listOf("spring.rabbitmq.listener"),
+        expectedConsumers = listOf(
+            "RabbitAnnotationDrivenConfiguration#simpleRabbitListenerContainerFactory",
+            "RabbitAnnotationDrivenConfiguration#directRabbitListenerContainerFactory",
+        ),
+        description = "spring.rabbitmq.listener.* properties are configured, but Spring Boot's RabbitMQ listener container factory auto-configuration did not match (concurrency, prefetch, and Virtual Threads may be silently ignored).",
+        remediation = "Ensure spring-boot-starter-amqp is on the classpath, and inject SimpleRabbitListenerContainerFactoryConfigurer or DirectRabbitListenerContainerFactoryConfigurer instead of building a bare factory bean.",
+        severity = RuleSeverity.ERROR,
+    )
+
+    val VIRTUAL_THREADS_EXECUTOR_BACKOFF = PropertyConsumerRule(
+        id = "BT-VTHREADS-001",
+        propertyPrefixes = listOf("spring.threads.virtual.enabled"),
+        expectedConsumers = listOf("TaskExecutorConfigurations\$TaskExecutorConfiguration#applicationTaskExecutorVirtualThreads"),
+        description = "spring.threads.virtual.enabled=true is configured, but TaskExecutorConfiguration#applicationTaskExecutorVirtualThreads backed off (e.g., due to a custom Executor bean reverting @Async execution to platform threads).",
+        remediation = "Remove the custom Executor bean, mark auxiliary executors with @Bean(defaultCandidate = false), or build a SimpleAsyncTaskExecutor with setVirtualThreads(true).",
+        severity = RuleSeverity.ERROR,
+        requiredPropertyValues = mapOf("spring.threads.virtual.enabled" to "true"),
+        ignoreWhenAbsentFromReport = true,
+    )
+
+    val TASK_EXECUTION_POOL_ORPHANED = PropertyConsumerRule(
+        id = "BT-TASK-001",
+        propertyPrefixes = listOf("spring.task.execution.pool"),
+        expectedConsumers = listOf("TaskExecutorConfigurations\$TaskExecutorConfiguration#applicationTaskExecutor"),
+        description = "spring.task.execution.pool.* properties are configured, but platform ThreadPoolTaskExecutor auto-configuration backed off (commonly triggered when enabling spring.threads.virtual.enabled=true, which silently switches to unbounded SimpleAsyncTaskExecutor, or by a custom Executor bean).",
+        remediation = "When using Virtual Threads, replace spring.task.execution.pool.* with spring.task.execution.simple.concurrency-limit; otherwise mark auxiliary Executor beans with @Bean(defaultCandidate = false).",
+        severity = RuleSeverity.ERROR,
+        ignoreWhenAbsentFromReport = true,
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -74,5 +137,11 @@ object BuiltInRules {
         RSOCKET_FRAGMENT_SIZE_ORPHANED,
         KAFKA_LISTENER_BACKOFF,
         SECURITY_WEB_CHAIN_SKIPPED,
+        OBSERVABILITY_OTLP_METRICS_BACKOFF,
+        OBSERVABILITY_PROMETHEUS_METRICS_BACKOFF,
+        R2DBC_POOL_BACKOFF,
+        AMQP_RABBIT_LISTENER_BACKOFF,
+        VIRTUAL_THREADS_EXECUTOR_BACKOFF,
+        TASK_EXECUTION_POOL_ORPHANED,
     )
 }

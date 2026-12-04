@@ -1,0 +1,595 @@
+package eu.grupavii.boottruth.core
+
+import com.zaxxer.hikari.HikariDataSource
+import io.micrometer.core.instrument.MeterRegistry
+import io.micrometer.core.instrument.composite.CompositeMeterRegistry
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
+import io.r2dbc.pool.ConnectionPool
+import org.springframework.beans.BeansException
+import org.springframework.boot.convert.DurationStyle
+import org.springframework.cache.CacheManager
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager
+import org.springframework.context.ConfigurableApplicationContext
+import org.springframework.core.env.ConfigurableEnvironment
+import org.springframework.core.env.EnumerablePropertySource
+import org.springframework.core.task.SimpleAsyncTaskExecutor
+import org.springframework.core.task.TaskExecutor
+import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
+import org.springframework.util.ClassUtils
+import java.time.Duration
+import javax.sql.DataSource
+
+/**
+ * Curated zero-bloat [LivePropertyCheck] catalog verifying that explicitly configured
+ * properties actually took effect on live Spring Boot 4 beans.
+ *
+ * Every optional technology check guards class loading via [ClassUtils.isPresent] so
+ * `boot-truth-core` never forces transitive dependencies onto services that don't use them.
+ */
+object BuiltInLiveChecks {
+
+    val HIKARI_POOL_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-JDBC-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            if (!hasAnyPrefix(configured, "spring.datasource.hikari")) return emptyList()
+            if (!ClassUtils.isPresent("com.zaxxer.hikari.HikariDataSource", context.classLoader)) return emptyList()
+            return HikariLiveCheckHelper.verify(id, severity, context, configured)
+        }
+    }
+
+    val CACHE_NO_SILENT_FALLBACK: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-CACHE-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            val cacheType = resolveProperty(context.environment, configured, "spring.cache.type")?.trim()?.lowercase()
+            val explicitNonSimpleType = cacheType != null && cacheType != "simple" && cacheType != "none"
+            val hasProviderProps = hasAnyPrefix(configured, "spring.cache.caffeine", "spring.cache.redis")
+            if (!hasProviderProps && !explicitNonSimpleType) return emptyList()
+            if (!ClassUtils.isPresent("org.springframework.cache.CacheManager", context.classLoader)) return emptyList()
+            return CacheLiveCheckHelper.verify(id, severity, context, configured)
+        }
+    }
+
+    val VIRTUAL_THREADS_EXECUTOR: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-VTHREADS-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            val enabled = resolveProperty(context.environment, configured, "spring.threads.virtual.enabled")
+                ?.trim()
+                ?.equals("true", ignoreCase = true) == true
+            if (!enabled) return emptyList()
+
+            val executorEntry = findPrimaryTaskExecutor(context) ?: return emptyList()
+            val (beanName, executor) = executorEntry
+            val violations = mutableListOf<LiveVerificationViolation>()
+
+            if (executor !is SimpleAsyncTaskExecutor) {
+                violations += LiveVerificationViolation(
+                    checkId = id,
+                    propertyKey = "spring.threads.virtual.enabled",
+                    expectedValue = "SimpleAsyncTaskExecutor (Virtual Threads)",
+                    actualValue = executor.javaClass.name,
+                    beanName = beanName,
+                    description = "spring.threads.virtual.enabled=true is configured, but live TaskExecutor '$beanName' is ${executor.javaClass.simpleName} instead of SimpleAsyncTaskExecutor.",
+                    remediation = "Remove the custom Executor bean, mark auxiliary executors with @Bean(defaultCandidate = false), or configure SimpleAsyncTaskExecutor with setVirtualThreads(true).",
+                    severity = severity,
+                )
+                return violations
+            }
+
+            val configuredLimit = resolveProperty(context.environment, configured, "spring.task.execution.simple.concurrency-limit")
+                ?.trim()
+                ?.toIntOrNull()
+            if (configuredLimit != null && executor.concurrencyLimit != configuredLimit) {
+                violations += LiveVerificationViolation(
+                    checkId = id,
+                    propertyKey = "spring.task.execution.simple.concurrency-limit",
+                    expectedValue = configuredLimit.toString(),
+                    actualValue = executor.concurrencyLimit.toString(),
+                    beanName = beanName,
+                    description = "Configured virtual thread concurrency limit ($configuredLimit) was not applied to live SimpleAsyncTaskExecutor '$beanName'.",
+                    remediation = "Ensure SimpleAsyncTaskExecutorBuilder is used so spring.task.execution.simple.* properties are applied.",
+                    severity = severity,
+                )
+            }
+            return violations
+        }
+    }
+
+    val TASK_POOL_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-TASK-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            if (!hasAnyPrefix(configured, "spring.task.execution.pool")) return emptyList()
+
+            val expectedCore = resolveProperty(context.environment, configured, "spring.task.execution.pool.core-size")
+                ?.trim()?.toIntOrNull()
+            val expectedMax = resolveProperty(context.environment, configured, "spring.task.execution.pool.max-size")
+                ?.trim()?.toIntOrNull()
+            if (expectedCore == null && expectedMax == null) return emptyList()
+
+            val executorEntry = findPrimaryTaskExecutor(context) ?: return emptyList()
+            val (beanName, executor) = executorEntry
+            val violations = mutableListOf<LiveVerificationViolation>()
+
+            if (executor !is ThreadPoolTaskExecutor) {
+                val propKey = if (expectedMax != null) "spring.task.execution.pool.max-size" else "spring.task.execution.pool.core-size"
+                violations += LiveVerificationViolation(
+                    checkId = id,
+                    propertyKey = propKey,
+                    expectedValue = "ThreadPoolTaskExecutor (pool-configured)",
+                    actualValue = executor.javaClass.name,
+                    beanName = beanName,
+                    description = "spring.task.execution.pool.* is configured, but live TaskExecutor '$beanName' is ${executor.javaClass.simpleName} (pool sizing is silently ignored).",
+                    remediation = "If spring.threads.virtual.enabled=true is active, migrate pool caps to spring.task.execution.simple.concurrency-limit; otherwise verify no custom Executor overrode ThreadPoolTaskExecutor.",
+                    severity = severity,
+                )
+                return violations
+            }
+
+            if (expectedCore != null && executor.corePoolSize != expectedCore) {
+                violations += LiveVerificationViolation(
+                    checkId = id,
+                    propertyKey = "spring.task.execution.pool.core-size",
+                    expectedValue = expectedCore.toString(),
+                    actualValue = executor.corePoolSize.toString(),
+                    beanName = beanName,
+                    description = "Live ThreadPoolTaskExecutor '$beanName' corePoolSize=${executor.corePoolSize} does not match configured spring.task.execution.pool.core-size=$expectedCore.",
+                    remediation = "Use ThreadPoolTaskExecutorBuilder or Spring Boot auto-configuration so spring.task.execution.pool.* binds onto the live executor.",
+                    severity = severity,
+                )
+            }
+            if (expectedMax != null && executor.maxPoolSize != expectedMax) {
+                violations += LiveVerificationViolation(
+                    checkId = id,
+                    propertyKey = "spring.task.execution.pool.max-size",
+                    expectedValue = expectedMax.toString(),
+                    actualValue = executor.maxPoolSize.toString(),
+                    beanName = beanName,
+                    description = "Live ThreadPoolTaskExecutor '$beanName' maxPoolSize=${executor.maxPoolSize} does not match configured spring.task.execution.pool.max-size=$expectedMax.",
+                    remediation = "Use ThreadPoolTaskExecutorBuilder or Spring Boot auto-configuration so spring.task.execution.pool.* binds onto the live executor.",
+                    severity = severity,
+                )
+            }
+            return violations
+        }
+    }
+
+    val KAFKA_LISTENER_VIRTUAL_THREADS: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-KAFKA-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            val virtualEnabled = resolveProperty(context.environment, configured, "spring.threads.virtual.enabled")
+                ?.trim()?.equals("true", ignoreCase = true) == true
+            if (!virtualEnabled || !hasAnyPrefix(configured, "spring.kafka.listener")) return emptyList()
+            if (!ClassUtils.isPresent("org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory", context.classLoader)) {
+                return emptyList()
+            }
+            return KafkaLiveCheckHelper.verify(id, severity, context)
+        }
+    }
+
+    val SECURITY_FILTER_CHAIN: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-SEC-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            if (!hasAnyPrefix(configured, "spring.security")) return emptyList()
+
+            val hasServletSecurityClass = ClassUtils.isPresent(
+                "org.springframework.security.web.SecurityFilterChain",
+                context.classLoader,
+            )
+            val hasReactiveSecurityClass = ClassUtils.isPresent(
+                "org.springframework.security.web.server.SecurityWebFilterChain",
+                context.classLoader,
+            )
+            if (!hasServletSecurityClass && !hasReactiveSecurityClass) return emptyList()
+
+            val servletChains = countBeansOfClass(context, "org.springframework.security.web.SecurityFilterChain")
+            val reactiveChains = countBeansOfClass(context, "org.springframework.security.web.server.SecurityWebFilterChain")
+            if (servletChains + reactiveChains > 0) return emptyList()
+
+            return listOf(
+                LiveVerificationViolation(
+                    checkId = id,
+                    propertyKey = "spring.security.*",
+                    expectedValue = ">= 1 SecurityFilterChain or SecurityWebFilterChain bean",
+                    actualValue = "0 security filter chain beans",
+                    beanName = null,
+                    description = "spring.security.* properties are configured, but zero SecurityFilterChain/SecurityWebFilterChain beans exist in the live ApplicationContext.",
+                    remediation = "Verify Servlet vs. Reactive security starter alignment and @ConditionalOnWebApplication annotations.",
+                    severity = severity,
+                ),
+            )
+        }
+    }
+
+    val R2DBC_CONNECTION_POOL: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-R2DBC-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            if (!hasAnyPrefix(configured, "spring.r2dbc.pool")) return emptyList()
+            val poolDisabled = resolveProperty(context.environment, configured, "spring.r2dbc.pool.enabled")
+                ?.trim()?.equals("false", ignoreCase = true) == true
+            if (poolDisabled) return emptyList()
+            if (!ClassUtils.isPresent("io.r2dbc.spi.ConnectionFactory", context.classLoader)) return emptyList()
+
+            val cfClass = ClassUtils.forName("io.r2dbc.spi.ConnectionFactory", context.classLoader)
+            val cfBeans = context.getBeansOfType(cfClass)
+            if (cfBeans.isEmpty()) return emptyList()
+
+            if (!ClassUtils.isPresent("io.r2dbc.pool.ConnectionPool", context.classLoader)) {
+                val (beanName, cf) = cfBeans.entries.first()
+                return listOf(
+                    LiveVerificationViolation(
+                        checkId = id,
+                        propertyKey = "spring.r2dbc.pool.*",
+                        expectedValue = "io.r2dbc.pool.ConnectionPool",
+                        actualValue = cf.javaClass.name,
+                        beanName = beanName,
+                        description = "spring.r2dbc.pool.* is configured, but io.r2dbc:r2dbc-pool is absent from the classpath and live ConnectionFactory '$beanName' is unpooled.",
+                        remediation = "Add io.r2dbc:r2dbc-pool to the classpath so R2dbcAutoConfiguration wraps the ConnectionFactory in a ConnectionPool.",
+                        severity = severity,
+                    ),
+                )
+            }
+            return R2dbcLiveCheckHelper.verify(id, severity, cfBeans)
+        }
+    }
+
+    val OBSERVABILITY_METRICS_EXPORT: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-OBS-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            val otlpConfigured = hasAnyPrefix(configured, "management.otlp.metrics.export") &&
+                resolveProperty(context.environment, configured, "management.otlp.metrics.export.enabled")
+                    ?.trim()?.equals("false", ignoreCase = true) != true
+            val prometheusConfigured = hasAnyPrefix(configured, "management.prometheus.metrics.export") &&
+                resolveProperty(context.environment, configured, "management.prometheus.metrics.export.enabled")
+                    ?.trim()?.equals("false", ignoreCase = true) != true
+            if (!otlpConfigured && !prometheusConfigured) return emptyList()
+            if (!ClassUtils.isPresent("io.micrometer.core.instrument.MeterRegistry", context.classLoader)) return emptyList()
+
+            return MetricsLiveCheckHelper.verify(id, severity, context, otlpConfigured, prometheusConfigured)
+        }
+    }
+
+    @JvmStatic
+    fun defaults(): List<LivePropertyCheck> = listOf(
+        HIKARI_POOL_CONFIG,
+        CACHE_NO_SILENT_FALLBACK,
+        VIRTUAL_THREADS_EXECUTOR,
+        TASK_POOL_CONFIG,
+        KAFKA_LISTENER_VIRTUAL_THREADS,
+        SECURITY_FILTER_CHAIN,
+        R2DBC_CONNECTION_POOL,
+        OBSERVABILITY_METRICS_EXPORT,
+    )
+
+    internal fun configuredKeys(environment: ConfigurableEnvironment): Set<String> {
+        val keys = linkedSetOf<String>()
+        for (source in environment.propertySources) {
+            if (source is EnumerablePropertySource<*>) {
+                val sourceName = source.name
+                val isSystemNoise = sourceName == "systemProperties" || sourceName == "systemEnvironment"
+                for (name in source.propertyNames) {
+                    val normalized = OrphanedPropertyGuard.normalizeKey(name)
+                    if (isSystemNoise && !normalized.startsWith("spring.") && !normalized.startsWith("management.")) {
+                        continue
+                    }
+                    keys += name
+                }
+            }
+        }
+        return keys
+    }
+
+    internal fun hasAnyPrefix(configuredKeys: Set<String>, vararg prefixes: String): Boolean {
+        val normalizedPrefixes = prefixes.map(OrphanedPropertyGuard::normalizeKey)
+        return configuredKeys.any { raw ->
+            val normalized = OrphanedPropertyGuard.normalizeKey(raw)
+            normalizedPrefixes.any { prefix -> normalized == prefix || normalized.startsWith("$prefix.") }
+        }
+    }
+
+    internal fun resolveProperty(
+        environment: ConfigurableEnvironment,
+        configuredKeys: Set<String>,
+        canonicalKey: String,
+    ): String? {
+        val normalizedTarget = OrphanedPropertyGuard.normalizeKey(canonicalKey)
+        val matchingRawKey = configuredKeys.firstOrNull { OrphanedPropertyGuard.normalizeKey(it) == normalizedTarget }
+            ?: return null
+        return environment.getProperty(canonicalKey) ?: environment.getProperty(matchingRawKey)
+    }
+
+    internal fun parseDurationMillis(rawValue: String): Long? {
+        val trimmed = rawValue.trim()
+        trimmed.toLongOrNull()?.let { return it }
+        return try {
+            DurationStyle.detectAndParse(trimmed).toMillis()
+        } catch (_: Exception) {
+            try {
+                Duration.parse(trimmed).toMillis()
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+
+    private fun findPrimaryTaskExecutor(context: ConfigurableApplicationContext): Pair<String, TaskExecutor>? {
+        if (context.containsBean("applicationTaskExecutor")) {
+            val bean = context.getBean("applicationTaskExecutor")
+            if (bean is TaskExecutor) {
+                return "applicationTaskExecutor" to bean
+            }
+        }
+        val executors = context.getBeansOfType(TaskExecutor::class.java)
+        if (executors.size == 1) {
+            val entry = executors.entries.single()
+            return entry.key to entry.value
+        }
+        return null
+    }
+
+    private fun countBeansOfClass(context: ConfigurableApplicationContext, className: String): Int =
+        try {
+            val clazz = ClassUtils.forName(className, context.classLoader)
+            context.getBeanNamesForType(clazz).size
+        } catch (_: Throwable) {
+            0
+        }
+}
+
+private object HikariLiveCheckHelper {
+    fun verify(
+        checkId: String,
+        severity: RuleSeverity,
+        context: ConfigurableApplicationContext,
+        configured: Set<String>,
+    ): List<LiveVerificationViolation> {
+        val dsNames = context.getBeanNamesForType(DataSource::class.java)
+        if (dsNames.isEmpty()) return emptyList()
+
+        val primaryDs = try {
+            context.getBean(DataSource::class.java)
+        } catch (_: BeansException) {
+            return emptyList()
+        }
+        val primaryBeanName = dsNames.firstOrNull { name ->
+            try {
+                context.getBean(name) === primaryDs
+            } catch (_: BeansException) {
+                false
+            }
+        } ?: "dataSource"
+
+        if (primaryDs !is HikariDataSource) {
+            return listOf(
+                LiveVerificationViolation(
+                    checkId = checkId,
+                    propertyKey = "spring.datasource.hikari.*",
+                    expectedValue = HikariDataSource::class.java.name,
+                    actualValue = primaryDs.javaClass.name,
+                    beanName = primaryBeanName,
+                    description = "spring.datasource.hikari.* properties are configured, but primary DataSource '$primaryBeanName' is ${primaryDs.javaClass.simpleName} instead of HikariDataSource.",
+                    remediation = "Verify your primary DataSource bean is HikariDataSource or mark auxiliary DataSource beans with @Bean(defaultCandidate = false).",
+                    severity = severity,
+                ),
+            )
+        }
+
+        val violations = mutableListOf<LiveVerificationViolation>()
+        val expectedMaxPool = BuiltInLiveChecks.resolveProperty(
+            context.environment,
+            configured,
+            "spring.datasource.hikari.maximum-pool-size",
+        )?.trim()?.toIntOrNull()
+        if (expectedMaxPool != null && primaryDs.maximumPoolSize != expectedMaxPool) {
+            violations += LiveVerificationViolation(
+                checkId = checkId,
+                propertyKey = "spring.datasource.hikari.maximum-pool-size",
+                expectedValue = expectedMaxPool.toString(),
+                actualValue = primaryDs.maximumPoolSize.toString(),
+                beanName = primaryBeanName,
+                description = "Live HikariDataSource '$primaryBeanName' maximumPoolSize=${primaryDs.maximumPoolSize} does not match configured spring.datasource.hikari.maximum-pool-size=$expectedMaxPool.",
+                remediation = "Mark auxiliary DataSource beans with @Bean(defaultCandidate = false) or bind @ConfigurationProperties(\"spring.datasource.hikari\") onto your custom HikariDataSource.",
+                severity = severity,
+            )
+        }
+
+        val expectedMinIdle = BuiltInLiveChecks.resolveProperty(
+            context.environment,
+            configured,
+            "spring.datasource.hikari.minimum-idle",
+        )?.trim()?.toIntOrNull()
+        if (expectedMinIdle != null && primaryDs.minimumIdle != expectedMinIdle) {
+            violations += LiveVerificationViolation(
+                checkId = checkId,
+                propertyKey = "spring.datasource.hikari.minimum-idle",
+                expectedValue = expectedMinIdle.toString(),
+                actualValue = primaryDs.minimumIdle.toString(),
+                beanName = primaryBeanName,
+                description = "Live HikariDataSource '$primaryBeanName' minimumIdle=${primaryDs.minimumIdle} does not match configured spring.datasource.hikari.minimum-idle=$expectedMinIdle.",
+                remediation = "Mark auxiliary DataSource beans with @Bean(defaultCandidate = false) or bind @ConfigurationProperties(\"spring.datasource.hikari\") onto your custom HikariDataSource.",
+                severity = severity,
+            )
+        }
+
+        val expectedConnTimeout = BuiltInLiveChecks.resolveProperty(
+            context.environment,
+            configured,
+            "spring.datasource.hikari.connection-timeout",
+        )?.let(BuiltInLiveChecks::parseDurationMillis)
+        if (expectedConnTimeout != null && primaryDs.connectionTimeout != expectedConnTimeout) {
+            violations += LiveVerificationViolation(
+                checkId = checkId,
+                propertyKey = "spring.datasource.hikari.connection-timeout",
+                expectedValue = "${expectedConnTimeout}ms",
+                actualValue = "${primaryDs.connectionTimeout}ms",
+                beanName = primaryBeanName,
+                description = "Live HikariDataSource '$primaryBeanName' connectionTimeout=${primaryDs.connectionTimeout}ms does not match configured spring.datasource.hikari.connection-timeout=${expectedConnTimeout}ms.",
+                remediation = "Mark auxiliary DataSource beans with @Bean(defaultCandidate = false) or bind @ConfigurationProperties(\"spring.datasource.hikari\") onto your custom HikariDataSource.",
+                severity = severity,
+            )
+        }
+
+        return violations
+    }
+}
+
+private object CacheLiveCheckHelper {
+    fun verify(
+        checkId: String,
+        severity: RuleSeverity,
+        context: ConfigurableApplicationContext,
+        configured: Set<String>,
+    ): List<LiveVerificationViolation> {
+        val managers = context.getBeansOfType(CacheManager::class.java)
+        if (managers.isEmpty()) return emptyList()
+
+        val fallback = managers.filterValues { it is ConcurrentMapCacheManager }
+        if (fallback.isEmpty()) return emptyList()
+
+        val configuredKey = configured.firstOrNull {
+            val norm = OrphanedPropertyGuard.normalizeKey(it)
+            norm.startsWith("spring.cache.caffeine") || norm.startsWith("spring.cache.redis") || norm == "spring.cache.type"
+        } ?: "spring.cache.*"
+
+        return fallback.keys.map { beanName ->
+            LiveVerificationViolation(
+                checkId = checkId,
+                propertyKey = configuredKey,
+                expectedValue = "Non-fallback CacheManager (e.g., CaffeineCacheManager / RedisCacheManager)",
+                actualValue = ConcurrentMapCacheManager::class.java.name,
+                beanName = beanName,
+                description = "Silent cache fallback detected: live CacheManager '$beanName' resolved to unbounded ConcurrentMapCacheManager.",
+                remediation = "Add the required cache provider dependency (e.g., caffeine or spring-boot-starter-data-redis) and pin spring.cache.type explicitly.",
+                severity = severity,
+            )
+        }
+    }
+}
+
+private object KafkaLiveCheckHelper {
+    fun verify(
+        checkId: String,
+        severity: RuleSeverity,
+        context: ConfigurableApplicationContext,
+    ): List<LiveVerificationViolation> {
+        val beanName = "kafkaListenerContainerFactory"
+        if (!context.containsBean(beanName)) return emptyList()
+        val factory = try {
+            context.getBean(beanName, ConcurrentKafkaListenerContainerFactory::class.java)
+        } catch (_: BeansException) {
+            return emptyList()
+        }
+
+        val executor = factory.containerProperties.listenerTaskExecutor
+        if (executor is SimpleAsyncTaskExecutor) return emptyList()
+
+        return listOf(
+            LiveVerificationViolation(
+                checkId = checkId,
+                propertyKey = "spring.threads.virtual.enabled",
+                expectedValue = SimpleAsyncTaskExecutor::class.java.name,
+                actualValue = executor?.javaClass?.name ?: "null (platform default)",
+                beanName = beanName,
+                description = "spring.threads.virtual.enabled=true is set, but live Kafka '$beanName' listenerTaskExecutor is ${executor?.javaClass?.simpleName ?: "null"} instead of SimpleAsyncTaskExecutor.",
+                remediation = "Inject ConcurrentKafkaListenerContainerFactoryConfigurer and call configurer.configure(factory, consumerFactory), or use a ContainerCustomizer.",
+                severity = severity,
+            ),
+        )
+    }
+}
+
+private object R2dbcLiveCheckHelper {
+    fun verify(
+        checkId: String,
+        severity: RuleSeverity,
+        connectionFactories: Map<String, Any>,
+    ): List<LiveVerificationViolation> {
+        if (connectionFactories.values.any { it is ConnectionPool }) return emptyList()
+        val (beanName, cf) = connectionFactories.entries.first()
+        return listOf(
+            LiveVerificationViolation(
+                checkId = checkId,
+                propertyKey = "spring.r2dbc.pool.*",
+                expectedValue = ConnectionPool::class.java.name,
+                actualValue = cf.javaClass.name,
+                beanName = beanName,
+                description = "spring.r2dbc.pool.* is configured, but live ConnectionFactory '$beanName' is ${cf.javaClass.simpleName} instead of io.r2dbc.pool.ConnectionPool.",
+                remediation = "Ensure io.r2dbc:r2dbc-pool is on the classpath and no custom ConnectionFactory bean caused PooledConnectionFactoryConfiguration to back off.",
+                severity = severity,
+            ),
+        )
+    }
+}
+
+private object MetricsLiveCheckHelper {
+    fun verify(
+        checkId: String,
+        severity: RuleSeverity,
+        context: ConfigurableApplicationContext,
+        otlpConfigured: Boolean,
+        prometheusConfigured: Boolean,
+    ): List<LiveVerificationViolation> {
+        val registries = context.getBeansOfType(MeterRegistry::class.java)
+        if (registries.isEmpty()) return emptyList()
+
+        val leafRegistries = registries.values.flatMap(::flattenRegistries)
+        val violations = mutableListOf<LiveVerificationViolation>()
+
+        if (otlpConfigured && leafRegistries.none { it.javaClass.name == "io.micrometer.registry.otlp.OtlpMeterRegistry" }) {
+            violations += LiveVerificationViolation(
+                checkId = checkId,
+                propertyKey = "management.otlp.metrics.export.*",
+                expectedValue = "io.micrometer.registry.otlp.OtlpMeterRegistry",
+                actualValue = leafRegistries.joinToString(", ") { it.javaClass.simpleName }.ifEmpty { "none" },
+                beanName = registries.keys.firstOrNull(),
+                description = "management.otlp.metrics.export.* is configured, but no active OtlpMeterRegistry was registered (metrics silently fell back to ${describeRegistries(leafRegistries)}).",
+                remediation = "In Spring Boot 4, add both spring-boot-starter-opentelemetry and io.micrometer:micrometer-registry-otlp so OtlpMetricsExportAutoConfiguration activates.",
+                severity = severity,
+            )
+        }
+
+        if (prometheusConfigured && leafRegistries.none { it.javaClass.name == "io.micrometer.prometheusmetrics.PrometheusMeterRegistry" }) {
+            violations += LiveVerificationViolation(
+                checkId = checkId,
+                propertyKey = "management.prometheus.metrics.export.*",
+                expectedValue = "io.micrometer.prometheusmetrics.PrometheusMeterRegistry",
+                actualValue = leafRegistries.joinToString(", ") { it.javaClass.simpleName }.ifEmpty { "none" },
+                beanName = registries.keys.firstOrNull(),
+                description = "management.prometheus.metrics.export.* is configured, but no active PrometheusMeterRegistry was registered (metrics silently fell back to ${describeRegistries(leafRegistries)}).",
+                remediation = "Add io.micrometer:micrometer-registry-prometheus and spring-boot-starter-actuator so PrometheusMetricsExportAutoConfiguration activates.",
+                severity = severity,
+            )
+        }
+
+        return violations
+    }
+
+    private fun flattenRegistries(registry: MeterRegistry): List<MeterRegistry> =
+        if (registry is CompositeMeterRegistry) {
+            registry.registries.flatMap(::flattenRegistries)
+        } else {
+            listOf(registry)
+        }
+
+    private fun describeRegistries(leafRegistries: List<MeterRegistry>): String =
+        when {
+            leafRegistries.isEmpty() -> "no MeterRegistry"
+            leafRegistries.all { it is SimpleMeterRegistry } -> "in-memory SimpleMeterRegistry"
+            else -> leafRegistries.joinToString(", ") { it.javaClass.simpleName }
+        }
+}

@@ -54,7 +54,22 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
                 continue
             }
 
+            if (rule.requiredPropertyValues.isNotEmpty() &&
+                !allPropertyValuesMatch(environment, configuredKeys, rule.requiredPropertyValues)
+            ) {
+                continue
+            }
+
+            if (rule.disabledWhenPropertyValues.isNotEmpty() &&
+                anyPropertyValueMatches(environment, configuredKeys, rule.disabledWhenPropertyValues)
+            ) {
+                continue
+            }
+
             val evaluation = evaluateConsumers(rule.expectedConsumers, report, beanFactory)
+            if (evaluation.status == ConsumerStatus.ABSENT_FROM_REPORT && rule.ignoreWhenAbsentFromReport) {
+                continue
+            }
             if (evaluation.status != ConsumerStatus.MATCHED) {
                 violations += OrphanedPropertyViolation(
                     rule = rule,
@@ -69,6 +84,37 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
             evaluatedRules = activeRules.size,
             violations = violations,
         )
+    }
+
+    private fun allPropertyValuesMatch(
+        environment: ConfigurableEnvironment,
+        configuredKeys: Set<String>,
+        expected: Map<String, String>,
+    ): Boolean = expected.all { (key, expectedValue) ->
+        resolveConfiguredValue(environment, configuredKeys, key)
+            ?.trim()
+            ?.equals(expectedValue, ignoreCase = true) == true
+    }
+
+    private fun anyPropertyValueMatches(
+        environment: ConfigurableEnvironment,
+        configuredKeys: Set<String>,
+        disabledConditions: Map<String, String>,
+    ): Boolean = disabledConditions.any { (key, disabledValue) ->
+        resolveConfiguredValue(environment, configuredKeys, key)
+            ?.trim()
+            ?.equals(disabledValue, ignoreCase = true) == true
+    }
+
+    private fun resolveConfiguredValue(
+        environment: ConfigurableEnvironment,
+        configuredKeys: Set<String>,
+        canonicalKey: String,
+    ): String? {
+        environment.getProperty(canonicalKey)?.let { return it }
+        val normalizedTarget = normalizeKey(canonicalKey)
+        val matchingRawKey = configuredKeys.firstOrNull { normalizeKey(it) == normalizedTarget } ?: return null
+        return environment.getProperty(matchingRawKey)
     }
 
     private data class ConsumerEvaluation(
@@ -130,6 +176,28 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
 
         if (backedOffReasons.isNotEmpty()) {
             return ConsumerEvaluation(ConsumerStatus.BACKED_OFF, backedOffReasons)
+        }
+
+        // If an expected consumer targets a @Bean method (Class#method) and its enclosing
+        // @Configuration class backed off at class-level @Conditional, Spring never evaluates
+        // the method itself. Classify that as BACKED_OFF with the enclosing class's reasons.
+        val enclosingClassPatterns = expectedConsumers
+            .filter { it.contains('#') }
+            .map { it.substringBefore('#') }
+            .distinct()
+        if (enclosingClassPatterns.isNotEmpty()) {
+            val enclosingBackOffReasons = mutableListOf<String>()
+            for ((source, outcomes) in outcomesBySource) {
+                if (!outcomes.isFullMatch && enclosingClassPatterns.any { matchesSourceName(source, it) }) {
+                    val reasons = outcomes
+                        .filter { !it.outcome.isMatch }
+                        .map { "${shortSourceName(source)}: ${it.outcome.message}" }
+                    enclosingBackOffReasons += reasons.ifEmpty { listOf("${shortSourceName(source)}: condition did not match") }
+                }
+            }
+            if (enclosingBackOffReasons.isNotEmpty()) {
+                return ConsumerEvaluation(ConsumerStatus.BACKED_OFF, enclosingBackOffReasons)
+            }
         }
 
         return ConsumerEvaluation(
@@ -195,7 +263,8 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
                 val sourceName = source.name
                 val isSystemNoise = sourceName == "systemProperties" || sourceName == "systemEnvironment"
                 for (name in source.propertyNames) {
-                    if (isSystemNoise && !normalizeKey(name).startsWith("spring.")) {
+                    val normalized = normalizeKey(name)
+                    if (isSystemNoise && !normalized.startsWith("spring.") && !normalized.startsWith("management.")) {
                         continue
                     }
                     keys += name

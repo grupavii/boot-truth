@@ -12,13 +12,16 @@ enum class ConsumerStatus {
     ABSENT_FROM_REPORT,
 }
 
-data class PropertyConsumerRule(
+data class PropertyConsumerRule @JvmOverloads constructor(
     val id: String,
     val propertyPrefixes: List<String>,
     val expectedConsumers: List<String>,
     val description: String,
     val remediation: String,
     val severity: RuleSeverity = RuleSeverity.ERROR,
+    val requiredPropertyValues: Map<String, String> = emptyMap(),
+    val disabledWhenPropertyValues: Map<String, String> = emptyMap(),
+    val ignoreWhenAbsentFromReport: Boolean = false,
 ) {
     init {
         require(id.isNotBlank()) { "Rule id must not be blank" }

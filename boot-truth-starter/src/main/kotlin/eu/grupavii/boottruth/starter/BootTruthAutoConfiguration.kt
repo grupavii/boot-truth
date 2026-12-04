@@ -1,8 +1,12 @@
 package eu.grupavii.boottruth.starter
 
+import eu.grupavii.boottruth.core.BuiltInLiveChecks
 import eu.grupavii.boottruth.core.BuiltInRules
+import eu.grupavii.boottruth.core.LivePropertyCheck
+import eu.grupavii.boottruth.core.LivePropertyVerifier
 import eu.grupavii.boottruth.core.OrphanedPropertyGuard
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.SmartInitializingSingleton
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
@@ -27,23 +31,46 @@ class BootTruthAutoConfiguration {
         )
 
     @Bean
+    @ConditionalOnMissingBean
+    fun livePropertyVerifier(
+        properties: BootTruthProperties,
+        customChecks: ObjectProvider<LivePropertyCheck>,
+    ): LivePropertyVerifier =
+        LivePropertyVerifier(
+            checks = BuiltInLiveChecks.defaults() + customChecks.orderedStream().toList(),
+            disabledCheckIds = properties.liveVerification.disabledChecks,
+        )
+
+    @Bean
     fun bootTruthStartupVerifier(
         context: ConfigurableApplicationContext,
         guard: OrphanedPropertyGuard,
+        liveVerifier: LivePropertyVerifier,
         properties: BootTruthProperties,
     ): SmartInitializingSingleton = SmartInitializingSingleton {
         val report = guard.inspect(context)
-        if (!report.hasViolations) {
+        val liveReport = if (properties.liveVerification.enabled) {
+            liveVerifier.verify(context)
+        } else {
+            null
+        }
+
+        val hasAnyViolations = report.hasViolations || (liveReport?.hasViolations == true)
+        if (!hasAnyViolations) {
             logger.debug("{}", report.formatReport())
+            if (liveReport != null) {
+                logger.debug("{}", liveReport.formatReport())
+            }
             return@SmartInitializingSingleton
         }
 
-        val message = report.formatReport()
+        val message = BootTruthStartupFailureException.formatCombinedMessage(report, liveReport)
+        val hasAnyErrors = report.hasErrors || (liveReport?.hasErrors == true)
         when (properties.mode) {
             BootTruthProperties.Mode.WARN -> logger.warn("\n{}", message)
             BootTruthProperties.Mode.FAIL -> {
-                if (report.hasErrors) {
-                    throw BootTruthStartupFailureException(report)
+                if (hasAnyErrors) {
+                    throw BootTruthStartupFailureException(report, liveReport)
                 }
                 logger.warn("\n{}", message)
             }

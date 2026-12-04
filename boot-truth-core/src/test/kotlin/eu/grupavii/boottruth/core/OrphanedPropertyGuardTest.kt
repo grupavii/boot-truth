@@ -121,4 +121,216 @@ class OrphanedPropertyGuardTest {
 
         assertThat(result.hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-OBS-001 detects orphaned OTLP export and skips when explicitly disabled`() {
+        val report = newReport()
+        report.recordConditionEvaluation(
+            "org.springframework.boot.micrometer.metrics.autoconfigure.export.otlp.OtlpMetricsExportAutoConfiguration",
+            DummyCondition(),
+            ConditionOutcome.noMatch("@ConditionalOnClass did not find required class OpenTelemetryProperties"),
+        )
+
+        val brokenEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("management.otlp.metrics.export.url" to "http://otel-collector:4318/v1/metrics"),
+                ),
+            )
+        }
+        val broken = OrphanedPropertyGuard().inspect(brokenEnv, report)
+        assertThat(broken.violations).hasSize(1)
+        assertThat(broken.violations.single().rule.id).isEqualTo("BT-OBS-001")
+        assertThat(broken.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+
+        val disabledEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "management.otlp.metrics.export.url" to "http://otel-collector:4318/v1/metrics",
+                        "management.otlp.metrics.export.enabled" to "false",
+                    ),
+                ),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(disabledEnv, report).hasViolations).isFalse()
+    }
+
+    @Test
+    fun `BT-OBS-002 detects orphaned Prometheus export and skips when explicitly disabled`() {
+        val report = newReport()
+        report.recordConditionEvaluation(
+            "org.springframework.boot.micrometer.metrics.autoconfigure.export.prometheus.PrometheusMetricsExportAutoConfiguration",
+            DummyCondition(),
+            ConditionOutcome.noMatch("@ConditionalOnClass did not find PrometheusMeterRegistry"),
+        )
+
+        val brokenEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("management.prometheus.metrics.export.step" to "30s"),
+                ),
+            )
+        }
+        val broken = OrphanedPropertyGuard().inspect(brokenEnv, report)
+        assertThat(broken.violations).hasSize(1)
+        assertThat(broken.violations.single().rule.id).isEqualTo("BT-OBS-002")
+
+        val disabledEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "management.prometheus.metrics.export.step" to "30s",
+                        "management.prometheus.metrics.export.enabled" to "false",
+                    ),
+                ),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(disabledEnv, report).hasViolations).isFalse()
+    }
+
+    @Test
+    fun `BT-R2DBC-001 detects orphaned R2DBC pool config and skips when pooling disabled`() {
+        val report = newReport()
+        report.recordConditionEvaluation(
+            "org.springframework.boot.r2dbc.autoconfigure.ConnectionFactoryConfigurations\$PoolConfiguration\$PooledConnectionFactoryConfiguration",
+            DummyCondition(),
+            ConditionOutcome.noMatch("@ConditionalOnClass did not find io.r2dbc.pool.ConnectionPool"),
+        )
+
+        val brokenEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.r2dbc.pool.max-size" to "20"),
+                ),
+            )
+        }
+        val broken = OrphanedPropertyGuard().inspect(brokenEnv, report)
+        assertThat(broken.violations).hasSize(1)
+        assertThat(broken.violations.single().rule.id).isEqualTo("BT-R2DBC-001")
+
+        val disabledEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.r2dbc.pool.max-size" to "20",
+                        "spring.r2dbc.pool.enabled" to "false",
+                    ),
+                ),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(disabledEnv, report).hasViolations).isFalse()
+    }
+
+    @Test
+    fun `BT-AMQP-001 detects orphaned RabbitMQ listener config and passes when matched`() {
+        val env = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.rabbitmq.listener.simple.concurrency" to "4"),
+                ),
+            )
+        }
+        val backedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.amqp.autoconfigure.RabbitAnnotationDrivenConfiguration#simpleRabbitListenerContainerFactory",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean rabbitListenerContainerFactory"),
+            )
+        }
+        val broken = OrphanedPropertyGuard().inspect(env, backedOffReport)
+        assertThat(broken.violations).hasSize(1)
+        assertThat(broken.violations.single().rule.id).isEqualTo("BT-AMQP-001")
+
+        val matchedReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.amqp.autoconfigure.RabbitAnnotationDrivenConfiguration#simpleRabbitListenerContainerFactory",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(env, matchedReport).hasViolations).isFalse()
+    }
+
+    @Test
+    fun `BT-VTHREADS-001 fires only when virtual threads enabled=true and TaskExecutor backed off`() {
+        val backedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.autoconfigure.task.TaskExecutorConfigurations\$TaskExecutorConfiguration#applicationTaskExecutorVirtualThreads",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found customExecutor"),
+            )
+        }
+
+        val enabledEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.threads.virtual.enabled" to "true"),
+                ),
+            )
+        }
+        val violationReport = OrphanedPropertyGuard().inspect(enabledEnv, backedOffReport)
+        assertThat(violationReport.violations).hasSize(1)
+        assertThat(violationReport.violations.single().rule.id).isEqualTo("BT-VTHREADS-001")
+
+        // Zero false positives when explicitly set to false
+        val disabledEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.threads.virtual.enabled" to "false"),
+                ),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(disabledEnv, backedOffReport).hasViolations).isFalse()
+
+        // Zero false positives in narrow slice tests where TaskExecutionAutoConfiguration is absent
+        assertThat(OrphanedPropertyGuard().inspect(enabledEnv, newReport()).hasViolations).isFalse()
+
+        // Detects back-off when the enclosing @Configuration class backed off before evaluating the @Bean method
+        val enclosingBackedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.autoconfigure.task.TaskExecutorConfigurations\$TaskExecutorConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("OnExecutorCondition found customExecutor"),
+            )
+        }
+        val enclosingResult = OrphanedPropertyGuard().inspect(enabledEnv, enclosingBackedOffReport)
+        assertThat(enclosingResult.violations).hasSize(1)
+        assertThat(enclosingResult.violations.single().rule.id).isEqualTo("BT-VTHREADS-001")
+        assertThat(enclosingResult.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+    }
+
+    @Test
+    fun `BT-TASK-001 detects orphaned spring task execution pool properties when platform executor backs off`() {
+        val env = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.task.execution.pool.max-size" to "32"),
+                ),
+            )
+        }
+        val backedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.autoconfigure.task.TaskExecutorConfigurations\$TaskExecutorConfiguration#applicationTaskExecutor",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnThreading did not match PLATFORM"),
+            )
+        }
+        val result = OrphanedPropertyGuard().inspect(env, backedOffReport)
+        assertThat(result.violations).hasSize(1)
+        assertThat(result.violations.single().rule.id).isEqualTo("BT-TASK-001")
+
+        // Zero false positives when TaskExecutionAutoConfiguration is absent from a narrow slice test
+        assertThat(OrphanedPropertyGuard().inspect(env, newReport()).hasViolations).isFalse()
+    }
 }
