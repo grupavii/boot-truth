@@ -2,7 +2,7 @@
 
 This roadmap tracks completed milestones and upcoming work for **BootTruth** (`eu.grupavii.boottruth`) on the path from core foundation to `v1.0.0`.
 
-> **Current status:** `v0.2.0` core complete · `v0.3.0` in progress · Preparing for Maven Central release.
+> **Current status:** `v0.2.0` complete · `v0.3.0` in progress · Preparing for Maven Central release.
 
 ---
 
@@ -20,13 +20,13 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ---
 
-## v0.2.0 — Spring Boot 3 → 4 Upgrade Pack 🚧
+## v0.2.0 — Spring Boot 3 → 4 Upgrade Pack ✅
 
 - [x] 58-entry Spring Boot 3 → 4 auto-configuration package relocation map with Boot 4 starter hints (`Boot3To4PackageMap`)
 - [x] Active `ClassSplitWarning` detection for Boot 4's `SecurityAutoConfiguration` split
 - [x] Ready-to-run Boot 3 vs. Boot 4 `/actuator/conditions` sample snapshots ([`samples/`](samples))
 - [x] Reusable composite GitHub Action ([`.github/actions/boot-truth-diff/action.yml`](.github/actions/boot-truth-diff/action.yml)) with PR comment support
-- [ ] Optional Gradle & Maven plugin wrapper for running `boot-truth-diff` directly in build pipelines
+- [x] Optional Gradle ([`boot-truth-gradle-plugin`](boot-truth-gradle-plugin)) & Maven ([`boot-truth-maven-plugin`](boot-truth-maven-plugin)) plugin wrappers for running `boot-truth-diff` directly in build pipelines
 
 ---
 

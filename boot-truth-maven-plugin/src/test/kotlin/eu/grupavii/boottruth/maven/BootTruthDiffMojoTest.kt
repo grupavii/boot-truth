@@ -1,0 +1,189 @@
+package eu.grupavii.boottruth.maven
+
+import org.apache.maven.plugin.MojoExecutionException
+import org.apache.maven.plugin.MojoFailureException
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+import javax.xml.parsers.DocumentBuilderFactory
+
+class BootTruthDiffMojoTest {
+
+    @TempDir
+    lateinit var tempDir: Path
+
+    @Test
+    fun `succeeds on clean Boot 3 to Boot 4 package relocations and writes output report`() {
+        val baseline = tempDir.resolve("baseline.json")
+        val target = tempDir.resolve("target.json")
+        val output = tempDir.resolve("reports/boot-truth/diff.md")
+
+        Files.writeString(
+            baseline,
+            """
+            {
+              "contexts": {
+                "application": {
+                  "positiveMatches": {
+                    "org.springframework.boot.autoconfigure.jdbc.DataSourceConfiguration${'$'}Hikari": [
+                      { "condition": "OnMissingBeanCondition", "message": "did not find any beans" }
+                    ]
+                  },
+                  "negativeMatches": {},
+                  "exclusions": []
+                }
+              }
+            }
+            """.trimIndent(),
+        )
+        Files.writeString(
+            target,
+            """
+            {
+              "contexts": {
+                "application": {
+                  "positiveMatches": {
+                    "org.springframework.boot.jdbc.autoconfigure.DataSourceConfiguration${'$'}Hikari": [
+                      { "condition": "OnMissingBeanCondition", "message": "did not find any beans" }
+                    ]
+                  },
+                  "negativeMatches": {},
+                  "exclusions": []
+                }
+              }
+            }
+            """.trimIndent(),
+        )
+
+        val mojo = BootTruthDiffMojo().apply {
+            this.baseline = baseline.toFile()
+            this.target = target.toFile()
+            this.format = "markdown"
+            this.failOnRegression = true
+            this.outputFile = output.toFile()
+        }
+
+        mojo.execute()
+
+        assertThat(output).exists()
+        assertThat(Files.readString(output)).contains("BootTruth Conditions Diff - `CLEAN`")
+    }
+
+    @Test
+    fun `throws MojoFailureException on sample Boot 3 to Boot 4 drift after writing Markdown report`() {
+        val repoRoot = Path.of("..").toAbsolutePath().normalize()
+        val output = tempDir.resolve("diff.md")
+
+        val mojo = BootTruthDiffMojo().apply {
+            baseline = repoRoot.resolve("samples/baseline-boot3.json").toFile()
+            target = repoRoot.resolve("samples/target-boot4.json").toFile()
+            format = "markdown"
+            failOnRegression = true
+            outputFile = output.toFile()
+        }
+
+        assertThatThrownBy { mojo.execute() }
+            .isInstanceOf(MojoFailureException::class.java)
+            .hasMessageContaining("BootTruth detected Spring Boot auto-configuration drift")
+
+        assertThat(output).exists()
+        assertThat(Files.readString(output))
+            .contains("DRIFT DETECTED")
+            .contains("CaffeineCacheConfiguration")
+            .contains("spring-boot-starter-kafka")
+            .contains("ServletWebSecurityAutoConfiguration")
+    }
+
+    @Test
+    fun `allows drift when failOnRegression is false and writes JSON report`() {
+        val repoRoot = Path.of("..").toAbsolutePath().normalize()
+        val output = tempDir.resolve("diff.json")
+
+        val mojo = BootTruthDiffMojo().apply {
+            baseline = repoRoot.resolve("samples/baseline-boot3.json").toFile()
+            target = repoRoot.resolve("samples/target-boot4.json").toFile()
+            format = "json"
+            failOnRegression = false
+            outputFile = output.toFile()
+        }
+
+        mojo.execute()
+
+        assertThat(output).exists()
+        assertThat(Files.readString(output))
+            .contains("\"regressions\"")
+            .contains("\"disappeared\"")
+            .contains("\"splitWarnings\"")
+    }
+
+    @Test
+    fun `skips execution when skip is true`() {
+        val mojo = BootTruthDiffMojo().apply {
+            skip = true
+        }
+
+        mojo.execute()
+    }
+
+    @Test
+    fun `throws MojoExecutionException for missing files or invalid format`() {
+        val missingBaseline = BootTruthDiffMojo().apply {
+            baseline = tempDir.resolve("missing.json").toFile()
+            target = tempDir.resolve("also-missing.json").toFile()
+        }
+        assertThatThrownBy { missingBaseline.execute() }
+            .isInstanceOf(MojoExecutionException::class.java)
+            .hasMessageContaining("Baseline conditions snapshot does not exist")
+
+        val repoRoot = Path.of("..").toAbsolutePath().normalize()
+        val invalidFormat = BootTruthDiffMojo().apply {
+            baseline = repoRoot.resolve("samples/baseline-boot3.json").toFile()
+            target = repoRoot.resolve("samples/target-boot4.json").toFile()
+            format = "xml"
+        }
+        assertThatThrownBy { invalidFormat.execute() }
+            .isInstanceOf(MojoExecutionException::class.java)
+            .hasMessageContaining("Unsupported BootTruth diff format")
+    }
+
+    @Test
+    fun `Maven plugin descriptor stays synchronized with BootTruthDiffMojo class and parameters`() {
+        val stream = javaClass.classLoader.getResourceAsStream("META-INF/maven/plugin.xml")
+        assertThat(stream).isNotNull()
+
+        val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(stream!!)
+        val version = document.getElementsByTagName("version").item(0).textContent.trim()
+        val goalPrefix = document.getElementsByTagName("goalPrefix").item(0).textContent.trim()
+        val goal = document.getElementsByTagName("goal").item(0).textContent.trim()
+        val implementation = document.getElementsByTagName("implementation").item(0).textContent.trim()
+
+        assertThat(version).doesNotContain("@projectVersion@").isNotBlank()
+        assertThat(goalPrefix).isEqualTo("boot-truth")
+        assertThat(goal).isEqualTo("diff")
+        assertThat(implementation).isEqualTo(BootTruthDiffMojo::class.java.name)
+
+        val mojoClass = Class.forName(implementation)
+        val paramNodes = document.getElementsByTagName("parameter")
+        val xmlParamNames = mutableListOf<String>()
+        for (i in 0 until paramNodes.length) {
+            val element = paramNodes.item(i) as org.w3c.dom.Element
+            val name = element.getElementsByTagName("name").item(0).textContent.trim()
+            val declaredType = element.getElementsByTagName("type").item(0).textContent.trim()
+            xmlParamNames += name
+            val field = mojoClass.getDeclaredField(name)
+            assertThat(field.type.name)
+                .withFailMessage("Mojo field '$name' type mismatch with META-INF/maven/plugin.xml")
+                .isEqualTo(declaredType)
+        }
+
+        val mojoFieldNames = mojoClass.declaredFields
+            .filterNot { it.isSynthetic }
+            .map { it.name }
+            .sorted()
+
+        assertThat(xmlParamNames.sorted()).isEqualTo(mojoFieldNames)
+    }
+}

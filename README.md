@@ -19,6 +19,8 @@ In Spring Boot 3 & 4, property binding (`@EnableConfigurationProperties`) and co
 | [`boot-truth-junit`](boot-truth-junit) | Fluent contract assertions for `@SpringBootTest` and `ApplicationContextRunner`. |
 | [`boot-truth-starter`](boot-truth-starter) | Opt-in Spring Boot 4 `@AutoConfiguration` (`boot-truth.mode=WARN\|FAIL`) + custom YAML rules. |
 | [`boot-truth-diff`](boot-truth-diff) | Standalone `/actuator/conditions` snapshot diff engine & CLI (`text`, `markdown`, `json`). |
+| [`boot-truth-gradle-plugin`](boot-truth-gradle-plugin) | Gradle plugin (`eu.grupavii.boottruth.diff`) running `bootTruthDiff` directly in Gradle verification builds. |
+| [`boot-truth-maven-plugin`](boot-truth-maven-plugin) | Maven plugin (`boot-truth:diff`, `verify` phase) for running snapshot drift checks in Maven pipelines. |
 | [`boot-truth-examples`](boot-truth-examples) | Runnable Spring Boot 4 showcase (`default` vs. `broken` profile) demonstrating silent Hikari back-off caught live. |
 
 ---
@@ -75,6 +77,35 @@ Or drop the reusable composite GitHub Action into any PR workflow:
     target: samples/target-boot4.json
     fail-on-regression: "true"
     comment-on-pr: "true"
+```
+
+Or run the diff directly inside **Gradle** or **Maven** builds:
+
+```kotlin
+// build.gradle.kts (plugin id: eu.grupavii.boottruth.diff)
+bootTruthDiff {
+    baseline.set(file("samples/baseline-boot3.json"))
+    target.set(file("samples/target-boot4.json"))
+    format.set("markdown")
+    failOnRegression.set(true)
+    outputFile.set(layout.buildDirectory.file("reports/boot-truth/diff.md"))
+}
+```
+
+```xml
+<!-- pom.xml (mvn boot-truth:diff / bound to verify phase) -->
+<plugin>
+  <groupId>eu.grupavii.boottruth</groupId>
+  <artifactId>boot-truth-maven-plugin</artifactId>
+  <version>${boot-truth.version}</version>
+  <configuration>
+    <baseline>${project.basedir}/samples/baseline-boot3.json</baseline>
+    <target>${project.basedir}/samples/target-boot4.json</target>
+    <format>markdown</format>
+    <failOnRegression>true</failOnRegression>
+    <outputFile>${project.build.directory}/reports/boot-truth/diff.md</outputFile>
+  </configuration>
+</plugin>
 ```
 
 ---

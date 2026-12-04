@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin>
+  <name>BootTruth Maven Plugin</name>
+  <description>Diffs Spring Boot /actuator/conditions snapshots (Boot 3 -&gt; Boot 4 or staging -&gt; prod) directly in Maven builds.</description>
+  <groupId>eu.grupavii.boottruth</groupId>
+  <artifactId>boot-truth-maven-plugin</artifactId>
+  <version>@projectVersion@</version>
+  <goalPrefix>boot-truth</goalPrefix>
+  <isolatedRealm>false</isolatedRealm>
+  <inheritedByDefault>true</inheritedByDefault>
+  <mojos>
+    <mojo>
+      <goal>diff</goal>
+      <description>Compares two Spring Boot /actuator/conditions JSON snapshots and detects auto-configuration drift.</description>
+      <requiresDirectInvocation>false</requiresDirectInvocation>
+      <requiresProject>false</requiresProject>
+      <requiresReports>false</requiresReports>
+      <aggregator>false</aggregator>
+      <requiresOnline>false</requiresOnline>
+      <inheritedByDefault>true</inheritedByDefault>
+      <phase>verify</phase>
+      <implementation>eu.grupavii.boottruth.maven.BootTruthDiffMojo</implementation>
+      <language>java</language>
+      <instantiationStrategy>per-lookup</instantiationStrategy>
+      <executionStrategy>once-per-session</executionStrategy>
+      <threadSafe>true</threadSafe>
+      <parameters>
+        <parameter>
+          <name>baseline</name>
+          <type>java.io.File</type>
+          <required>true</required>
+          <editable>true</editable>
+          <description>Path to the baseline /actuator/conditions JSON snapshot.</description>
+        </parameter>
+        <parameter>
+          <name>target</name>
+          <type>java.io.File</type>
+          <required>true</required>
+          <editable>true</editable>
+          <description>Path to the target /actuator/conditions JSON snapshot.</description>
+        </parameter>
+        <parameter>
+          <name>format</name>
+          <type>java.lang.String</type>
+          <required>false</required>
+          <editable>true</editable>
+          <description>Output format: text, markdown (md), or json.</description>
+        </parameter>
+        <parameter>
+          <name>failOnRegression</name>
+          <type>boolean</type>
+          <required>false</required>
+          <editable>true</editable>
+          <description>Fail the Maven build when regressions, disappeared auto-configurations, or Boot 4 split class warnings are detected.</description>
+        </parameter>
+        <parameter>
+          <name>normalizeBoot3ToBoot4Packages</name>
+          <type>boolean</type>
+          <required>false</required>
+          <editable>true</editable>
+          <description>Normalize Spring Boot 3.x auto-configuration package names to Spring Boot 4.0 equivalents before diffing.</description>
+        </parameter>
+        <parameter>
+          <name>outputFile</name>
+          <type>java.io.File</type>
+          <required>false</required>
+          <editable>true</editable>
+          <description>Optional path where the rendered diff report will be written.</description>
+        </parameter>
+        <parameter>
+          <name>skip</name>
+          <type>boolean</type>
+          <required>false</required>
+          <editable>true</editable>
+          <description>Skip executing BootTruth conditions diff.</description>
+        </parameter>
+      </parameters>
+      <configuration>
+        <baseline implementation="java.io.File">${bootTruth.baseline}</baseline>
+        <target implementation="java.io.File">${bootTruth.target}</target>
+        <format implementation="java.lang.String" default-value="text">${bootTruth.format}</format>
+        <failOnRegression implementation="boolean" default-value="true">${bootTruth.failOnRegression}</failOnRegression>
+        <normalizeBoot3ToBoot4Packages implementation="boolean" default-value="true">${bootTruth.normalizeBoot3ToBoot4Packages}</normalizeBoot3ToBoot4Packages>
+        <outputFile implementation="java.io.File">${bootTruth.outputFile}</outputFile>
+        <skip implementation="boolean" default-value="false">${bootTruth.skip}</skip>
+      </configuration>
+    </mojo>
+  </mojos>
+</plugin>

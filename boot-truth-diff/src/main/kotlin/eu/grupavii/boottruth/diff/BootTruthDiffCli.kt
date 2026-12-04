@@ -24,10 +24,11 @@ fun main(args: Array<String>) {
     val target = parser.parse(targetPath)
     val report = ConditionsDiffEngine(normalizeBoot3ToBoot4Packages = normalizeBoot4).diff(baseline, target)
 
-    val output = when (format.lowercase()) {
-        "markdown", "md" -> DiffReportFormatter.formatMarkdown(report)
-        "json" -> DiffReportFormatter.formatJson(report)
-        else -> DiffReportFormatter.formatText(report)
+    val output = try {
+        DiffReportFormatter.format(report, format)
+    } catch (ex: IllegalArgumentException) {
+        System.err.println(ex.message)
+        exitProcess(1)
     }
     println(output)
 

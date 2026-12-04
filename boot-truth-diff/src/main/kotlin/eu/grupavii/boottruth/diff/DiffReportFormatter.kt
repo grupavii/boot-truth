@@ -4,6 +4,21 @@ import tools.jackson.databind.ObjectMapper
 
 object DiffReportFormatter {
 
+    fun format(report: ConditionsDiffReport, format: String): String = when (format.trim().lowercase()) {
+        "text", "txt" -> formatText(report)
+        "markdown", "md" -> formatMarkdown(report)
+        "json" -> formatJson(report)
+        else -> throw IllegalArgumentException(
+            "Unsupported BootTruth diff format '$format'. Supported values: text, markdown (md), json.",
+        )
+    }
+
+    fun formatFailureSummary(report: ConditionsDiffReport): String =
+        "BootTruth detected Spring Boot auto-configuration drift: " +
+            "${report.regressions.size} regression(s), " +
+            "${report.disappeared.size} disappeared auto-configuration(s), " +
+            "${report.splitWarnings.size} Boot 4 split class warning(s)."
+
     fun formatText(report: ConditionsDiffReport): String = buildString {
         appendLine("BootTruth /actuator/conditions Diff Report")
         appendLine("==========================================")

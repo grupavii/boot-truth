@@ -1,0 +1,184 @@
+package eu.grupavii.boottruth.gradle
+
+import org.assertj.core.api.Assertions.assertThat
+import org.gradle.testkit.runner.GradleRunner
+import org.gradle.testkit.runner.TaskOutcome
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+
+class BootTruthDiffGradlePluginTest {
+
+    @TempDir
+    lateinit var projectDir: Path
+
+    @Test
+    fun `succeeds on clean Boot 3 to Boot 4 package relocations and writes output report`() {
+        writeSettings()
+        val baseline = projectDir.resolve("baseline.json")
+        val target = projectDir.resolve("target.json")
+        Files.writeString(
+            baseline,
+            """
+            {
+              "contexts": {
+                "application": {
+                  "positiveMatches": {
+                    "org.springframework.boot.autoconfigure.jdbc.DataSourceConfiguration${'$'}Hikari": [
+                      { "condition": "OnMissingBeanCondition", "message": "did not find any beans" }
+                    ],
+                    "org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration": [
+                      { "condition": "OnWebApplicationCondition", "message": "found servlet web application" }
+                    ]
+                  },
+                  "negativeMatches": {},
+                  "exclusions": []
+                }
+              }
+            }
+            """.trimIndent(),
+        )
+        Files.writeString(
+            target,
+            """
+            {
+              "contexts": {
+                "application": {
+                  "positiveMatches": {
+                    "org.springframework.boot.jdbc.autoconfigure.DataSourceConfiguration${'$'}Hikari": [
+                      { "condition": "OnMissingBeanCondition", "message": "did not find any beans" }
+                    ],
+                    "org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration": [
+                      { "condition": "OnWebApplicationCondition", "message": "found servlet web application" }
+                    ]
+                  },
+                  "negativeMatches": {},
+                  "exclusions": []
+                }
+              }
+            }
+            """.trimIndent(),
+        )
+
+        writeBuildFile(
+            """
+            plugins {
+                id("eu.grupavii.boottruth.diff")
+            }
+
+            bootTruthDiff {
+                baseline.set(file("baseline.json"))
+                target.set(file("target.json"))
+                format.set("markdown")
+                failOnRegression.set(true)
+                outputFile.set(layout.buildDirectory.file("reports/boot-truth/diff.md"))
+            }
+            """.trimIndent(),
+        )
+
+        val result = GradleRunner.create()
+            .withProjectDir(projectDir.toFile())
+            .withPluginClasspath()
+            .withArguments("bootTruthDiff", "--stacktrace")
+            .build()
+
+        assertThat(result.task(":bootTruthDiff")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+        assertThat(result.output).contains("BootTruth Conditions Diff - `CLEAN`")
+
+        val reportFile = projectDir.resolve("build/reports/boot-truth/diff.md")
+        assertThat(reportFile).exists()
+        assertThat(Files.readString(reportFile)).contains("BootTruth Conditions Diff - `CLEAN`")
+    }
+
+    @Test
+    fun `fails build on real sample Boot 3 to Boot 4 drift and still writes Markdown report`() {
+        writeSettings()
+        val repoRoot = Path.of("..").toAbsolutePath().normalize()
+        Files.copy(repoRoot.resolve("samples/baseline-boot3.json"), projectDir.resolve("baseline-boot3.json"))
+        Files.copy(repoRoot.resolve("samples/target-boot4.json"), projectDir.resolve("target-boot4.json"))
+
+        writeBuildFile(
+            """
+            plugins {
+                id("eu.grupavii.boottruth.diff")
+            }
+
+            bootTruthDiff {
+                baseline.set(file("baseline-boot3.json"))
+                target.set(file("target-boot4.json"))
+                format.set("markdown")
+                failOnRegression.set(true)
+                outputFile.set(layout.buildDirectory.file("reports/boot-truth/diff.md"))
+            }
+            """.trimIndent(),
+        )
+
+        val result = GradleRunner.create()
+            .withProjectDir(projectDir.toFile())
+            .withPluginClasspath()
+            .withArguments("bootTruthDiff")
+            .buildAndFail()
+
+        assertThat(result.task(":bootTruthDiff")?.outcome).isEqualTo(TaskOutcome.FAILED)
+        assertThat(result.output)
+            .contains("DRIFT DETECTED")
+            .contains("CaffeineCacheConfiguration")
+            .contains("spring-boot-starter-kafka")
+            .contains("ServletWebSecurityAutoConfiguration")
+            .contains("BootTruth detected Spring Boot auto-configuration drift")
+
+        val reportFile = projectDir.resolve("build/reports/boot-truth/diff.md")
+        assertThat(reportFile).exists()
+        assertThat(Files.readString(reportFile))
+            .contains("Boot 4 Split Class Warnings")
+            .contains("KafkaAutoConfiguration")
+    }
+
+    @Test
+    fun `allows drift when failOnRegression is false and writes JSON report`() {
+        writeSettings()
+        val repoRoot = Path.of("..").toAbsolutePath().normalize()
+        Files.copy(repoRoot.resolve("samples/baseline-boot3.json"), projectDir.resolve("baseline-boot3.json"))
+        Files.copy(repoRoot.resolve("samples/target-boot4.json"), projectDir.resolve("target-boot4.json"))
+
+        writeBuildFile(
+            """
+            plugins {
+                id("eu.grupavii.boottruth.diff")
+            }
+
+            bootTruthDiff {
+                baseline.set(file("baseline-boot3.json"))
+                target.set(file("target-boot4.json"))
+                format.set("json")
+                failOnRegression.set(false)
+                outputFile.set(layout.buildDirectory.file("reports/boot-truth/diff.json"))
+            }
+            """.trimIndent(),
+        )
+
+        val result = GradleRunner.create()
+            .withProjectDir(projectDir.toFile())
+            .withPluginClasspath()
+            .withArguments("bootTruthDiff")
+            .build()
+
+        assertThat(result.task(":bootTruthDiff")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+
+        val reportFile = projectDir.resolve("build/reports/boot-truth/diff.json")
+        assertThat(reportFile).exists()
+        assertThat(Files.readString(reportFile))
+            .contains("\"regressions\"")
+            .contains("\"disappeared\"")
+            .contains("\"splitWarnings\"")
+    }
+
+    private fun writeSettings() {
+        Files.writeString(projectDir.resolve("settings.gradle.kts"), """rootProject.name = "sample-consumer"""")
+    }
+
+    private fun writeBuildFile(content: String) {
+        Files.writeString(projectDir.resolve("build.gradle.kts"), content)
+    }
+}
