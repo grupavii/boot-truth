@@ -1,0 +1,41 @@
+name: New Built-In Rule / Silent Trap Proposal
+description: Propose a new Spring Boot 3 or 4 @Conditional trap for BuiltInRules or BuiltInLiveChecks.
+labels: ["rule", "enhancement"]
+body:
+  - type: input
+    id: summary
+    attributes:
+      label: Trap Name & Technology Area
+      placeholder: "e.g., OAuth2 Resource Server JWT issuer silently ignored when..."
+    validations:
+      required: true
+  - type: textarea
+    id: yaml
+    attributes:
+      label: Configured YAML Property Prefix
+      description: Which `application.yml` property binds cleanly while its consumer backs off?
+      render: yaml
+    validations:
+      required: true
+  - type: input
+    id: consumer
+    attributes:
+      label: Expected Spring Boot 4 Auto-Configuration Class / Bean Method
+      description: Exact FQN or `Class#method` from `/actuator/conditions` (if known).
+      placeholder: "org.springframework.boot.<tech>.autoconfigure.<AutoConfiguration>"
+    validations:
+      required: false
+  - type: textarea
+    id: failure_mode
+    attributes:
+      label: Silent Production Failure Mode
+      description: What breaks silently in production when this condition backs off?
+    validations:
+      required: true
+  - type: textarea
+    id: remediation
+    attributes:
+      label: Deterministic Fix / Remediation
+      description: How should teams fix or guard against this trap?
+    validations:
+      required: false

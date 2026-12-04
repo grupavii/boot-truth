@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: BootTruth Trap & Relocation Catalog
+    url: https://github.com/grupavii/boot-truth/blob/main/TRAP_CATALOG.md
+    about: Browse all verified Spring Boot 4 @Conditional traps and Boot 3 -> 4 package relocations.
+  - name: BootTruth Roadmap
+    url: https://github.com/grupavii/boot-truth/blob/main/ROADMAP.md
+    about: Check completed milestones and upcoming releases.

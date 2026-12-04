@@ -1,0 +1,62 @@
+# Changelog
+
+All notable changes to **BootTruth** (`eu.grupavii.boottruth`) are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [Unreleased]
+
+### Added
+- Maven Central publishing configuration across all 6 library/plugin modules (`boot-truth-core`, `boot-truth-junit`, `boot-truth-starter`, `boot-truth-diff`, `boot-truth-gradle-plugin`, `boot-truth-maven-plugin`) with complete POM metadata, sources/Javadoc JARs, in-memory PGP signing, and `packageCentralBundle` Central Portal ZIP task.
+- Automated tag-driven GitHub Actions release pipeline (`.github/workflows/release.yml`) and release-notes categorization (`.github/release.yml`).
+- Community & adoption documentation: `CONTRIBUTING.md`, GitHub issue/PR templates (including dedicated new-rule proposals), Java & Kotlin adoption quickstarts (`docs/QUICKSTART_JAVA.md`, `docs/QUICKSTART_KOTLIN.md`), Spring Boot 3 → 4 migration playbook (`docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md`), runnable demo scenarios (`docs/DEMO_SCENARIOS.md`), and release instructions (`docs/RELEASING.md`).
+- Pure Java 21 ergonomics verification test (`JavaErgonomicsTest.java`) proving seamless Java adoption.
+
+---
+
+## [0.3.0] — Live Property-Value Verification
+
+### Added
+- **Live Property-Value Verification Engine** in `boot-truth-core`:
+  - Public `LivePropertyCheck` SPI, `LiveVerificationViolation`, `LiveVerificationReport`, and `LivePropertyVerifier`.
+  - 8 zero-bloat built-in live checks (`BuiltInLiveChecks`): `LIVE-JDBC-001` (Hikari pool & timeout), `LIVE-CACHE-001` (`ConcurrentMapCacheManager` fallback), `LIVE-VTHREADS-001` (Virtual Threads executor & concurrency limit), `LIVE-TASK-001` (platform `ThreadPoolTaskExecutor` pool sizing), `LIVE-KAFKA-001` (Kafka Virtual Threads executor), `LIVE-SEC-001` (active `SecurityFilterChain`/`SecurityWebFilterChain`), `LIVE-R2DBC-001` (`ConnectionPool`), `LIVE-OBS-001` (`OtlpMeterRegistry` / `PrometheusMeterRegistry` vs `SimpleMeterRegistry`).
+- **Opt-in startup live verification** in `boot-truth-starter`:
+  - `boot-truth.live-verification.enabled=true`, `boot-truth.live-verification.disabled-checks`, and automatic discovery of user-defined `@Bean LivePropertyCheck` beans.
+- **6 new Spring Boot 4.0 built-in rules** in `BuiltInRules` (12 total):
+  - `BT-OBS-001` (OTLP metrics export / missing Boot 4 `spring-boot-starter-opentelemetry`)
+  - `BT-OBS-002` (Prometheus metrics export)
+  - `BT-R2DBC-001` (R2DBC connection pooling back-off)
+  - `BT-AMQP-001` (RabbitMQ listener container factory back-off)
+  - `BT-VTHREADS-001` (Virtual Threads `applicationTaskExecutorVirtualThreads` back-off)
+  - `BT-TASK-001` (orphaned `spring.task.execution.pool.*` when Virtual Threads or custom `Executor` is active)
+- `BootTruthAssertions.assertLivePropertiesApplied()` in `boot-truth-junit` plus paired unit and real Spring Boot `4.0.10` `ApplicationContextRunner` proof tests for every rule.
+
+### Fixed
+- `OrphanedPropertyGuard` now detects enclosing `@Configuration` class back-off for `Class#method` rules and reads `management.*` keys from environment variables / system properties.
+
+---
+
+## [0.2.0] — Spring Boot 3 → 4 Upgrade Pack
+
+### Added
+- 58-entry Spring Boot 3 → 4 auto-configuration package relocation map with Boot 4 modular starter hints (`Boot3To4PackageMap`).
+- Active `ClassSplitWarning` detection for Spring Boot 4's `SecurityAutoConfiguration` 3-way split.
+- Ready-to-run Boot 3 vs. Boot 4 `/actuator/conditions` sample snapshots in `samples/`.
+- Reusable composite GitHub Action (`.github/actions/boot-truth-diff/action.yml`) with PR comment support.
+- Gradle (`boot-truth-gradle-plugin`, id `eu.grupavii.boottruth.diff`) and Maven (`boot-truth-maven-plugin`, goal `boot-truth:diff`) wrappers for `boot-truth-diff`.
+- Runtime bean contract assertions in `BootTruthAssertions` (`assertKafkaListenerConfigApplied`, `assertSecurityFilterChainPresent`, `assertRSocketCustomizerPresent`).
+
+---
+
+## [0.1.0] — Core Foundation
+
+### Added
+- Multi-module Gradle build targeting Java 21+, Kotlin 2.2+, and Spring Boot `4.0.10`.
+- `OrphanedPropertyGuard` in `boot-truth-core` with `ConditionEvaluationReport` + `BeanFactory` parse-phase cross-checking.
+- Initial 6 built-in rules (`BT-CACHE-001`, `BT-CACHE-002`, `BT-JDBC-001`, `BT-RSOCKET-001`, `BT-KAFKA-001`, `BT-SEC-001`).
+- Fluent JUnit 5 & AssertJ contract assertions in `boot-truth-junit` with 5 executable trap proof tests.
+- Opt-in Spring Boot 4 `@AutoConfiguration` starter (`boot-truth-starter`) supporting `WARN`/`FAIL` modes, `disabled-rules`, and YAML `custom-rules`.
+- Standalone zero-Spring `/actuator/conditions` diff engine & CLI (`boot-truth-diff`).
+- Runnable Spring Boot 4 showcase (`boot-truth-examples`, `default` vs. `broken` profile) and `TRAP_CATALOG.md`.

@@ -1,0 +1,34 @@
+name: Bug Report
+description: Report a false positive, missed silent trap, or diff/plugin bug in BootTruth.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug or unexpected behavior clearly.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: BootTruth version, Spring Boot version, JDK version, and build tool (Gradle/Maven).
+      placeholder: "BootTruth 0.4.0, Spring Boot 4.0.10, JDK 21, Gradle 9.3"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Reproduction (application.yml / Configuration / Snapshot)
+      description: Paste a minimal YAML snippet, `@Configuration` class, or anonymized `/actuator/conditions` excerpt.
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What did you expect BootTruth to report (or ignore)?
+    validations:
+      required: true

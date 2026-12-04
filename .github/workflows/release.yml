@@ -1,0 +1,117 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without leading 'v' (e.g. 0.4.0)"
+        required: true
+        type: string
+      publish_to_maven_central:
+        description: "Upload signed bundle to Maven Central Portal"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine release version
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ inputs.version }}"
+            TAG="v${VERSION}"
+            PUBLISH="${{ inputs.publish_to_maven_central }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+            PUBLISH="true"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "publish=${PUBLISH}" >> "$GITHUB_OUTPUT"
+          echo "Releasing BootTruth ${VERSION} (tag=${TAG}, publish_to_maven_central=${PUBLISH})"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run full verification suite
+        run: ./gradlew check -Pversion="${{ steps.meta.outputs.version }}" --stacktrace
+
+      - name: Build boot-truth-diff standalone CLI distributions
+        run: ./gradlew :boot-truth-diff:distZip :boot-truth-diff:distTar -Pversion="${{ steps.meta.outputs.version }}"
+
+      - name: Package signed Maven Central bundle
+        if: steps.meta.outputs.publish == 'true'
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::error::SIGNING_KEY secret is not configured. Add SIGNING_KEY and SIGNING_PASSWORD to GitHub repository secrets before publishing."
+            exit 1
+          fi
+          ./gradlew packageCentralBundle -Pversion="${{ steps.meta.outputs.version }}" -PrequireSigning=true --stacktrace
+
+      - name: Upload bundle to Maven Central Portal
+        if: steps.meta.outputs.publish == 'true'
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: |
+          if [ -z "$MAVEN_CENTRAL_USERNAME" ] || [ -z "$MAVEN_CENTRAL_PASSWORD" ]; then
+            echo "::error::MAVEN_CENTRAL_USERNAME and MAVEN_CENTRAL_PASSWORD secrets must be configured (Central Portal user token)."
+            exit 1
+          fi
+          BUNDLE="build/distributions/boot-truth-central-bundle-${{ steps.meta.outputs.version }}.zip"
+          if [ ! -f "$BUNDLE" ]; then
+            echo "::error::Expected bundle not found at $BUNDLE"
+            exit 1
+          fi
+          AUTH_HEADER=$(printf '%s:%s' "$MAVEN_CENTRAL_USERNAME" "$MAVEN_CENTRAL_PASSWORD" | base64 | tr -d '\n')
+          HTTP_CODE=$(curl --silent --show-error --output central-upload-response.txt --write-out "%{http_code}" \
+            --request POST \
+            --header "Authorization: Bearer ${AUTH_HEADER}" \
+            --form "bundle=@${BUNDLE}" \
+            "https://central.sonatype.com/api/v1/publisher/upload?name=boot-truth-${{ steps.meta.outputs.version }}&publishingType=AUTOMATIC")
+          echo "Maven Central Portal response (HTTP ${HTTP_CODE}):"
+          cat central-upload-response.txt
+          echo ""
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "::error::Maven Central upload failed with HTTP ${HTTP_CODE}"
+            exit 1
+          fi
+
+      - name: Create GitHub Release with auto-generated changelog and CLI archives
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          gh release create "$TAG" \
+            "boot-truth-diff/build/distributions/boot-truth-diff-${VERSION}.zip" \
+            "boot-truth-diff/build/distributions/boot-truth-diff-${VERSION}.tar" \
+            --title "BootTruth ${TAG}" \
+            --generate-notes

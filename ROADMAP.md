@@ -2,7 +2,7 @@
 
 This roadmap tracks completed milestones and upcoming work for **BootTruth** (`eu.grupavii.boottruth`) on the path from core foundation to `v1.0.0`.
 
-> **Current status:** `v0.3.0` complete · Next up: `v0.4.0` Maven Central release & public launch.
+> **Current status:** `v0.4.0` release-ready (Maven Central publishing, CI release automation, templates & guides complete — awaiting first `v0.4.0` tag push).
 
 ---
 
@@ -44,13 +44,13 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ---
 
-## v0.4.0 — Maven Central Release & Public Launch 📋
+## v0.4.0 — Maven Central Release & Public Launch 🚧
 
-- [ ] Configure Maven Central publishing (`eu.grupavii.boottruth:*`), POM metadata, sources/Javadoc JARs, and signing
-- [ ] Publish first tagged release artifacts to Maven Central
-- [ ] Automate release & changelog generation in GitHub Actions
-- [ ] Add `CONTRIBUTING.md`, issue/PR templates, and Java + Kotlin adoption quickstarts
-- [ ] Publish companion Spring Boot 4 `@Conditional` migration guides & demo scenarios
+- [x] Configure Maven Central publishing (`eu.grupavii.boottruth:*`), POM metadata, sources/Javadoc JARs, and signing (`packageCentralBundle` in [`build.gradle.kts`](build.gradle.kts))
+- [ ] Publish first tagged release artifacts to Maven Central (see [`docs/RELEASING.md`](docs/RELEASING.md) — ready to trigger on `git tag v0.4.0 && git push origin v0.4.0`)
+- [x] Automate release & changelog generation in GitHub Actions ([`.github/workflows/release.yml`](.github/workflows/release.yml), [`.github/release.yml`](.github/release.yml), [`CHANGELOG.md`](CHANGELOG.md))
+- [x] Add [`CONTRIBUTING.md`](CONTRIBUTING.md), issue/PR templates ([`.github/ISSUE_TEMPLATE/`](.github/ISSUE_TEMPLATE), [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md)), and Java + Kotlin adoption quickstarts ([`docs/QUICKSTART_JAVA.md`](docs/QUICKSTART_JAVA.md), [`docs/QUICKSTART_KOTLIN.md`](docs/QUICKSTART_KOTLIN.md))
+- [x] Publish companion Spring Boot 4 `@Conditional` migration guides & demo scenarios ([`docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md`](docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md), [`docs/DEMO_SCENARIOS.md`](docs/DEMO_SCENARIOS.md))
 
 ---
 

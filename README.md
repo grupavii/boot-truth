@@ -131,10 +131,15 @@ bootTruthDiff {
 
 ---
 
-## Background & Deep Dives
+## Guides, Quickstarts & Deep Dives
 
-- **Roadmap:** [ROADMAP.md](ROADMAP.md)
+- **Java 21+ Adoption Quickstart:** [docs/QUICKSTART_JAVA.md](docs/QUICKSTART_JAVA.md)
+- **Kotlin 2.2+ Adoption Quickstart:** [docs/QUICKSTART_KOTLIN.md](docs/QUICKSTART_KOTLIN.md)
+- **Spring Boot 3 → 4 Migration Playbook:** [docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md](docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md)
+- **Runnable Demo Scenarios:** [docs/DEMO_SCENARIOS.md](docs/DEMO_SCENARIOS.md)
 - **Complete Trap & Boot 3 → 4 Relocation Catalog:** [TRAP_CATALOG.md](TRAP_CATALOG.md)
+- **Roadmap & Changelog:** [ROADMAP.md](ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md)
+- **Contributing & Releasing:** [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/RELEASING.md](docs/RELEASING.md)
 - **Blog Deep-Dive:** *Deep Tracks: When Spring Boot 4 Lies to You (`@Conditional` Traps)* — [grupavii.eu/blog](https://grupavii.eu/blog/)
 - **Production Origin Story:** *The Trail That Went Cold: Debugging Silent Spring Boot RSocket Fragmentation Failures* — [grupavii.eu/blog/the-trail-that-went-cold/](https://grupavii.eu/blog/the-trail-that-went-cold/)
 
