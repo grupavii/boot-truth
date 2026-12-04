@@ -91,9 +91,110 @@ class BootTruthAssertions private constructor(
         }
     }
 
+    /**
+     * Verifies that the active Kafka listener container factory applies the expected YAML
+     * concurrency and (optionally) Java 21 Virtual Threads (`SimpleAsyncTaskExecutor`).
+     */
+    @JvmOverloads
+    fun assertKafkaListenerConfigApplied(
+        expectedConcurrency: Int? = null,
+        expectVirtualThreads: Boolean = false,
+        beanName: String = "kafkaListenerContainerFactory",
+    ): BootTruthAssertions = apply {
+        KafkaContractChecks.verify(context, beanName, expectedConcurrency, expectVirtualThreads)
+    }
+
+    /**
+     * Verifies that at least one active Spring Security filter chain bean
+     * (`SecurityFilterChain` for Servlet or `SecurityWebFilterChain` for WebFlux) is registered.
+     */
+    fun assertSecurityFilterChainPresent(): BootTruthAssertions = apply {
+        SecurityContractChecks.verifyFilterChainPresent(context)
+    }
+
+    /**
+     * Verifies that at least one programmatic `RSocketServerCustomizer` bean is registered
+     * (required for configuring `fragment(...)` over WebFlux WebSocket transport).
+     */
+    fun assertRSocketCustomizerPresent(): BootTruthAssertions = apply {
+        RSocketContractChecks.verifyCustomizerPresent(context)
+    }
+
     companion object {
         @JvmStatic
         fun verify(context: ConfigurableApplicationContext): BootTruthAssertions =
             BootTruthAssertions(context)
+    }
+}
+
+private object KafkaContractChecks {
+    fun verify(
+        context: ConfigurableApplicationContext,
+        beanName: String,
+        expectedConcurrency: Int?,
+        expectVirtualThreads: Boolean,
+    ) {
+        if (!context.containsBean(beanName)) {
+            throw AssertionError("Expected Kafka listener factory bean '$beanName' to exist, but none was found.")
+        }
+        val factory = context.getBean(
+            beanName,
+            org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory::class.java,
+        )
+        if (expectedConcurrency != null) {
+            val concurrencyField =
+                org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory::class.java
+                    .getDeclaredField("concurrency")
+            concurrencyField.isAccessible = true
+            val actualConcurrency = concurrencyField.get(factory) as? Int
+            if (actualConcurrency != expectedConcurrency) {
+                throw AssertionError(
+                    "Expected Kafka listener concurrency=$expectedConcurrency on '$beanName', " +
+                        "but live factory has $actualConcurrency. Ensure ConcurrentKafkaListenerContainerFactoryConfigurer is applied.",
+                )
+            }
+        }
+        if (expectVirtualThreads) {
+            val executor = factory.containerProperties.listenerTaskExecutor
+            if (executor !is org.springframework.core.task.SimpleAsyncTaskExecutor) {
+                throw AssertionError(
+                    "Expected Kafka listener '$beanName' to use SimpleAsyncTaskExecutor (Virtual Threads), " +
+                        "but live listenerTaskExecutor was ${executor?.javaClass?.name ?: "null"}.",
+                )
+            }
+        }
+    }
+}
+
+private object SecurityContractChecks {
+    fun verifyFilterChainPresent(context: ConfigurableApplicationContext) {
+        val servletChains = beanCountIfClassPresent(context, "org.springframework.security.web.SecurityFilterChain")
+        val reactiveChains = beanCountIfClassPresent(context, "org.springframework.security.web.server.SecurityWebFilterChain")
+        if (servletChains + reactiveChains == 0) {
+            throw AssertionError(
+                "No active SecurityFilterChain or SecurityWebFilterChain bean found in ApplicationContext. " +
+                    "Verify Servlet vs. Reactive security starter alignment and @ConditionalOnWebApplication annotations.",
+            )
+        }
+    }
+
+    private fun beanCountIfClassPresent(context: ConfigurableApplicationContext, className: String): Int =
+        try {
+            val clazz = Class.forName(className, false, context.classLoader)
+            context.getBeanNamesForType(clazz).size
+        } catch (_: ClassNotFoundException) {
+            0
+        }
+}
+
+private object RSocketContractChecks {
+    fun verifyCustomizerPresent(context: ConfigurableApplicationContext) {
+        val customizers = context.getBeansOfType(org.springframework.boot.rsocket.server.RSocketServerCustomizer::class.java)
+        if (customizers.isEmpty()) {
+            throw AssertionError(
+                "Expected at least one RSocketServerCustomizer bean (e.g. calling server.fragment(bytes)), " +
+                    "but none was registered in the ApplicationContext.",
+            )
+        }
     }
 }

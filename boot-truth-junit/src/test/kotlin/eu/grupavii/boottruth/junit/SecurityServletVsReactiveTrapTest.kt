@@ -48,6 +48,12 @@ class SecurityServletVsReactiveTrapTest {
                 assertThat(context).doesNotHaveBean(SecurityFilterChain::class.java)
                 BootTruthAssertions.verify(context)
                     .assertAutoConfigBackedOff("ServletWebSecurityAutoConfiguration")
+
+                org.assertj.core.api.Assertions.assertThatThrownBy {
+                    BootTruthAssertions.verify(context).assertSecurityFilterChainPresent()
+                }
+                    .isInstanceOf(AssertionError::class.java)
+                    .hasMessageContaining("SecurityFilterChain")
             }
     }
 
@@ -65,6 +71,7 @@ class SecurityServletVsReactiveTrapTest {
                 assertThat(context).hasSingleBean(SecurityFilterChain::class.java)
                 BootTruthAssertions.verify(context)
                     .assertAutoConfigMatched("ServletWebSecurityAutoConfiguration")
+                    .assertSecurityFilterChainPresent()
             }
     }
 

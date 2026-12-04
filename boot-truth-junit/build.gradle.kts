@@ -7,6 +7,9 @@ dependencies {
     api(libs.assertj.core)
     compileOnly(libs.spring.boot.starter.cache)
     compileOnly(libs.hikaricp)
+    compileOnly(libs.spring.boot.starter.kafka)
+    compileOnly(libs.spring.boot.starter.security)
+    compileOnly(libs.spring.boot.starter.rsocket)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.spring.boot.starter.cache)

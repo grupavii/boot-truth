@@ -109,4 +109,54 @@ class ConditionsDiffEngineTest {
 
         assertThat(Boot3To4PackageMap.relocations.size).isGreaterThanOrEqualTo(50)
     }
+
+    @Test
+    fun `emits Boot 4 split class warning on real sample snapshots when SecurityAutoConfiguration is excluded while ServletWebSecurityAutoConfiguration stays active`() {
+        val repoRoot = java.nio.file.Path.of("..").normalize()
+        val baseline = parser.parse(repoRoot.resolve("samples/baseline-boot3.json"))
+        val target = parser.parse(repoRoot.resolve("samples/target-boot4.json"))
+
+        val report = engine.diff(baseline, target)
+
+        assertThat(report.hasRegressions).isTrue()
+        assertThat(report.regressions.map { it.source })
+            .containsExactly("org.springframework.boot.autoconfigure.cache.CaffeineCacheConfiguration")
+        assertThat(report.disappeared.map { it.source })
+            .containsExactly("org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration")
+        assertThat(report.splitWarnings).hasSize(1)
+        assertThat(report.splitWarnings.single().source)
+            .isEqualTo("org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration")
+        assertThat(report.splitWarnings.single().details.single())
+            .contains("ServletWebSecurityAutoConfiguration")
+
+        val markdown = DiffReportFormatter.formatMarkdown(report)
+        assertThat(markdown).contains("Boot 4 Split Class Warnings")
+        assertThat(markdown).contains("ServletWebSecurityAutoConfiguration")
+    }
+
+    @Test
+    fun `does not flag false-positive disappeared warning when Boot 3 SecurityAutoConfiguration cleanly splits into Boot 4 replacements`() {
+        val baseline = ConditionsSnapshot(
+            positiveMatches = mapOf(
+                "org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration" to listOf("matched"),
+            ),
+            negativeMatches = emptyMap(),
+            exclusions = emptySet(),
+        )
+        val target = ConditionsSnapshot(
+            positiveMatches = mapOf(
+                "org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration" to listOf("matched"),
+                "org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration" to listOf("matched"),
+                "org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration" to listOf("matched"),
+            ),
+            negativeMatches = emptyMap(),
+            exclusions = emptySet(),
+        )
+
+        val report = engine.diff(baseline, target)
+
+        assertThat(report.hasRegressions).isFalse()
+        assertThat(report.disappeared).isEmpty()
+        assertThat(report.splitWarnings).isEmpty()
+    }
 }

@@ -1,0 +1,45 @@
+{
+  "contexts": {
+    "application": {
+      "positiveMatches": {
+        "org.springframework.boot.jdbc.autoconfigure.DataSourceConfiguration$Hikari": [
+          {
+            "condition": "OnMissingBeanCondition",
+            "message": "@ConditionalOnMissingBean (types: javax.sql.DataSource; SearchStrategy: all) did not find any beans"
+          }
+        ],
+        "org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration": [
+          {
+            "condition": "OnWebApplicationCondition",
+            "message": "@ConditionalOnWebApplication (required) found 'session' scope"
+          }
+        ],
+        "org.springframework.boot.cache.autoconfigure.SimpleCacheConfiguration": [
+          {
+            "condition": "OnMissingBeanCondition",
+            "message": "@ConditionalOnMissingBean (types: org.springframework.cache.CacheManager; SearchStrategy: all) did not find any beans"
+          }
+        ],
+        "org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration": [
+          {
+            "condition": "OnWebApplicationCondition",
+            "message": "@ConditionalOnWebApplication (required) found 'session' scope"
+          }
+        ]
+      },
+      "negativeMatches": {
+        "org.springframework.boot.cache.autoconfigure.CaffeineCacheConfiguration": {
+          "notMatched": [
+            {
+              "condition": "OnClassCondition",
+              "message": "@ConditionalOnClass did not find required class 'com.github.benmanes.caffeine.cache.Caffeine'"
+            }
+          ]
+        }
+      },
+      "exclusions": [
+        "org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration"
+      ]
+    }
+  }
+}

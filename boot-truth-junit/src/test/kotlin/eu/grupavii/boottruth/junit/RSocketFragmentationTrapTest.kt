@@ -57,13 +57,19 @@ class RSocketFragmentationTrapTest {
                 // 2. EmbeddedServerConfiguration (the consumer of fragment-size) backed off
                 assertThat(context).doesNotHaveBean(RSocketServerFactory::class.java)
 
-                // 3. BootTruth catches the orphaned property immediately
+                // 3. BootTruth catches both the orphaned property and missing customizer immediately
                 assertThatThrownBy {
                     BootTruthAssertions.verify(context).assertNoOrphanedProperties()
                 }
                     .isInstanceOf(AssertionError::class.java)
                     .hasMessageContaining("BT-RSOCKET-001")
                     .hasMessageContaining("spring.rsocket.server.fragment-size")
+
+                assertThatThrownBy {
+                    BootTruthAssertions.verify(context).assertRSocketCustomizerPresent()
+                }
+                    .isInstanceOf(AssertionError::class.java)
+                    .hasMessageContaining("RSocketServerCustomizer")
             }
     }
 
@@ -76,8 +82,9 @@ class RSocketFragmentationTrapTest {
                 "spring.rsocket.server.mapping-path=/rsocket",
             )
             .run { context ->
-                assertThat(context).hasSingleBean(RSocketServerCustomizer::class.java)
-                BootTruthAssertions.verify(context).assertNoOrphanedProperties()
+                BootTruthAssertions.verify(context)
+                    .assertNoOrphanedProperties()
+                    .assertRSocketCustomizerPresent()
             }
     }
 }

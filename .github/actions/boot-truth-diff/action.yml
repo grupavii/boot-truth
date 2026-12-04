@@ -1,0 +1,63 @@
+name: "BootTruth Conditions Diff"
+description: "Diff Spring Boot /actuator/conditions snapshots (Boot 3 -> Boot 4 or staging -> prod) and optionally post a Markdown PR comment."
+
+inputs:
+  baseline:
+    description: "Path to baseline /actuator/conditions JSON snapshot (e.g. Spring Boot 3 or staging)."
+    required: true
+  target:
+    description: "Path to target /actuator/conditions JSON snapshot (e.g. Spring Boot 4 or candidate build)."
+    required: true
+  fail-on-regression:
+    description: "Exit non-zero if positive->negative regressions, disappeared Boot 4 modules, or split class warnings are detected."
+    required: false
+    default: "true"
+  comment-on-pr:
+    description: "Post the Markdown diff report as a Pull Request comment (requires pull-requests: write permission)."
+    required: false
+    default: "false"
+
+outputs:
+  report-path:
+    description: "Path to the generated Markdown report file."
+    value: ${{ steps.diff.outputs.report_path }}
+  exit-code:
+    description: "Exit code returned by boot-truth-diff (0 = clean, 2 = drift detected)."
+    value: ${{ steps.diff.outputs.exit_code }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run BootTruth /actuator/conditions diff
+      id: diff
+      shell: bash
+      run: |
+        REPORT_FILE="${RUNNER_TEMP}/boot-truth-diff-report.md"
+        EXTRA_FLAGS=""
+        if [ "${{ inputs.fail-on-regression }}" = "true" ]; then
+          EXTRA_FLAGS="--fail-on-regression"
+        fi
+
+        set +e
+        ./gradlew :boot-truth-diff:run --quiet --args="${{ inputs.baseline }} ${{ inputs.target }} --format markdown ${EXTRA_FLAGS}" > "${REPORT_FILE}"
+        EXIT_CODE=$?
+        set -e
+
+        cat "${REPORT_FILE}"
+        echo "report_path=${REPORT_FILE}" >> "${GITHUB_OUTPUT}"
+        echo "exit_code=${EXIT_CODE}" >> "${GITHUB_OUTPUT}"
+
+    - name: Comment report on Pull Request
+      if: inputs.comment-on-pr == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh pr comment "${{ github.event.pull_request.number }}" --body-file "${{ steps.diff.outputs.report_path }}"
+
+    - name: Fail workflow on detected condition drift
+      if: inputs.fail-on-regression == 'true' && steps.diff.outputs.exit_code != '0'
+      shell: bash
+      run: |
+        echo "::error::BootTruth detected Spring Boot auto-configuration drift (exit code ${{ steps.diff.outputs.exit_code }})."
+        exit ${{ steps.diff.outputs.exit_code }}

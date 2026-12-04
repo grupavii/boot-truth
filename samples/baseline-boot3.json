@@ -1,0 +1,45 @@
+{
+  "contexts": {
+    "application": {
+      "positiveMatches": {
+        "org.springframework.boot.autoconfigure.jdbc.DataSourceConfiguration$Hikari": [
+          {
+            "condition": "OnMissingBeanCondition",
+            "message": "@ConditionalOnMissingBean (types: javax.sql.DataSource; SearchStrategy: all) did not find any beans"
+          }
+        ],
+        "org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration": [
+          {
+            "condition": "OnWebApplicationCondition",
+            "message": "@ConditionalOnWebApplication (required) found 'session' scope"
+          }
+        ],
+        "org.springframework.boot.autoconfigure.cache.CaffeineCacheConfiguration": [
+          {
+            "condition": "OnClassCondition",
+            "message": "@ConditionalOnClass found required classes 'com.github.benmanes.caffeine.cache.Caffeine', 'org.springframework.cache.caffeine.CaffeineCacheManager'"
+          }
+        ],
+        "org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration": [
+          {
+            "condition": "OnClassCondition",
+            "message": "@ConditionalOnClass found required class 'org.springframework.kafka.core.KafkaTemplate'"
+          }
+        ]
+      },
+      "negativeMatches": {
+        "org.springframework.boot.autoconfigure.cache.SimpleCacheConfiguration": {
+          "notMatched": [
+            {
+              "condition": "OnMissingBeanCondition",
+              "message": "@ConditionalOnMissingBean (types: org.springframework.cache.CacheManager; SearchStrategy: all) found beans of type 'org.springframework.cache.CacheManager' cacheManager"
+            }
+          ]
+        }
+      },
+      "exclusions": [
+        "org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration"
+      ]
+    }
+  }
+}

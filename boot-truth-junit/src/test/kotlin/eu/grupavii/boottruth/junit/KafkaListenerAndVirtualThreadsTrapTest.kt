@@ -64,7 +64,9 @@ class KafkaListenerAndVirtualThreadsTrapTest {
                 concurrencyField.isAccessible = true
                 assertThat(concurrencyField.get(factory)).isEqualTo(4)
 
-                BootTruthAssertions.verify(context).assertNoOrphanedProperties()
+                BootTruthAssertions.verify(context)
+                    .assertNoOrphanedProperties()
+                    .assertKafkaListenerConfigApplied(expectedConcurrency = 4, expectVirtualThreads = true)
             }
     }
 
@@ -83,11 +85,12 @@ class KafkaListenerAndVirtualThreadsTrapTest {
                 assertThat(kafkaProperties.listener.concurrency).isEqualTo(4)
 
                 // 2. Live factory silently reverted to null concurrency (1 thread) and lost Virtual Threads
-                val factory = context.getBean("kafkaListenerContainerFactory", ConcurrentKafkaListenerContainerFactory::class.java)
-                val concurrencyField = ConcurrentKafkaListenerContainerFactory::class.java.getDeclaredField("concurrency")
-                concurrencyField.isAccessible = true
-                assertThat(concurrencyField.get(factory)).isNull()
-                assertThat(factory.containerProperties.listenerTaskExecutor).isNull()
+                assertThatThrownBy {
+                    BootTruthAssertions.verify(context)
+                        .assertKafkaListenerConfigApplied(expectedConcurrency = 4, expectVirtualThreads = true)
+                }
+                    .isInstanceOf(AssertionError::class.java)
+                    .hasMessageContaining("concurrency=4")
 
                 // 3. BootTruth flags BT-KAFKA-001 because KafkaAnnotationDrivenConfiguration#kafkaListenerContainerFactory backed off
                 assertThatThrownBy {
@@ -109,12 +112,10 @@ class KafkaListenerAndVirtualThreadsTrapTest {
                 "spring.threads.virtual.enabled=true",
             )
             .run { context ->
-                val factory = context.getBean("kafkaListenerContainerFactory", ConcurrentKafkaListenerContainerFactory::class.java)
-                val concurrencyField = ConcurrentKafkaListenerContainerFactory::class.java.getDeclaredField("concurrency")
-                concurrencyField.isAccessible = true
-                assertThat(concurrencyField.get(factory)).isEqualTo(4)
-                assertThat(factory.containerProperties.listenerTaskExecutor)
-                    .isInstanceOf(SimpleAsyncTaskExecutor::class.java)
+                BootTruthAssertions.verify(context)
+                    .ignoringRules("BT-KAFKA-001")
+                    .assertNoOrphanedProperties()
+                    .assertKafkaListenerConfigApplied(expectedConcurrency = 4, expectVirtualThreads = true)
             }
     }
 }

@@ -9,28 +9,31 @@ object DiffReportFormatter {
         appendLine("==========================================")
         appendLine("Regressions (Positive -> Negative) : ${report.regressions.size}")
         appendLine("Disappeared Auto-Configurations    : ${report.disappeared.size}")
+        appendLine("Boot 4 Split Class Warnings        : ${report.splitWarnings.size}")
         appendLine("Newly Activated (Neg -> Positive)  : ${report.newlyActivated.size}")
         appendLine("Newly Added                        : ${report.newlyAdded.size}")
 
         appendSection("REGRESSIONS (Positive -> Negative)", report.regressions)
         appendSection("DISAPPEARED (Possible Missing Boot 4 Module)", report.disappeared)
+        appendSection("BOOT 4 SPLIT CLASS WARNINGS", report.splitWarnings)
         appendSection("NEWLY ACTIVATED (Negative -> Positive)", report.newlyActivated)
     }.trimEnd()
 
     fun formatMarkdown(report: ConditionsDiffReport): String = buildString {
         val status = if (report.hasRegressions) "DRIFT DETECTED" else "CLEAN"
-        appendLine("## BootTruth Conditions Diff — `$status`")
+        appendLine("## BootTruth Conditions Diff - `$status`")
         appendLine()
         appendLine("| Category | Count |")
         appendLine("|---|---|")
-        appendLine("| Regressions (Positive → Negative) | **${report.regressions.size}** |")
+        appendLine("| Regressions (Positive -> Negative) | **${report.regressions.size}** |")
         appendLine("| Disappeared Auto-Configurations | **${report.disappeared.size}** |")
-        appendLine("| Newly Activated (Negative → Positive) | ${report.newlyActivated.size} |")
+        appendLine("| Boot 4 Split Class Warnings | **${report.splitWarnings.size}** |")
+        appendLine("| Newly Activated (Negative -> Positive) | ${report.newlyActivated.size} |")
         appendLine("| Newly Added | ${report.newlyAdded.size} |")
 
         if (report.regressions.isNotEmpty()) {
             appendLine()
-            appendLine("### Regressions (Positive → Negative)")
+            appendLine("### Regressions (Positive -> Negative)")
             report.regressions.forEach { d ->
                 appendLine("- **`${d.source}`**: ${d.details.joinToString("; ").ifBlank { "Condition no longer matched" }}")
             }
@@ -42,9 +45,16 @@ object DiffReportFormatter {
                 appendLine("- **`${d.source}`**: ${d.details.joinToString("; ")}")
             }
         }
+        if (report.splitWarnings.isNotEmpty()) {
+            appendLine()
+            appendLine("### Boot 4 Split Class Warnings (Review Exclusions & Replacements)")
+            report.splitWarnings.forEach { d ->
+                appendLine("- **`${d.source}`**: ${d.details.joinToString("; ")}")
+            }
+        }
         if (report.newlyActivated.isNotEmpty()) {
             appendLine()
-            appendLine("### Newly Activated (Negative → Positive)")
+            appendLine("### Newly Activated (Negative -> Positive)")
             report.newlyActivated.forEach { d ->
                 appendLine("- `${d.source}`")
             }

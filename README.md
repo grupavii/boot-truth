@@ -44,6 +44,8 @@ class InfrastructureContractTest(
             .assertNoOrphanedProperties()
             .assertNoSilentCacheFallback()
             .assertHikariPoolConfigApplied(expectedMaxPoolSize = 25)
+            .assertKafkaListenerConfigApplied(expectedConcurrency = 4, expectVirtualThreads = true)
+            .assertSecurityFilterChainPresent()
     }
 }
 ```
@@ -56,10 +58,23 @@ boot-truth:
   mode: FAIL # WARN (default) logs diagnostics; FAIL aborts startup in CI/staging
 ```
 
-### 4. Diff `/actuator/conditions` before a Spring Boot 3 → 4 cutover
+### 4. Diff `/actuator/conditions` before a Spring Boot 3 → 4 cutover (10-second demo)
+
+Try the included Boot 3 vs. Boot 4 snapshots in [`samples/`](samples):
 
 ```bash
-./gradlew :boot-truth-diff:run --args="baseline-boot3.json target-boot4.json --format markdown --fail-on-regression"
+./gradlew :boot-truth-diff:run --args="samples/baseline-boot3.json samples/target-boot4.json --format markdown --fail-on-regression"
+```
+
+Or drop the reusable composite GitHub Action into any PR workflow:
+
+```yaml
+- uses: grupavii/boot-truth/.github/actions/boot-truth-diff@main
+  with:
+    baseline: samples/baseline-boot3.json
+    target: samples/target-boot4.json
+    fail-on-regression: "true"
+    comment-on-pr: "true"
 ```
 
 ---

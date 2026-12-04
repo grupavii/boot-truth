@@ -27,3 +27,11 @@ jobs:
 
       - name: Run check (compile + all module tests)
         run: ./gradlew check --stacktrace
+
+      - name: Smoke-test boot-truth-diff CLI on sample Boot 3 -> Boot 4 snapshots
+        run: |
+          set +e
+          ./gradlew :boot-truth-diff:run --quiet --args="samples/baseline-boot3.json samples/target-boot4.json --format markdown --fail-on-regression"
+          STATUS=$?
+          set -e
+          test "$STATUS" -eq 2
