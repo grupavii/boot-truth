@@ -1,0 +1,243 @@
+package eu.grupavii.boottruth.core
+
+import org.springframework.beans.factory.config.ConfigurableListableBeanFactory
+import org.springframework.boot.autoconfigure.condition.ConditionEvaluationReport
+import org.springframework.context.ConfigurableApplicationContext
+import org.springframework.core.env.ConfigurableEnvironment
+import org.springframework.core.env.EnumerablePropertySource
+import java.util.Locale
+
+/**
+ * Evaluates configured properties in a Spring [ConfigurableEnvironment] against
+ * the actual runtime [ConditionEvaluationReport] (and, when available, active
+ * [ConfigurableListableBeanFactory] bean definitions) to detect silently orphaned settings.
+ */
+class OrphanedPropertyGuard @JvmOverloads constructor(
+    private val rules: List<PropertyConsumerRule> = BuiltInRules.defaults(),
+    private val disabledRuleIds: Set<String> = emptySet(),
+) {
+
+    fun inspect(context: ConfigurableApplicationContext): GuardReport =
+        inspect(context.environment, context.beanFactory)
+
+    fun inspect(
+        environment: ConfigurableEnvironment,
+        beanFactory: ConfigurableListableBeanFactory,
+    ): GuardReport = inspectInternal(
+        environment = environment,
+        report = ConditionEvaluationReport.get(beanFactory),
+        beanFactory = beanFactory,
+    )
+
+    fun inspect(
+        environment: ConfigurableEnvironment,
+        report: ConditionEvaluationReport,
+    ): GuardReport = inspectInternal(
+        environment = environment,
+        report = report,
+        beanFactory = null,
+    )
+
+    private fun inspectInternal(
+        environment: ConfigurableEnvironment,
+        report: ConditionEvaluationReport,
+        beanFactory: ConfigurableListableBeanFactory?,
+    ): GuardReport {
+        val activeRules = rules.filterNot { it.id in disabledRuleIds }
+        val configuredKeys = collectConfiguredKeys(environment)
+        val violations = mutableListOf<OrphanedPropertyViolation>()
+
+        for (rule in activeRules) {
+            val matchedKeys = findKeysMatchingPrefixes(configuredKeys, rule.propertyPrefixes)
+            if (matchedKeys.isEmpty()) {
+                // Zero-false-positive invariant: never alert when the user didn't configure the prefix.
+                continue
+            }
+
+            val evaluation = evaluateConsumers(rule.expectedConsumers, report, beanFactory)
+            if (evaluation.status != ConsumerStatus.MATCHED) {
+                violations += OrphanedPropertyViolation(
+                    rule = rule,
+                    configuredProperties = matchedKeys.sorted(),
+                    consumerStatus = evaluation.status,
+                    unmetReasons = evaluation.reasons,
+                )
+            }
+        }
+
+        return GuardReport(
+            evaluatedRules = activeRules.size,
+            violations = violations,
+        )
+    }
+
+    private data class ConsumerEvaluation(
+        val status: ConsumerStatus,
+        val reasons: List<String>,
+    )
+
+    private fun evaluateConsumers(
+        expectedConsumers: List<String>,
+        report: ConditionEvaluationReport,
+        beanFactory: ConfigurableListableBeanFactory?,
+    ): ConsumerEvaluation {
+        val outcomesBySource = report.conditionAndOutcomesBySource
+        val matchedSources = mutableListOf<String>()
+        val backedOffReasons = mutableListOf<String>()
+
+        for ((source, outcomes) in outcomesBySource) {
+            if (expectedConsumers.any { matchesSourceName(source, it) }) {
+                if (outcomes.isFullMatch) {
+                    matchedSources += source
+                } else {
+                    val reasons = outcomes
+                        .filter { !it.outcome.isMatch }
+                        .map { "${shortSourceName(source)}: ${it.outcome.message}" }
+                    backedOffReasons += reasons.ifEmpty { listOf("${shortSourceName(source)}: condition did not match") }
+                }
+            }
+        }
+
+        if (matchedSources.isNotEmpty()) {
+            // Spring Boot subtlety: an @Import-ed nested @Configuration (e.g. DataSourceConfiguration$Hikari)
+            // can pass PARSE_CONFIGURATION conditions and appear in positiveMatches while its importing parent
+            // (e.g. DataSourceAutoConfiguration$PooledDataSourceConfiguration) backs off in REGISTER_BEAN,
+            // leaving zero beans actually registered in the BeanFactory. Verify live registration when available!
+            if (beanFactory == null || isAnySourceRegisteredInBeanFactory(matchedSources, beanFactory)) {
+                return ConsumerEvaluation(ConsumerStatus.MATCHED, emptyList())
+            }
+
+            val parentReasons = findRelatedNegativeReasons(matchedSources, outcomesBySource)
+            return ConsumerEvaluation(
+                ConsumerStatus.BACKED_OFF,
+                parentReasons.ifEmpty {
+                    matchedSources.map {
+                        "${shortSourceName(it)} matched parse-phase conditions but registered no bean definition (parent configuration backed off)."
+                    }
+                },
+            )
+        }
+
+        val excludedMatches = report.exclusions.filter { exclusion ->
+            expectedConsumers.any { matchesSourceName(exclusion, it) }
+        }
+        if (excludedMatches.isNotEmpty()) {
+            return ConsumerEvaluation(
+                ConsumerStatus.EXCLUDED,
+                excludedMatches.map { "Explicitly excluded: $it" },
+            )
+        }
+
+        if (backedOffReasons.isNotEmpty()) {
+            return ConsumerEvaluation(ConsumerStatus.BACKED_OFF, backedOffReasons)
+        }
+
+        return ConsumerEvaluation(
+            ConsumerStatus.ABSENT_FROM_REPORT,
+            listOf("Expected consumer was not evaluated at all (missing Spring Boot 4 modular starter JAR or auto-configuration not imported)."),
+        )
+    }
+
+    private fun isAnySourceRegisteredInBeanFactory(
+        matchedSources: List<String>,
+        beanFactory: ConfigurableListableBeanFactory,
+    ): Boolean {
+        val definitionNames = beanFactory.beanDefinitionNames
+        return matchedSources.any { source ->
+            val className = source.substringBefore('#')
+            val methodName = source.substringAfter('#', missingDelimiterValue = "")
+            definitionNames.any { beanName ->
+                val bd = beanFactory.getBeanDefinition(beanName)
+                val classMatches = bd.beanClassName == className ||
+                    beanName == className ||
+                    bd.factoryBeanName == className
+                if (methodName.isNotEmpty()) {
+                    (bd.factoryBeanName == className || bd.factoryBeanName?.endsWith(".${shortSourceName(className)}") == true) &&
+                        bd.factoryMethodName == methodName
+                } else {
+                    classMatches
+                }
+            }
+        }
+    }
+
+    private fun findRelatedNegativeReasons(
+        matchedSources: List<String>,
+        outcomesBySource: Map<String, ConditionEvaluationReport.ConditionAndOutcomes>,
+    ): List<String> {
+        val packages = matchedSources.map { it.substringBefore('#').substringBeforeLast('.', "") }
+            .filter { it.isNotBlank() }
+            .toSet()
+
+        val allPackageNegatives = outcomesBySource.entries
+            .filter { (source, outcomes) ->
+                !outcomes.isFullMatch && packages.any { pkg -> source.startsWith("$pkg.") }
+            }
+            .flatMap { (source, outcomes) ->
+                outcomes.filter { !it.outcome.isMatch }
+                    .map { source to "${shortSourceName(source)}: ${it.outcome.message}" }
+            }
+
+        val highSignal = allPackageNegatives
+            .filter { (source, msg) ->
+                source.contains("AutoConfiguration") || msg.contains("ConditionalOnMissingBean") || msg.contains("found bean")
+            }
+            .map { it.second }
+            .distinct()
+
+        return highSignal.ifEmpty { allPackageNegatives.map { it.second }.distinct() }
+    }
+
+    private fun collectConfiguredKeys(environment: ConfigurableEnvironment): Set<String> {
+        val keys = linkedSetOf<String>()
+        for (source in environment.propertySources) {
+            if (source is EnumerablePropertySource<*>) {
+                val sourceName = source.name
+                val isSystemNoise = sourceName == "systemProperties" || sourceName == "systemEnvironment"
+                for (name in source.propertyNames) {
+                    if (isSystemNoise && !normalizeKey(name).startsWith("spring.")) {
+                        continue
+                    }
+                    keys += name
+                }
+            }
+        }
+        return keys
+    }
+
+    private fun findKeysMatchingPrefixes(keys: Set<String>, prefixes: List<String>): List<String> {
+        val normalizedPrefixes = prefixes.map(::normalizeKey)
+        return keys.filter { rawKey ->
+            val normalizedKey = normalizeKey(rawKey)
+            normalizedPrefixes.any { prefix ->
+                normalizedKey == prefix || normalizedKey.startsWith("$prefix.")
+            }
+        }
+    }
+
+    companion object {
+        internal fun normalizeKey(key: String): String {
+            val dotted = key.replace('_', '.')
+            val sb = StringBuilder(dotted.length)
+            for (ch in dotted) {
+                when {
+                    ch == '-' -> continue
+                    ch.isUpperCase() -> sb.append(ch.lowercaseChar())
+                    else -> sb.append(ch)
+                }
+            }
+            return sb.toString().lowercase(Locale.ROOT)
+        }
+
+        internal fun matchesSourceName(actualSource: String, expectedPattern: String): Boolean {
+            if (actualSource == expectedPattern) return true
+            if (actualSource.endsWith(".$expectedPattern")) return true
+            if (actualSource.endsWith("\$$expectedPattern")) return true
+            if (expectedPattern.contains("#") && actualSource.endsWith(expectedPattern)) return true
+            return false
+        }
+
+        private fun shortSourceName(source: String): String =
+            source.substringAfterLast('.')
+    }
+}

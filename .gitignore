@@ -1,0 +1,12 @@
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.kotlin/
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+.DS_Store
+Thumbs.db
+*.log

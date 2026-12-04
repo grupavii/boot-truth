@@ -1,0 +1,91 @@
+# BootTruth
+
+**Stop trusting `application.yml`. Verify the Spring Boot beans that actually boot.**
+
+In Spring Boot 3 & 4, property binding (`@EnableConfigurationProperties`) and conditional auto-configuration (`@Conditional*`) run as two decoupled pipelines. Valid YAML properties can parse cleanly with zero warnings while the auto-configured bean meant to consume them silently backs off—leaving production with default 10-connection Hikari pools, unbounded `ConcurrentMapCacheManager` caches, single-threaded Kafka consumers, or skipped security chains.
+
+**BootTruth** closes that gap across three layers:
+1. **Startup Guard (`boot-truth-starter`)** — Detects explicitly configured YAML properties whose expected auto-configuration backed off (`WARN` in dev, `FAIL` in CI/staging).
+2. **Contract Assertions (`boot-truth-junit`)** — One-line JUnit assertions for `@SpringBootTest` and `ApplicationContextRunner` proving your critical infrastructure beans actually wired up.
+3. **Runtime & Upgrade Diff (`boot-truth-diff`)** — Standalone CLI comparing `/actuator/conditions` JSON snapshots between **Spring Boot 3 → 4 upgrades** or **staging → prod**, catching flipped conditions and missing Boot 4 modular starter JARs.
+
+---
+
+## Modules
+
+| Module | Purpose |
+|---|---|
+| [`boot-truth-core`](boot-truth-core) | `OrphanedPropertyGuard`, `ConditionReportAssert`, and built-in Spring Boot 4 rule catalog (`BT-CACHE`, `BT-JDBC`, `BT-RSOCKET`, `BT-KAFKA`, `BT-SEC`). |
+| [`boot-truth-junit`](boot-truth-junit) | Fluent contract assertions for `@SpringBootTest` and `ApplicationContextRunner`. |
+| [`boot-truth-starter`](boot-truth-starter) | Opt-in Spring Boot 4 `@AutoConfiguration` (`boot-truth.mode=WARN\|FAIL`) + custom YAML rules. |
+| [`boot-truth-diff`](boot-truth-diff) | Standalone `/actuator/conditions` snapshot diff engine & CLI (`text`, `markdown`, `json`). |
+| [`boot-truth-examples`](boot-truth-examples) | Runnable Spring Boot 4 showcase (`default` vs. `broken` profile) demonstrating silent Hikari back-off caught live. |
+
+---
+
+## Quickstart
+
+### 1. Run all tests (zero Docker required)
+
+```bash
+./gradlew check
+```
+
+### 2. Assert infrastructure contracts in `@SpringBootTest`
+
+```kotlin
+@SpringBootTest
+class InfrastructureContractTest(
+    private val context: ConfigurableApplicationContext,
+) {
+    @Test
+    fun `critical yaml configuration must not be silently ignored`() {
+        BootTruthAssertions.verify(context)
+            .assertNoOrphanedProperties()
+            .assertNoSilentCacheFallback()
+            .assertHikariPoolConfigApplied(expectedMaxPoolSize = 25)
+    }
+}
+```
+
+### 3. Enable opt-in startup guard in `application.yml`
+
+```yaml
+boot-truth:
+  enabled: true
+  mode: FAIL # WARN (default) logs diagnostics; FAIL aborts startup in CI/staging
+```
+
+### 4. Diff `/actuator/conditions` before a Spring Boot 3 → 4 cutover
+
+```bash
+./gradlew :boot-truth-diff:run --args="baseline-boot3.json target-boot4.json --format markdown --fail-on-regression"
+```
+
+---
+
+## Built-In Rule Catalog (v0.1)
+
+| Rule ID | Watched Property Prefix | Expected Consumer | Silent Production Trap Prevented |
+|---|---|---|---|
+| `BT-CACHE-001` | `spring.cache.caffeine` | `CaffeineCacheConfiguration` | Silent fallback to unbounded `ConcurrentMapCacheManager` |
+| `BT-CACHE-002` | `spring.cache.redis` | `RedisCacheConfiguration` | Missing `spring-boot-data-redis` module or `RedisConnectionFactory` |
+| `BT-JDBC-001` | `spring.datasource.hikari` | `DataSourceConfiguration$Hikari` | Custom `DataSource` bean silently reverting Hikari pool to 10 connections |
+| `BT-RSOCKET-001` | `spring.rsocket.server.fragment-size` | `RSocketServerAutoConfiguration$EmbeddedServerConfiguration` | WebFlux WebSocket RSocket ignoring `fragment-size` (`16MB` frame crash) |
+| `BT-KAFKA-001` | `spring.kafka.listener` | `KafkaAnnotationDrivenConfiguration#kafkaListenerContainerFactory` | Custom listener factory dropping YAML concurrency & Virtual Threads |
+| `BT-SEC-001` | `spring.security` | `ServletWebSecurityAutoConfiguration` / `ReactiveWebSecurityAutoConfiguration` | Servlet security chain silently skipped in reactive WebFlux context |
+
+---
+
+## Background & Deep Dives
+
+- **Full Specification & Roadmap:** [SPEC.md](SPEC.md)
+- **Blog Deep-Dive:** *Deep Tracks: When Spring Boot 4 Lies to You (`@Conditional` Traps)* — [grupavii.eu/blog](https://grupavii.eu/blog/)
+- **Production Origin Story:** *The Trail That Went Cold: Debugging Silent Spring Boot RSocket Fragmentation Failures* — [grupavii.eu/blog/the-trail-that-went-cold/](https://grupavii.eu/blog/the-trail-that-went-cold/)
+
+---
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE).  
+Created and maintained by **Szymon Kaczorowski** / [Grupa VII](https://grupavii.eu).
