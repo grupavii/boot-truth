@@ -45,17 +45,29 @@ class ConditionsDiffEngine(
 
         for ((canonical, entry) in basePos) {
             when {
-                canonical in targetPos -> Unit // Still positive
+                canonical in targetPos -> Unit // Still positive (including benign Boot 3 -> 4 package moves)
                 canonical in targetNeg -> regressions += ConditionDrift(
                     source = entry.displayName,
                     kind = DriftKind.REGRESSION_POSITIVE_TO_NEGATIVE,
                     details = targetNeg[canonical]?.reasons.orEmpty(),
                 )
-                else -> disappeared += ConditionDrift(
-                    source = entry.displayName,
-                    kind = DriftKind.DISAPPEARED_FROM_REPORT,
-                    details = listOf("Present in baseline positiveMatches, completely absent in target (possible missing Spring Boot 4 modular starter JAR)."),
-                )
+                else -> {
+                    val starterHint = Boot3To4PackageMap.starterHintFor(entry.displayName)
+                    val detail = buildString {
+                        append("Present in baseline positiveMatches, completely absent in target")
+                        if (starterHint != null) {
+                            append(" (verify Spring Boot 4 modular starter: $starterHint)")
+                        } else {
+                            append(" (possible missing Spring Boot 4 modular starter JAR)")
+                        }
+                        append(".")
+                    }
+                    disappeared += ConditionDrift(
+                        source = entry.displayName,
+                        kind = DriftKind.DISAPPEARED_FROM_REPORT,
+                        details = listOf(detail),
+                    )
+                }
             }
         }
 
@@ -91,29 +103,9 @@ class ConditionsDiffEngine(
     private fun normalizeMap(raw: Map<String, List<String>>): Map<String, NormalizedEntry> {
         val result = linkedMapOf<String, NormalizedEntry>()
         for ((source, reasons) in raw) {
-            val key = if (normalizeBoot3ToBoot4Packages) canonicalizeBootPackage(source) else source
+            val key = if (normalizeBoot3ToBoot4Packages) Boot3To4PackageMap.canonicalize(source) else source
             result[key] = NormalizedEntry(displayName = source, reasons = reasons)
         }
         return result
-    }
-
-    companion object {
-        private val BOOT_3_TO_4_PREFIXES = listOf(
-            "org.springframework.boot.autoconfigure.jdbc." to "org.springframework.boot.jdbc.autoconfigure.",
-            "org.springframework.boot.autoconfigure.cache." to "org.springframework.boot.cache.autoconfigure.",
-            "org.springframework.boot.autoconfigure.kafka." to "org.springframework.boot.kafka.autoconfigure.",
-            "org.springframework.boot.autoconfigure.rsocket." to "org.springframework.boot.rsocket.autoconfigure.",
-            "org.springframework.boot.autoconfigure.security." to "org.springframework.boot.security.autoconfigure.",
-            "org.springframework.boot.autoconfigure.data.redis." to "org.springframework.boot.data.redis.autoconfigure.",
-        )
-
-        internal fun canonicalizeBootPackage(source: String): String {
-            for ((boot3Prefix, boot4Prefix) in BOOT_3_TO_4_PREFIXES) {
-                if (source.startsWith(boot3Prefix)) {
-                    return boot4Prefix + source.removePrefix(boot3Prefix)
-                }
-            }
-            return source
-        }
     }
 }

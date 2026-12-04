@@ -2,6 +2,7 @@ package eu.grupavii.boottruth.junit
 
 import com.github.benmanes.caffeine.cache.Caffeine
 import com.zaxxer.hikari.HikariDataSource
+import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.springframework.boot.autoconfigure.AutoConfigurations
@@ -31,6 +32,16 @@ class BootTruthContractIntegrationTest {
                 .build()
     }
 
+    @Configuration(proxyBeanMethods = false)
+    class AuxiliaryNonDefaultDataSourceConfig {
+        @Bean(defaultCandidate = false)
+        fun reportingDataSource(): DataSource =
+            DataSourceBuilder.create()
+                .type(HikariDataSource::class.java)
+                .url("jdbc:h2:mem:reporting")
+                .build()
+    }
+
     @Test
     fun `catches silent Caffeine fallback to ConcurrentMapCacheManager on real Spring Boot 4 context`() {
         ApplicationContextRunner()
@@ -50,6 +61,22 @@ class BootTruthContractIntegrationTest {
                 }
                     .isInstanceOf(AssertionError::class.java)
                     .hasMessageContaining("ConcurrentMapCacheManager")
+            }
+    }
+
+    @Test
+    fun `pinning spring cache type=caffeine fails fast at startup when Caffeine is missing`() {
+        ApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(CacheAutoConfiguration::class.java))
+            .withUserConfiguration(CachingEnabledConfig::class.java)
+            .withClassLoader(FilteredClassLoader(Caffeine::class.java))
+            .withPropertyValues(
+                "spring.cache.type=caffeine",
+                "spring.cache.caffeine.spec=maximumSize=1000,expireAfterWrite=5m",
+            )
+            .run { context ->
+                assertThat(context).hasFailed()
+                assertThat(context.startupFailure).hasMessageContaining("No cache manager could be auto-configured")
             }
     }
 
@@ -92,6 +119,24 @@ class BootTruthContractIntegrationTest {
                     .isInstanceOf(AssertionError::class.java)
                     .hasMessageContaining("maximumPoolSize=25")
                     .hasMessageContaining("10")
+            }
+    }
+
+    @Test
+    fun `marking auxiliary DataSource defaultCandidate=false preserves primary Hikari auto-configuration`() {
+        ApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration::class.java))
+            .withUserConfiguration(AuxiliaryNonDefaultDataSourceConfig::class.java)
+            .withPropertyValues(
+                "spring.datasource.url=jdbc:h2:mem:primary",
+                "spring.datasource.hikari.maximum-pool-size=25",
+                "spring.datasource.hikari.connection-timeout=5000",
+            )
+            .run { context ->
+                BootTruthAssertions.verify(context)
+                    .assertNoOrphanedProperties()
+                    .assertAutoConfigMatched("DataSourceConfiguration\$Hikari")
+                    .assertHikariPoolConfigApplied(expectedMaxPoolSize = 25, expectedConnectionTimeoutMs = 5_000L)
             }
     }
 

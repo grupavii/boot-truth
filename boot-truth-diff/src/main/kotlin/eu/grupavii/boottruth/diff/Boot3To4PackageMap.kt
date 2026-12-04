@@ -1,0 +1,134 @@
+package eu.grupavii.boottruth.diff
+
+/**
+ * Comprehensive registry of Spring Boot 3.x -> 4.0 modularized auto-configuration
+ * package relocations and split classes.
+ *
+ * Used by [ConditionsDiffEngine] to distinguish benign Spring Boot 4 package moves
+ * from genuinely missing modular starter JARs, while surfacing critical Boot 4 splits
+ * (such as SecurityAutoConfiguration -> ServletWebSecurityAutoConfiguration).
+ */
+object Boot3To4PackageMap {
+
+    data class PackageRelocation(
+        val boot3Prefix: String,
+        val boot4Prefix: String,
+        val boot4StarterHint: String,
+    )
+
+    data class ClassSplitWarning(
+        val boot3Class: String,
+        val boot4Replacements: List<String>,
+        val note: String,
+    )
+
+    /**
+     * Ordered most-specific prefix first so sub-packages (e.g. `data.redis`, `web.servlet`)
+     * match before broader prefixes (`web.`, `data.`).
+     */
+    val relocations: List<PackageRelocation> = listOf(
+        // Data & Persistence
+        PackageRelocation("org.springframework.boot.autoconfigure.jdbc.", "org.springframework.boot.jdbc.autoconfigure.", "spring-boot-starter-jdbc"),
+        PackageRelocation("org.springframework.boot.autoconfigure.r2dbc.", "org.springframework.boot.r2dbc.autoconfigure.", "spring-boot-starter-data-r2dbc"),
+        PackageRelocation("org.springframework.boot.autoconfigure.orm.jpa.", "org.springframework.boot.hibernate.autoconfigure.", "spring-boot-starter-data-jpa"),
+        PackageRelocation("org.springframework.boot.autoconfigure.data.jpa.", "org.springframework.boot.data.jpa.autoconfigure.", "spring-boot-starter-data-jpa"),
+        PackageRelocation("org.springframework.boot.autoconfigure.data.jdbc.", "org.springframework.boot.data.jdbc.autoconfigure.", "spring-boot-starter-data-jdbc"),
+        PackageRelocation("org.springframework.boot.autoconfigure.data.r2dbc.", "org.springframework.boot.data.r2dbc.autoconfigure.", "spring-boot-starter-data-r2dbc"),
+        PackageRelocation("org.springframework.boot.autoconfigure.data.redis.", "org.springframework.boot.data.redis.autoconfigure.", "spring-boot-starter-data-redis"),
+        PackageRelocation("org.springframework.boot.autoconfigure.data.mongo.", "org.springframework.boot.data.mongodb.autoconfigure.", "spring-boot-starter-data-mongodb"),
+        PackageRelocation("org.springframework.boot.autoconfigure.mongo.", "org.springframework.boot.mongodb.autoconfigure.", "spring-boot-starter-mongodb"),
+        PackageRelocation("org.springframework.boot.autoconfigure.data.elasticsearch.", "org.springframework.boot.data.elasticsearch.autoconfigure.", "spring-boot-starter-data-elasticsearch"),
+        PackageRelocation("org.springframework.boot.autoconfigure.elasticsearch.", "org.springframework.boot.elasticsearch.autoconfigure.", "spring-boot-starter-data-elasticsearch"),
+        PackageRelocation("org.springframework.boot.autoconfigure.data.cassandra.", "org.springframework.boot.data.cassandra.autoconfigure.", "spring-boot-starter-data-cassandra"),
+        PackageRelocation("org.springframework.boot.autoconfigure.cassandra.", "org.springframework.boot.cassandra.autoconfigure.", "spring-boot-starter-data-cassandra"),
+        PackageRelocation("org.springframework.boot.autoconfigure.data.neo4j.", "org.springframework.boot.data.neo4j.autoconfigure.", "spring-boot-starter-data-neo4j"),
+        PackageRelocation("org.springframework.boot.autoconfigure.jooq.", "org.springframework.boot.jooq.autoconfigure.", "spring-boot-starter-jooq"),
+        PackageRelocation("org.springframework.boot.autoconfigure.flyway.", "org.springframework.boot.flyway.autoconfigure.", "spring-boot-starter-flyway"),
+        PackageRelocation("org.springframework.boot.autoconfigure.liquibase.", "org.springframework.boot.liquibase.autoconfigure.", "spring-boot-starter-liquibase"),
+        PackageRelocation("org.springframework.boot.autoconfigure.sql.", "org.springframework.boot.sql.autoconfigure.", "spring-boot-starter-jdbc"),
+        PackageRelocation("org.springframework.boot.autoconfigure.transaction.", "org.springframework.boot.transaction.autoconfigure.", "spring-boot-starter-jdbc"),
+        PackageRelocation("org.springframework.boot.autoconfigure.batch.", "org.springframework.boot.batch.autoconfigure.", "spring-boot-starter-batch"),
+
+        // Caching
+        PackageRelocation("org.springframework.boot.autoconfigure.cache.", "org.springframework.boot.cache.autoconfigure.", "spring-boot-starter-cache"),
+
+        // Messaging & Streaming
+        PackageRelocation("org.springframework.boot.autoconfigure.kafka.", "org.springframework.boot.kafka.autoconfigure.", "spring-boot-starter-kafka"),
+        PackageRelocation("org.springframework.boot.autoconfigure.amqp.", "org.springframework.boot.amqp.autoconfigure.", "spring-boot-starter-amqp"),
+        PackageRelocation("org.springframework.boot.autoconfigure.jms.", "org.springframework.boot.jms.autoconfigure.", "spring-boot-starter-jms"),
+        PackageRelocation("org.springframework.boot.autoconfigure.pulsar.", "org.springframework.boot.pulsar.autoconfigure.", "spring-boot-starter-pulsar"),
+        PackageRelocation("org.springframework.boot.autoconfigure.rsocket.", "org.springframework.boot.rsocket.autoconfigure.", "spring-boot-starter-rsocket"),
+        PackageRelocation("org.springframework.boot.autoconfigure.integration.", "org.springframework.boot.integration.autoconfigure.", "spring-boot-starter-integration"),
+
+        // Security & OAuth2
+        PackageRelocation("org.springframework.boot.autoconfigure.security.oauth2.client.", "org.springframework.boot.security.oauth2.client.autoconfigure.", "spring-boot-starter-security-oauth2-client"),
+        PackageRelocation("org.springframework.boot.autoconfigure.security.oauth2.resource.", "org.springframework.boot.security.oauth2.resource.autoconfigure.", "spring-boot-starter-security-oauth2-resource-server"),
+        PackageRelocation("org.springframework.boot.autoconfigure.security.oauth2.server.", "org.springframework.boot.security.oauth2.authorization.server.autoconfigure.", "spring-boot-starter-security-oauth2-authorization-server"),
+        PackageRelocation("org.springframework.boot.autoconfigure.security.saml2.", "org.springframework.boot.security.saml2.autoconfigure.", "spring-boot-starter-security-saml2"),
+        PackageRelocation("org.springframework.boot.autoconfigure.security.", "org.springframework.boot.security.autoconfigure.", "spring-boot-starter-security"),
+
+        // Web, Clients & Servers
+        PackageRelocation("org.springframework.boot.autoconfigure.web.servlet.", "org.springframework.boot.webmvc.autoconfigure.", "spring-boot-starter-webmvc"),
+        PackageRelocation("org.springframework.boot.autoconfigure.web.reactive.function.client.", "org.springframework.boot.webclient.autoconfigure.", "spring-boot-starter-webflux"),
+        PackageRelocation("org.springframework.boot.autoconfigure.web.reactive.", "org.springframework.boot.webflux.autoconfigure.", "spring-boot-starter-webflux"),
+        PackageRelocation("org.springframework.boot.autoconfigure.web.client.", "org.springframework.boot.restclient.autoconfigure.", "spring-boot-starter-restclient"),
+        PackageRelocation("org.springframework.boot.autoconfigure.web.embedded.", "org.springframework.boot.web.server.autoconfigure.", "spring-boot-starter-webmvc / webflux"),
+        PackageRelocation("org.springframework.boot.autoconfigure.websocket.servlet.", "org.springframework.boot.websocket.autoconfigure.servlet.", "spring-boot-starter-websocket"),
+        PackageRelocation("org.springframework.boot.autoconfigure.websocket.reactive.", "org.springframework.boot.websocket.autoconfigure.reactive.", "spring-boot-starter-webflux"),
+        PackageRelocation("org.springframework.boot.autoconfigure.graphql.", "org.springframework.boot.graphql.autoconfigure.", "spring-boot-starter-graphql"),
+        PackageRelocation("org.springframework.boot.autoconfigure.jersey.", "org.springframework.boot.jersey.autoconfigure.", "spring-boot-starter-jersey"),
+        PackageRelocation("org.springframework.boot.autoconfigure.webservices.", "org.springframework.boot.webservices.autoconfigure.", "spring-boot-starter-webservices"),
+        PackageRelocation("org.springframework.boot.autoconfigure.session.", "org.springframework.boot.session.autoconfigure.", "spring-boot-starter-session"),
+
+        // Serialization, Templates & Utilities
+        PackageRelocation("org.springframework.boot.autoconfigure.jackson.", "org.springframework.boot.jackson.autoconfigure.", "spring-boot-starter-json"),
+        PackageRelocation("org.springframework.boot.autoconfigure.gson.", "org.springframework.boot.gson.autoconfigure.", "spring-boot-starter-gson"),
+        PackageRelocation("org.springframework.boot.autoconfigure.jsonb.", "org.springframework.boot.jsonb.autoconfigure.", "spring-boot-starter-jsonb"),
+        PackageRelocation("org.springframework.boot.autoconfigure.validation.", "org.springframework.boot.validation.autoconfigure.", "spring-boot-starter-validation"),
+        PackageRelocation("org.springframework.boot.autoconfigure.mail.", "org.springframework.boot.mail.autoconfigure.", "spring-boot-starter-mail"),
+        PackageRelocation("org.springframework.boot.autoconfigure.quartz.", "org.springframework.boot.quartz.autoconfigure.", "spring-boot-starter-quartz"),
+        PackageRelocation("org.springframework.boot.autoconfigure.thymeleaf.", "org.springframework.boot.thymeleaf.autoconfigure.", "spring-boot-starter-thymeleaf"),
+        PackageRelocation("org.springframework.boot.autoconfigure.freemarker.", "org.springframework.boot.freemarker.autoconfigure.", "spring-boot-starter-freemarker"),
+        PackageRelocation("org.springframework.boot.autoconfigure.mustache.", "org.springframework.boot.mustache.autoconfigure.", "spring-boot-starter-mustache"),
+        PackageRelocation("org.springframework.boot.autoconfigure.http.client.", "org.springframework.boot.http.client.autoconfigure.", "spring-boot-starter-restclient"),
+        PackageRelocation("org.springframework.boot.autoconfigure.http.codec.", "org.springframework.boot.http.codec.autoconfigure.", "spring-boot-starter-webflux"),
+        PackageRelocation("org.springframework.boot.autoconfigure.http.converter.", "org.springframework.boot.http.converter.autoconfigure.", "spring-boot-starter-webmvc"),
+
+        // Observability & Actuator
+        PackageRelocation("org.springframework.boot.actuate.autoconfigure.metrics.", "org.springframework.boot.micrometer.metrics.autoconfigure.", "spring-boot-starter-actuator"),
+        PackageRelocation("org.springframework.boot.actuate.autoconfigure.tracing.", "org.springframework.boot.micrometer.tracing.autoconfigure.", "spring-boot-starter-micrometer-tracing"),
+        PackageRelocation("org.springframework.boot.actuate.autoconfigure.observation.", "org.springframework.boot.micrometer.observation.autoconfigure.", "spring-boot-starter-actuator"),
+        PackageRelocation("org.springframework.boot.actuate.autoconfigure.opentelemetry.", "org.springframework.boot.opentelemetry.autoconfigure.", "spring-boot-starter-opentelemetry"),
+        PackageRelocation("org.springframework.boot.actuate.autoconfigure.health.", "org.springframework.boot.health.autoconfigure.", "spring-boot-starter-actuator"),
+    )
+
+    val classSplitWarnings: List<ClassSplitWarning> = listOf(
+        ClassSplitWarning(
+            boot3Class = "org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration",
+            boot4Replacements = listOf(
+                "org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration",
+                "org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration",
+                "org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration",
+            ),
+            note = "Spring Boot 4 split SecurityAutoConfiguration: excluding only SecurityAutoConfiguration no longer disables ServletWebSecurityAutoConfiguration or UserDetailsServiceAutoConfiguration.",
+        ),
+    )
+
+    fun canonicalize(source: String): String {
+        for (relocation in relocations) {
+            if (source.startsWith(relocation.boot3Prefix)) {
+                return relocation.boot4Prefix + source.removePrefix(relocation.boot3Prefix)
+            }
+        }
+        return source
+    }
+
+    fun starterHintFor(source: String): String? {
+        for (relocation in relocations) {
+            if (source.startsWith(relocation.boot3Prefix) || source.startsWith(relocation.boot4Prefix)) {
+                return relocation.boot4StarterHint
+            }
+        }
+        return null
+    }
+}

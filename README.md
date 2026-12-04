@@ -80,6 +80,7 @@ boot-truth:
 ## Background & Deep Dives
 
 - **Full Specification & Roadmap:** [SPEC.md](SPEC.md)
+- **Complete Trap & Boot 3 → 4 Relocation Catalog:** [TRAP_CATALOG.md](TRAP_CATALOG.md)
 - **Blog Deep-Dive:** *Deep Tracks: When Spring Boot 4 Lies to You (`@Conditional` Traps)* — [grupavii.eu/blog](https://grupavii.eu/blog/)
 - **Production Origin Story:** *The Trail That Went Cold: Debugging Silent Spring Boot RSocket Fragmentation Failures* — [grupavii.eu/blog/the-trail-that-went-cold/](https://grupavii.eu/blog/the-trail-that-went-cold/)
 

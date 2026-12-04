@@ -1,0 +1,139 @@
+# Spring Boot 4 `@Conditional` Traps & Boot 3 → 4 Relocation Catalog
+
+All behaviors, package names, exceptions, and fixes below are verified against **Spring Boot `4.0.10`** (`Kotlin 2.2.21`, `JDK 21`) by executable tests in this repository (`./gradlew check`).
+
+---
+
+## Part 1: Verified Silent `@Conditional` Traps (Runtime & Startup)
+
+| # | Trap | Rule ID | Watched Property Prefix | Expected Consumer (Boot 4.0) | Silent Failure Mode | Deterministic Fix | Executable Proof |
+|---|---|---|---|---|---|---|---|
+| 1 | **Cache fallback to unbounded `ConcurrentHashMap`** | `BT-CACHE-001` / `BT-CACHE-002` | `spring.cache.caffeine` / `spring.cache.redis` | `CaffeineCacheConfiguration` / `RedisCacheConfiguration` | Missing `caffeine` dependency or `spring-boot-data-redis` module causes `SimpleCacheConfiguration` to win, silently registering `ConcurrentMapCacheManager` with no TTL, no eviction, and per-pod memory growth. | Pin `spring.cache.type=caffeine` (or `redis`) so `CacheManagerValidator` fails startup immediately with `No cache manager could be auto-configured`. | [`BootTruthContractIntegrationTest.kt`](boot-truth-junit/src/test/kotlin/eu/grupavii/boottruth/junit/BootTruthContractIntegrationTest.kt) |
+| 2 | **Custom `DataSource` silently reverting Hikari pool to 10** | `BT-JDBC-001` | `spring.datasource.hikari` | `DataSourceConfiguration$Hikari` | Adding any auxiliary `@Bean DataSource` triggers `@ConditionalOnMissingBean(DataSource.class)` on `DataSourceAutoConfiguration$PooledDataSourceConfiguration`. `spring.datasource.hikari.*` binds cleanly while production silently runs on default 10-connection pools. | Mark auxiliary beans `@Bean(defaultCandidate = false)`, or explicitly bind `@ConfigurationProperties` and assert `HikariDataSource.maximumPoolSize` in CI. | [`BootTruthContractIntegrationTest.kt`](boot-truth-junit/src/test/kotlin/eu/grupavii/boottruth/junit/BootTruthContractIntegrationTest.kt) & [`boot-truth-examples`](boot-truth-examples) |
+| 3 | **RSocket `fragment-size` orphaned over WebFlux WebSockets** | `BT-RSOCKET-001` | `spring.rsocket.server.fragment-size` | `RSocketServerAutoConfiguration$EmbeddedServerConfiguration` | `RSocketProperties` binds `fragment-size: 1MB` cleanly, while `EmbeddedServerConfiguration` backs off on `@ConditionalOnProperty("spring.rsocket.server.port")`, leaving RSocket's hard `16,777,215`-byte frame limit active. | Register a programmatic `RSocketServerCustomizer` bean calling `server.fragment(bytes)`. | [`RSocketFragmentationTrapTest.kt`](boot-truth-junit/src/test/kotlin/eu/grupavii/boottruth/junit/RSocketFragmentationTrapTest.kt) |
+| 4 | **Kafka custom listener factory dropping concurrency & Virtual Threads** | `BT-KAFKA-001` | `spring.kafka.listener` | `KafkaAnnotationDrivenConfiguration#kafkaListenerContainerFactory` | Defining a bare `@Bean ConcurrentKafkaListenerContainerFactory` causes `KafkaAnnotationDrivenConfiguration#kafkaListenerContainerFactory` to back off (`@ConditionalOnMissingBean(name = "kafkaListenerContainerFactory")`). `spring.kafka.listener.concurrency` and `spring.threads.virtual.enabled=true` bind into `KafkaProperties` while the live factory reverts to `concurrency = null` (1 thread) and platform threads. | Inject `ConcurrentKafkaListenerContainerFactoryConfigurer` and call `configurer.configure(factory, consumerFactory)`, or register a `ContainerCustomizer` instead of replacing the factory bean. | [`KafkaListenerAndVirtualThreadsTrapTest.kt`](boot-truth-junit/src/test/kotlin/eu/grupavii/boottruth/junit/KafkaListenerAndVirtualThreadsTrapTest.kt) |
+| 5 | **Servlet security chain silently skipped in WebFlux (plus Boot 4 split)** | `BT-SEC-001` | `spring.security` | `ServletWebSecurityAutoConfiguration` / `ReactiveWebSecurityAutoConfiguration` | Shared internal security starters annotated `@ConditionalOnWebApplication(type = SERVLET)` silently skip inside reactive WebFlux services, registering zero `SecurityFilterChain` beans. | Align Servlet vs. Reactive security starter dependencies and explicitly assert an active `SecurityFilterChain` or `SecurityWebFilterChain` bean in startup tests. | [`SecurityServletVsReactiveTrapTest.kt`](boot-truth-junit/src/test/kotlin/eu/grupavii/boottruth/junit/SecurityServletVsReactiveTrapTest.kt) |
+
+---
+
+## Part 2: Spring Boot 3.x → 4.0 Migration-Specific Traps
+
+1. **Modularized Auto-Configuration JARs ("Raw Library Without Boot Module")**
+   - Spring Boot 4.0 broke the monolithic `spring-boot-autoconfigure` JAR into dedicated technology modules (`spring-boot-jdbc`, `spring-boot-cache`, `spring-boot-kafka`, `spring-boot-security`, `spring-boot-rsocket`, etc.).
+   - In Boot 3.x, putting a raw library like `spring-kafka` or `caffeine` on the classpath often triggered auto-configuration automatically. In Boot 4.0, omitting the matching Spring Boot starter/module leaves the `@AutoConfiguration` class completely absent from the classpath — `OrphanedPropertyGuard` catches this as `ConsumerStatus.ABSENT_FROM_REPORT`.
+
+2. **The `SecurityAutoConfiguration` Split (Two Verified Failure Modes)**
+   - Boot 3's `org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration` was split in Boot 4 into:
+     - `org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration` (registers `SecurityProperties` and security event publishing)
+     - `org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration` (registers `inMemoryUserDetailsManager`)
+     - `org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration` (wires the default servlet `SecurityFilterChain`)
+   - **Failure Mode A (startup crash):** Copying a Boot 3 `exclude = SecurityAutoConfiguration.class` while `UserDetailsServiceAutoConfiguration` stays active crashes startup with `NoSuchBeanDefinitionException: No qualifying bean of type 'org.springframework.boot.security.autoconfigure.SecurityProperties' available` inside `inMemoryUserDetailsManager`.
+   - **Failure Mode B (lingering filter chain):** Excluding both `SecurityAutoConfiguration` and `UserDetailsServiceAutoConfiguration` STILL leaves `ServletWebSecurityAutoConfiguration` active, wiring the default `SecurityFilterChain` unexpectedly.
+   - Both failure modes are verified in [`SecurityServletVsReactiveTrapTest.kt`](boot-truth-junit/src/test/kotlin/eu/grupavii/boottruth/junit/SecurityServletVsReactiveTrapTest.kt).
+
+3. **Slice Test Starters (`spring-boot-starter-*-test`) & The `spring-boot-autoconfigure-classic` Crutch**
+   - Test slice annotations (`@WebMvcTest`, `@JdbcTest`, `@AutoConfigureCache`, `@WebFluxTest`) now require modular test starters (`spring-boot-starter-webmvc-test`, `spring-boot-starter-jdbc-test`, `spring-boot-starter-cache-test`, `spring-boot-starter-security-test`).
+   - Adding `spring-boot-starter-classic` / `spring-boot-autoconfigure-classic` is useful strictly as a short-lived migration bridge: keeping it masks missing modular starters until the day it is removed.
+
+4. **Top-Level Auto-Configuration Classes Are Now `public final`**
+   - Boot 4 auto-configuration classes (such as `RSocketServerAutoConfiguration`, `KafkaAutoConfiguration`, `CacheAutoConfiguration`) are `public final` with package-private or non-overridable factory methods. Legacy workarounds relying on subclassing or CGLIB proxying of Boot auto-configs fail immediately.
+
+5. **Parse-Phase Ghost Positive Matches in `ConditionEvaluationReport`**
+   - An `@Import`-ed nested `@Configuration` class such as `DataSourceConfiguration$Hikari` can pass `PARSE_CONFIGURATION` phase checks and appear in `ConditionEvaluationReport.positiveMatches` even when its importing parent (`DataSourceAutoConfiguration$PooledDataSourceConfiguration`) fails `@ConditionalOnMissingBean(DataSource.class)` during `REGISTER_BEAN` and registers zero beans in the `BeanFactory`.
+   - Relying solely on `ConditionEvaluationReport` without cross-checking live `ConfigurableListableBeanFactory` bean definitions misses this case; `BootTruth`'s `OrphanedPropertyGuard` checks both.
+
+---
+
+## Part 3: Full Spring Boot 3.x → 4.0 Auto-Configuration Package Relocation Map (58 Entries)
+
+Implemented in [`Boot3To4PackageMap.kt`](boot-truth-diff/src/main/kotlin/eu/grupavii/boottruth/diff/Boot3To4PackageMap.kt) and used by `boot-truth-diff` to distinguish harmless Boot 4 package moves from genuinely lost auto-configurations.
+
+### Data & Persistence
+
+| Spring Boot 3.x Package Prefix | Spring Boot 4.0 Package Prefix | Boot 4 Starter Hint |
+|---|---|---|
+| `org.springframework.boot.autoconfigure.jdbc.` | `org.springframework.boot.jdbc.autoconfigure.` | `spring-boot-starter-jdbc` |
+| `org.springframework.boot.autoconfigure.r2dbc.` | `org.springframework.boot.r2dbc.autoconfigure.` | `spring-boot-starter-data-r2dbc` |
+| `org.springframework.boot.autoconfigure.orm.jpa.` | `org.springframework.boot.hibernate.autoconfigure.` | `spring-boot-starter-data-jpa` |
+| `org.springframework.boot.autoconfigure.data.jpa.` | `org.springframework.boot.data.jpa.autoconfigure.` | `spring-boot-starter-data-jpa` |
+| `org.springframework.boot.autoconfigure.data.jdbc.` | `org.springframework.boot.data.jdbc.autoconfigure.` | `spring-boot-starter-data-jdbc` |
+| `org.springframework.boot.autoconfigure.data.r2dbc.` | `org.springframework.boot.data.r2dbc.autoconfigure.` | `spring-boot-starter-data-r2dbc` |
+| `org.springframework.boot.autoconfigure.data.redis.` | `org.springframework.boot.data.redis.autoconfigure.` | `spring-boot-starter-data-redis` |
+| `org.springframework.boot.autoconfigure.data.mongo.` | `org.springframework.boot.data.mongodb.autoconfigure.` | `spring-boot-starter-data-mongodb` |
+| `org.springframework.boot.autoconfigure.mongo.` | `org.springframework.boot.mongodb.autoconfigure.` | `spring-boot-starter-mongodb` |
+| `org.springframework.boot.autoconfigure.data.elasticsearch.` | `org.springframework.boot.data.elasticsearch.autoconfigure.` | `spring-boot-starter-data-elasticsearch` |
+| `org.springframework.boot.autoconfigure.elasticsearch.` | `org.springframework.boot.elasticsearch.autoconfigure.` | `spring-boot-starter-data-elasticsearch` |
+| `org.springframework.boot.autoconfigure.data.cassandra.` | `org.springframework.boot.data.cassandra.autoconfigure.` | `spring-boot-starter-data-cassandra` |
+| `org.springframework.boot.autoconfigure.cassandra.` | `org.springframework.boot.cassandra.autoconfigure.` | `spring-boot-starter-data-cassandra` |
+| `org.springframework.boot.autoconfigure.data.neo4j.` | `org.springframework.boot.data.neo4j.autoconfigure.` | `spring-boot-starter-data-neo4j` |
+| `org.springframework.boot.autoconfigure.jooq.` | `org.springframework.boot.jooq.autoconfigure.` | `spring-boot-starter-jooq` |
+| `org.springframework.boot.autoconfigure.flyway.` | `org.springframework.boot.flyway.autoconfigure.` | `spring-boot-starter-flyway` |
+| `org.springframework.boot.autoconfigure.liquibase.` | `org.springframework.boot.liquibase.autoconfigure.` | `spring-boot-starter-liquibase` |
+| `org.springframework.boot.autoconfigure.sql.` | `org.springframework.boot.sql.autoconfigure.` | `spring-boot-starter-jdbc` |
+| `org.springframework.boot.autoconfigure.transaction.` | `org.springframework.boot.transaction.autoconfigure.` | `spring-boot-starter-jdbc` |
+| `org.springframework.boot.autoconfigure.batch.` | `org.springframework.boot.batch.autoconfigure.` | `spring-boot-starter-batch` |
+
+### Caching, Messaging & Streaming
+
+| Spring Boot 3.x Package Prefix | Spring Boot 4.0 Package Prefix | Boot 4 Starter Hint |
+|---|---|---|
+| `org.springframework.boot.autoconfigure.cache.` | `org.springframework.boot.cache.autoconfigure.` | `spring-boot-starter-cache` |
+| `org.springframework.boot.autoconfigure.kafka.` | `org.springframework.boot.kafka.autoconfigure.` | `spring-boot-starter-kafka` |
+| `org.springframework.boot.autoconfigure.amqp.` | `org.springframework.boot.amqp.autoconfigure.` | `spring-boot-starter-amqp` |
+| `org.springframework.boot.autoconfigure.jms.` | `org.springframework.boot.jms.autoconfigure.` | `spring-boot-starter-jms` |
+| `org.springframework.boot.autoconfigure.pulsar.` | `org.springframework.boot.pulsar.autoconfigure.` | `spring-boot-starter-pulsar` |
+| `org.springframework.boot.autoconfigure.rsocket.` | `org.springframework.boot.rsocket.autoconfigure.` | `spring-boot-starter-rsocket` |
+| `org.springframework.boot.autoconfigure.integration.` | `org.springframework.boot.integration.autoconfigure.` | `spring-boot-starter-integration` |
+
+### Security & OAuth2
+
+| Spring Boot 3.x Package Prefix | Spring Boot 4.0 Package Prefix | Boot 4 Starter Hint |
+|---|---|---|
+| `org.springframework.boot.autoconfigure.security.oauth2.client.` | `org.springframework.boot.security.oauth2.client.autoconfigure.` | `spring-boot-starter-security-oauth2-client` |
+| `org.springframework.boot.autoconfigure.security.oauth2.resource.` | `org.springframework.boot.security.oauth2.resource.autoconfigure.` | `spring-boot-starter-security-oauth2-resource-server` |
+| `org.springframework.boot.autoconfigure.security.oauth2.server.` | `org.springframework.boot.security.oauth2.authorization.server.autoconfigure.` | `spring-boot-starter-security-oauth2-authorization-server` |
+| `org.springframework.boot.autoconfigure.security.saml2.` | `org.springframework.boot.security.saml2.autoconfigure.` | `spring-boot-starter-security-saml2` |
+| `org.springframework.boot.autoconfigure.security.` | `org.springframework.boot.security.autoconfigure.` | `spring-boot-starter-security` |
+
+### Web, Clients & Servers
+
+| Spring Boot 3.x Package Prefix | Spring Boot 4.0 Package Prefix | Boot 4 Starter Hint |
+|---|---|---|
+| `org.springframework.boot.autoconfigure.web.servlet.` | `org.springframework.boot.webmvc.autoconfigure.` | `spring-boot-starter-webmvc` |
+| `org.springframework.boot.autoconfigure.web.reactive.function.client.` | `org.springframework.boot.webclient.autoconfigure.` | `spring-boot-starter-webflux` |
+| `org.springframework.boot.autoconfigure.web.reactive.` | `org.springframework.boot.webflux.autoconfigure.` | `spring-boot-starter-webflux` |
+| `org.springframework.boot.autoconfigure.web.client.` | `org.springframework.boot.restclient.autoconfigure.` | `spring-boot-starter-restclient` |
+| `org.springframework.boot.autoconfigure.web.embedded.` | `org.springframework.boot.web.server.autoconfigure.` | `spring-boot-starter-webmvc` / `webflux` |
+| `org.springframework.boot.autoconfigure.websocket.servlet.` | `org.springframework.boot.websocket.autoconfigure.servlet.` | `spring-boot-starter-websocket` |
+| `org.springframework.boot.autoconfigure.websocket.reactive.` | `org.springframework.boot.websocket.autoconfigure.reactive.` | `spring-boot-starter-webflux` |
+| `org.springframework.boot.autoconfigure.graphql.` | `org.springframework.boot.graphql.autoconfigure.` | `spring-boot-starter-graphql` |
+| `org.springframework.boot.autoconfigure.jersey.` | `org.springframework.boot.jersey.autoconfigure.` | `spring-boot-starter-jersey` |
+| `org.springframework.boot.autoconfigure.webservices.` | `org.springframework.boot.webservices.autoconfigure.` | `spring-boot-starter-webservices` |
+| `org.springframework.boot.autoconfigure.session.` | `org.springframework.boot.session.autoconfigure.` | `spring-boot-starter-session` |
+
+### Serialization, Templates & Utilities
+
+| Spring Boot 3.x Package Prefix | Spring Boot 4.0 Package Prefix | Boot 4 Starter Hint |
+|---|---|---|
+| `org.springframework.boot.autoconfigure.jackson.` | `org.springframework.boot.jackson.autoconfigure.` | `spring-boot-starter-json` |
+| `org.springframework.boot.autoconfigure.gson.` | `org.springframework.boot.gson.autoconfigure.` | `spring-boot-starter-gson` |
+| `org.springframework.boot.autoconfigure.jsonb.` | `org.springframework.boot.jsonb.autoconfigure.` | `spring-boot-starter-jsonb` |
+| `org.springframework.boot.autoconfigure.validation.` | `org.springframework.boot.validation.autoconfigure.` | `spring-boot-starter-validation` |
+| `org.springframework.boot.autoconfigure.mail.` | `org.springframework.boot.mail.autoconfigure.` | `spring-boot-starter-mail` |
+| `org.springframework.boot.autoconfigure.quartz.` | `org.springframework.boot.quartz.autoconfigure.` | `spring-boot-starter-quartz` |
+| `org.springframework.boot.autoconfigure.thymeleaf.` | `org.springframework.boot.thymeleaf.autoconfigure.` | `spring-boot-starter-thymeleaf` |
+| `org.springframework.boot.autoconfigure.freemarker.` | `org.springframework.boot.freemarker.autoconfigure.` | `spring-boot-starter-freemarker` |
+| `org.springframework.boot.autoconfigure.mustache.` | `org.springframework.boot.mustache.autoconfigure.` | `spring-boot-starter-mustache` |
+| `org.springframework.boot.autoconfigure.http.client.` | `org.springframework.boot.http.client.autoconfigure.` | `spring-boot-starter-restclient` |
+| `org.springframework.boot.autoconfigure.http.codec.` | `org.springframework.boot.http.codec.autoconfigure.` | `spring-boot-starter-webflux` |
+| `org.springframework.boot.autoconfigure.http.converter.` | `org.springframework.boot.http.converter.autoconfigure.` | `spring-boot-starter-webmvc` |
+
+### Observability & Actuator
+
+| Spring Boot 3.x Package Prefix | Spring Boot 4.0 Package Prefix | Boot 4 Starter Hint |
+|---|---|---|
+| `org.springframework.boot.actuate.autoconfigure.metrics.` | `org.springframework.boot.micrometer.metrics.autoconfigure.` | `spring-boot-starter-actuator` |
+| `org.springframework.boot.actuate.autoconfigure.tracing.` | `org.springframework.boot.micrometer.tracing.autoconfigure.` | `spring-boot-starter-micrometer-tracing` |
+| `org.springframework.boot.actuate.autoconfigure.observation.` | `org.springframework.boot.micrometer.observation.autoconfigure.` | `spring-boot-starter-actuator` |
+| `org.springframework.boot.actuate.autoconfigure.opentelemetry.` | `org.springframework.boot.opentelemetry.autoconfigure.` | `spring-boot-starter-opentelemetry` |
+| `org.springframework.boot.actuate.autoconfigure.health.` | `org.springframework.boot.health.autoconfigure.` | `spring-boot-starter-actuator` |

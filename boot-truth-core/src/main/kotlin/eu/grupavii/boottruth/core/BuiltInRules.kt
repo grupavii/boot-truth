@@ -47,7 +47,6 @@ object BuiltInRules {
         propertyPrefixes = listOf("spring.kafka.listener"),
         expectedConsumers = listOf(
             "KafkaAnnotationDrivenConfiguration#kafkaListenerContainerFactory",
-            "KafkaAnnotationDrivenConfiguration",
         ),
         description = "spring.kafka.listener.* properties are configured, but Spring Boot's Kafka listener factory auto-configuration did not match (concurrency and Virtual Threads may be silently ignored).",
         remediation = "Ensure spring-boot-starter-kafka is on the classpath, and inject ConcurrentKafkaListenerContainerFactoryConfigurer or use ContainerCustomizer instead of building a bare factory bean.",
