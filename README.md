@@ -1,5 +1,9 @@
 # BootTruth
 
+[![Maven Central](https://img.shields.io/maven-central/v/eu.grupavii.boottruth/boot-truth-core?label=Maven%20Central)](https://central.sonatype.com/search?q=g:eu.grupavii.boottruth)
+[![CI](https://github.com/grupavii/boot-truth/actions/workflows/ci.yml/badge.svg)](https://github.com/grupavii/boot-truth/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 **Stop trusting `application.yml`. Verify the Spring Boot beans that actually boot.**
 
 In Spring Boot 3 & 4, property binding (`@EnableConfigurationProperties`) and conditional auto-configuration (`@Conditional*`) run as two decoupled pipelines. Valid YAML properties can parse cleanly with zero warnings while the auto-configured bean meant to consume them silently backs off—leaving production with default 10-connection Hikari pools, unbounded `ConcurrentMapCacheManager` caches, single-threaded Kafka consumers, or skipped security chains.

@@ -29,7 +29,7 @@ val cleanCentralStaging = tasks.register<Delete>("cleanCentralStaging") {
 
 allprojects {
     group = providers.gradleProperty("group").getOrElse("eu.grupavii.boottruth")
-    version = providers.gradleProperty("version").getOrElse("0.4.0-SNAPSHOT")
+    version = providers.gradleProperty("version").getOrElse("0.5.0-SNAPSHOT")
 
     repositories {
         mavenCentral()

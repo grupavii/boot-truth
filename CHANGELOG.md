@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+---
+
+## [0.4.0] — Maven Central Release & Public Launch
+
 ### Added
 - Maven Central publishing configuration across all 6 library/plugin modules (`boot-truth-core`, `boot-truth-junit`, `boot-truth-starter`, `boot-truth-diff`, `boot-truth-gradle-plugin`, `boot-truth-maven-plugin`) with complete POM metadata, sources/Javadoc JARs, in-memory PGP signing, and `packageCentralBundle` Central Portal ZIP task.
 - Automated tag-driven GitHub Actions release pipeline (`.github/workflows/release.yml`) and release-notes categorization (`.github/release.yml`).
