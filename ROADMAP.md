@@ -2,7 +2,8 @@
 
 This roadmap tracks completed milestones and upcoming work for **BootTruth** (`eu.grupavii.boottruth`) on the path from core foundation to `v1.0.0`.
 
-> **Current status:** `v0.4.0` published to [Maven Central](https://central.sonatype.com/search?q=g:eu.grupavii.boottruth) — next milestone: `v1.0.0` (Stable API & Extended Ecosystem).
+> **Current status:** `v0.4.0` published to [Maven Central](https://central.sonatype.com/search?q=g:eu.grupavii.boottruth) — actively building `v0.5.0` on the path to `v1.0.0`.
+> **Runtime scope:** BootTruth runtime modules (`boot-truth-core`, `boot-truth-junit`, `boot-truth-starter`) stay cleanly **Spring Boot 4.0+ native** (no legacy Boot 3 runtime compatibility layer). Spring Boot 3.x teams follow the zero-dependency Boot 3 baseline-capture guide in [`docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md`](docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md) and diff against Boot 4 using standalone `boot-truth-diff`.
 
 ---
 
@@ -54,11 +55,35 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ---
 
-## v1.0.0 — Stable API & Extended Ecosystem 🔭
+## v0.5.0 — Adoption, CI Ergonomics & Boot 4 Rule Pack 🚧
 
-- [ ] Finalize stable `1.0` public API across `boot-truth-core`, `boot-truth-junit`, `boot-truth-starter`, and `boot-truth-diff`
-- [ ] Extended rule packs for regulated & enterprise workloads (OAuth2/JWT, TLS/mTLS, Resilience4j, OpenTelemetry)
-- [ ] Multi-service diff aggregation & migration attestation report export for large Boot 3 → 4 fleet upgrades
+- [x] External-repo composite GitHub Action downloading published `boot-truth-diff` releases + sticky PR comment updates ([`.github/actions/boot-truth-diff/action.yml`](.github/actions/boot-truth-diff/action.yml))
+- [x] Robust `boot-truth-diff` CLI argument parser (`--format` before/after paths, `--format=...`, `--help`, `--version`, clean file/parse error messages)
+- [x] Fix `BT-SEC-001` false-negative in Boot 4 WebFlux contexts when core `SecurityAutoConfiguration` matches while `ServletWebSecurityAutoConfiguration` backs off
+- [x] Discover custom rule properties outside `spring.*` / `management.*` from `systemEnvironment` and `systemProperties`
+- [x] Expand Boot 3 pre-flight & zero-dependency baseline capture instructions in [`docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md`](docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md) so teams prepare cleanly on Boot 3 while running BootTruth natively on Boot 4
+- [ ] Test-time `/actuator/conditions` JSON snapshot exporter in `boot-truth-junit` (export snapshots directly from Boot 4 `@SpringBootTest` / `ApplicationContext` without booting an HTTP Actuator server)
+- [ ] Drift allowlist & suppression rules (`--ignore` / `.boot-truth-ignore`) across `boot-truth-diff` CLI, Gradle plugin, Maven plugin, and GitHub Action
+- [ ] Custom `@Bean PropertyConsumerRule` SPI (`ObjectProvider<PropertyConsumerRule>`) and `META-INF/spring-configuration-metadata.json` IDE autocomplete in `boot-truth-starter`
+- [ ] Boot 4 Rule Pack with paired proof tests: Flyway (`BT-FLYWAY-001`), Liquibase (`BT-LIQUIBASE-001`), Jackson 3 vs. Jackson 2 (`BT-JACKSON-001`), Task Scheduling + Virtual Threads (`BT-SCHED-001`), and `spring-boot-autoconfigure-classic` bridge JAR detector
+- [ ] Live-check & assertion parity: `LIVE-AMQP-001`, `LIVE-RSOCKET-001`, and public-API Kafka concurrency verification (eliminating private field reflection in `BootTruthAssertions`)
+
+---
+
+## v0.6.0 — Enterprise Pack, Fleet Diff & Runtime Visibility 🔭
+
+- [ ] Extended rule packs & live checks for regulated & enterprise Spring Boot 4 workloads (OAuth2 Resource Server / JWT, OAuth2 Client, TLS/mTLS SSL bundles, OpenTelemetry Tracing & Logging, HTTP Clients `RestClient`/`WebClient`, Resilience4j)
+- [ ] Multi-service fleet diff aggregation (`boot-truth-diff fleet`) & attestation report export for platform teams (staging → prod drift & Boot 3 → 4 cutover gates)
+- [ ] SARIF output format (`--format sarif`) for GitHub Code Scanning plus expanded Boot 4 `ClassSplitWarning` catalog in `Boot3To4PackageMap`
+- [ ] Optional zero-bloat Actuator endpoint (`/actuator/boottruth`, `@ConditionalOnClass`) exposing startup guard & live verification diagnostics
+- [ ] Expand `boot-truth-examples` to showcase live property verification and multi-trap Spring Boot 4 scenarios beyond Hikari
+
+---
+
+## v1.0.0 — Stable API & Extended Ecosystem 🎯
+
+- [ ] Finalize & freeze stable `1.0` public API across `boot-truth-core`, `boot-truth-junit`, `boot-truth-starter`, and `boot-truth-diff` (binary compatibility validation `.api` baseline, Kotlin `data class` evolution audit, and comprehensive Java 21 ergonomics coverage)
+- [ ] Publish `eu.grupavii.boottruth.diff` to the Gradle Plugin Portal and provide standalone CLI distribution channels (fat-JAR / JBang / GitHub Release archives)
 
 ---
 

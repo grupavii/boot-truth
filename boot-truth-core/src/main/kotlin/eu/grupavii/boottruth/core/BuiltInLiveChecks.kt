@@ -276,7 +276,11 @@ object BuiltInLiveChecks {
         OBSERVABILITY_METRICS_EXPORT,
     )
 
-    internal fun configuredKeys(environment: ConfigurableEnvironment): Set<String> {
+    internal fun configuredKeys(
+        environment: ConfigurableEnvironment,
+        watchedPrefixes: Collection<String> = emptyList(),
+    ): Set<String> {
+        val normalizedExtraPrefixes = watchedPrefixes.map(OrphanedPropertyGuard::normalizeKey)
         val keys = linkedSetOf<String>()
         for (source in environment.propertySources) {
             if (source is EnumerablePropertySource<*>) {
@@ -284,7 +288,11 @@ object BuiltInLiveChecks {
                 val isSystemNoise = sourceName == "systemProperties" || sourceName == "systemEnvironment"
                 for (name in source.propertyNames) {
                     val normalized = OrphanedPropertyGuard.normalizeKey(name)
-                    if (isSystemNoise && !normalized.startsWith("spring.") && !normalized.startsWith("management.")) {
+                    if (isSystemNoise &&
+                        !normalized.startsWith("spring.") &&
+                        !normalized.startsWith("management.") &&
+                        normalizedExtraPrefixes.none { prefix -> normalized == prefix || normalized.startsWith("$prefix.") }
+                    ) {
                         continue
                     }
                     keys += name

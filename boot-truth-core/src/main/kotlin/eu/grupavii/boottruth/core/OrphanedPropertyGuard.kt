@@ -44,7 +44,13 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
         beanFactory: ConfigurableListableBeanFactory?,
     ): GuardReport {
         val activeRules = rules.filterNot { it.id in disabledRuleIds }
-        val configuredKeys = collectConfiguredKeys(environment)
+        val watchedNormalizedPrefixes = activeRules
+            .flatMap { rule ->
+                rule.propertyPrefixes + rule.requiredPropertyValues.keys + rule.disabledWhenPropertyValues.keys
+            }
+            .map(::normalizeKey)
+            .distinct()
+        val configuredKeys = collectConfiguredKeys(environment, watchedNormalizedPrefixes)
         val violations = mutableListOf<OrphanedPropertyViolation>()
 
         for (rule in activeRules) {
@@ -256,7 +262,10 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
         return highSignal.ifEmpty { allPackageNegatives.map { it.second }.distinct() }
     }
 
-    private fun collectConfiguredKeys(environment: ConfigurableEnvironment): Set<String> {
+    private fun collectConfiguredKeys(
+        environment: ConfigurableEnvironment,
+        watchedNormalizedPrefixes: List<String>,
+    ): Set<String> {
         val keys = linkedSetOf<String>()
         for (source in environment.propertySources) {
             if (source is EnumerablePropertySource<*>) {
@@ -264,7 +273,7 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
                 val isSystemNoise = sourceName == "systemProperties" || sourceName == "systemEnvironment"
                 for (name in source.propertyNames) {
                     val normalized = normalizeKey(name)
-                    if (isSystemNoise && !normalized.startsWith("spring.") && !normalized.startsWith("management.")) {
+                    if (isSystemNoise && !matchesAnyWatchedPrefix(normalized, watchedNormalizedPrefixes)) {
                         continue
                     }
                     keys += name
@@ -272,6 +281,13 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
             }
         }
         return keys
+    }
+
+    private fun matchesAnyWatchedPrefix(
+        normalizedKey: String,
+        watchedNormalizedPrefixes: List<String>,
+    ): Boolean = watchedNormalizedPrefixes.any { prefix ->
+        normalizedKey == prefix || normalizedKey.startsWith("$prefix.")
     }
 
     private fun findKeysMatchingPrefixes(keys: Set<String>, prefixes: List<String>): List<String> {

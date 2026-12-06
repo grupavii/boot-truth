@@ -42,12 +42,20 @@ class SecurityServletVsReactiveTrapTest {
                     ServletWebSecurityAutoConfiguration::class.java,
                 ),
             )
+            .withPropertyValues("spring.security.user.name=admin")
             .withUserConfiguration(SharedServletSecurityStarterConfig::class.java)
             .run { context ->
                 // No servlet SecurityFilterChain registered — silently skipped!
                 assertThat(context).doesNotHaveBean(SecurityFilterChain::class.java)
                 BootTruthAssertions.verify(context)
+                    .assertAutoConfigMatched("SecurityAutoConfiguration")
                     .assertAutoConfigBackedOff("ServletWebSecurityAutoConfiguration")
+
+                org.assertj.core.api.Assertions.assertThatThrownBy {
+                    BootTruthAssertions.verify(context).assertNoOrphanedProperties()
+                }
+                    .isInstanceOf(AssertionError::class.java)
+                    .hasMessageContaining("BT-SEC-001")
 
                 org.assertj.core.api.Assertions.assertThatThrownBy {
                     BootTruthAssertions.verify(context).assertSecurityFilterChainPresent()

@@ -2,17 +2,51 @@
 
 Upgrading a service from Spring Boot 3.x to Spring Boot 4.0 rarely fails loudly when an auto-configuration backs off. Because Boot 4 modularized the old monolithic `spring-boot-autoconfigure` JAR into dedicated technology modules (`spring-boot-jdbc`, `spring-boot-cache`, `spring-boot-kafka`, `spring-boot-security`, `spring-boot-opentelemetry`, etc.), omitting a modular starter can silently drop an entire subsystem while `application.yml` still binds cleanly.
 
-This playbook shows how to use **BootTruth** as an objective, zero-guesswork cutover gate.
+This playbook shows how to prepare on **Spring Boot 3.x** (with zero legacy runtime dependencies) and then use **BootTruth** on **Spring Boot 4.0+** as an objective, zero-guesswork cutover gate.
+
+> **Why BootTruth runtime targets Spring Boot 4.0+ natively:** You do **not** need to add BootTruth to your Boot 3.x build. On Boot 3, simply capture a plain `/actuator/conditions` JSON baseline and run a quick pre-flight cleanup; once on Boot 4, `boot-truth-diff`, `boot-truth-junit`, and `boot-truth-starter` verify everything natively against Spring Boot 4's modularized architecture.
 
 ---
 
-## Step 1 — Capture Your Boot 3 Baseline Snapshot
+## Step 1 — Prepare in Spring Boot 3 & Capture Your Baseline Snapshot
 
-Before changing your Spring Boot version, expose `/actuator/conditions` in staging (or in a test container) and save the JSON response as your golden baseline:
+### 1a. Quick Boot 3 Pre-Flight Checklist (Before Bumping to Boot 4)
+1. **Audit `@SpringBootApplication(exclude = ...)` / `spring.autoconfigure.exclude`:** Note every excluded class — especially `SecurityAutoConfiguration`, which splits 3 ways in Boot 4.
+2. **Audit raw library dependencies without starters:** Check `build.gradle(.kts)` / `pom.xml` for raw libraries like `caffeine`, `flyway-core`, `liquibase-core`, `spring-kafka`, or `micrometer-registry-otlp` that relied on Boot 3's monolithic `spring-boot-autoconfigure` JAR. In Boot 4 these require dedicated modular starters (`spring-boot-starter-*`).
+3. **Check auxiliary beans:** Locate custom `DataSource`, `ConnectionFactory`, `Executor`, or `*ListenerContainerFactory` beans — plan to mark auxiliary beans `@Bean(defaultCandidate = false)` or delegate to Boot's `*Configurer` / customizers.
+4. **Upgrade to latest Spring Boot 3.5.x first** and resolve deprecated property names so your Boot 3 baseline is clean.
+
+### 1b. Capture the Boot 3 `/actuator/conditions` Baseline JSON
+
+**Option A — From a running staging/local Boot 3 instance:**
+
+Temporarily expose the `conditions` actuator endpoint (`management.endpoints.web.exposure.include=conditions`) and save the JSON response as your golden baseline:
 
 ```bash
 curl -s http://localhost:8080/actuator/conditions > conditions-boot3.json
 ```
+
+**Option B — Directly from a Boot 3 `@SpringBootTest` (no live HTTP server needed):**
+
+If you don't want to expose `/actuator/conditions` over HTTP in Boot 3, drop a temporary test in your Boot 3 branch using Boot 3's built-in `ConditionsReportEndpoint`:
+
+```java
+@SpringBootTest(properties = "management.endpoint.conditions.access=read_only")
+class CaptureBoot3BaselineTest {
+
+    @Autowired ConditionsReportEndpoint conditionsEndpoint;
+    @Autowired ObjectMapper objectMapper;
+
+    @Test
+    void exportBoot3ConditionsBaseline() throws Exception {
+        Path out = Path.of("conditions-boot3.json");
+        objectMapper.writerWithDefaultPrettyPrinter()
+            .writeValue(out.toFile(), conditionsEndpoint.conditions());
+    }
+}
+```
+
+Commit `conditions-boot3.json` (or store it as a CI artifact) before bumping Spring Boot to `4.0.x`.
 
 ---
 

@@ -1,5 +1,5 @@
 name: "BootTruth Conditions Diff"
-description: "Diff Spring Boot /actuator/conditions snapshots (Boot 3 -> Boot 4 or staging -> prod) and optionally post a Markdown PR comment."
+description: "Diff Spring Boot /actuator/conditions snapshots (Boot 3 -> Boot 4 or staging -> prod) and optionally post or update a sticky Markdown PR comment."
 
 inputs:
   baseline:
@@ -8,18 +8,30 @@ inputs:
   target:
     description: "Path to target /actuator/conditions JSON snapshot (e.g. Spring Boot 4 or candidate build)."
     required: true
+  version:
+    description: "BootTruth CLI release version to download (e.g. '0.4.0', 'latest', or 'source' to build from the action checkout)."
+    required: false
+    default: "0.4.0"
+  format:
+    description: "Output report format: markdown, text, or json."
+    required: false
+    default: "markdown"
+  normalize-boot4:
+    description: "Normalize Spring Boot 3 -> 4 relocated auto-configuration package names."
+    required: false
+    default: "true"
   fail-on-regression:
     description: "Exit non-zero if positive->negative regressions, disappeared Boot 4 modules, or split class warnings are detected."
     required: false
     default: "true"
   comment-on-pr:
-    description: "Post the Markdown diff report as a Pull Request comment (requires pull-requests: write permission)."
+    description: "Post (or update) a sticky Markdown diff report comment on the Pull Request (requires pull-requests: write permission)."
     required: false
     default: "false"
 
 outputs:
   report-path:
-    description: "Path to the generated Markdown report file."
+    description: "Path to the generated diff report file."
     value: ${{ steps.diff.outputs.report_path }}
   exit-code:
     description: "Exit code returned by boot-truth-diff (0 = clean, 2 = drift detected)."
@@ -28,22 +40,80 @@ outputs:
 runs:
   using: "composite"
   steps:
+    - name: Resolve boot-truth-diff CLI
+      id: resolve
+      shell: bash
+      env:
+        BT_VERSION: ${{ inputs.version }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+
+        if [ "${BT_VERSION}" = "source" ]; then
+          ACTION_ROOT="$(cd "${ACTION_PATH}/../../.." && pwd)"
+          (
+            cd "${ACTION_ROOT}"
+            ./gradlew :boot-truth-diff:installDist --quiet
+          )
+          CLI_BIN="${ACTION_ROOT}/boot-truth-diff/build/install/boot-truth-diff/bin/boot-truth-diff"
+        else
+          RESOLVED_VERSION="${BT_VERSION#v}"
+          if [ "${RESOLVED_VERSION}" = "latest" ]; then
+            LATEST_TAG="$(curl --fail --silent --show-error --location \
+              "https://api.github.com/repos/grupavii/boot-truth/releases/latest" \
+              | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+              | head -n 1)"
+            if [ -z "${LATEST_TAG}" ]; then
+              echo "::error::Failed to resolve latest BootTruth release tag from GitHub."
+              exit 1
+            fi
+            RESOLVED_VERSION="${LATEST_TAG#v}"
+          fi
+
+          INSTALL_DIR="${RUNNER_TEMP}/boot-truth-diff-${RESOLVED_VERSION}"
+          CLI_BIN="${INSTALL_DIR}/boot-truth-diff-${RESOLVED_VERSION}/bin/boot-truth-diff"
+          if [ ! -x "${CLI_BIN}" ]; then
+            ARCHIVE="${RUNNER_TEMP}/boot-truth-diff-${RESOLVED_VERSION}.zip"
+            DOWNLOAD_URL="https://github.com/grupavii/boot-truth/releases/download/v${RESOLVED_VERSION}/boot-truth-diff-${RESOLVED_VERSION}.zip"
+            echo "Downloading boot-truth-diff ${RESOLVED_VERSION} from ${DOWNLOAD_URL}"
+            curl --fail --silent --show-error --location --output "${ARCHIVE}" "${DOWNLOAD_URL}"
+            rm -rf "${INSTALL_DIR}"
+            mkdir -p "${INSTALL_DIR}"
+            unzip -q "${ARCHIVE}" -d "${INSTALL_DIR}"
+            chmod +x "${CLI_BIN}"
+          fi
+        fi
+
+        if [ ! -x "${CLI_BIN}" ]; then
+          echo "::error::boot-truth-diff executable not found at ${CLI_BIN}"
+          exit 1
+        fi
+        echo "cli_bin=${CLI_BIN}" >> "${GITHUB_OUTPUT}"
+
     - name: Run BootTruth /actuator/conditions diff
       id: diff
       shell: bash
+      env:
+        CLI_BIN: ${{ steps.resolve.outputs.cli_bin }}
+        BASELINE_PATH: ${{ inputs.baseline }}
+        TARGET_PATH: ${{ inputs.target }}
+        REPORT_FORMAT: ${{ inputs.format }}
+        NORMALIZE_BOOT4: ${{ inputs.normalize-boot4 }}
+        FAIL_ON_REGRESSION: ${{ inputs.fail-on-regression }}
       run: |
+        set -euo pipefail
         REPORT_FILE="${RUNNER_TEMP}/boot-truth-diff-report.md"
-        EXTRA_FLAGS=""
-        if [ "${{ inputs.fail-on-regression }}" = "true" ]; then
-          EXTRA_FLAGS="--fail-on-regression"
+
+        ARGS=("${BASELINE_PATH}" "${TARGET_PATH}" "--format" "${REPORT_FORMAT}")
+        if [ "${FAIL_ON_REGRESSION}" = "true" ]; then
+          ARGS+=("--fail-on-regression")
+        fi
+        if [ "${NORMALIZE_BOOT4}" = "false" ]; then
+          ARGS+=("--no-boot4-normalize")
         fi
 
-        ./gradlew :boot-truth-diff:installDist --quiet
-
         set +e
-        ./boot-truth-diff/build/install/boot-truth-diff/bin/boot-truth-diff \
-          "${{ inputs.baseline }}" "${{ inputs.target }}" \
-          --format markdown ${EXTRA_FLAGS} > "${REPORT_FILE}"
+        "${CLI_BIN}" "${ARGS[@]}" > "${REPORT_FILE}"
         EXIT_CODE=$?
         set -e
 
@@ -51,17 +121,38 @@ runs:
         echo "report_path=${REPORT_FILE}" >> "${GITHUB_OUTPUT}"
         echo "exit_code=${EXIT_CODE}" >> "${GITHUB_OUTPUT}"
 
-    - name: Comment report on Pull Request
+    - name: Post or update sticky Pull Request comment
       if: inputs.comment-on-pr == 'true' && github.event_name == 'pull_request'
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        REPORT_PATH: ${{ steps.diff.outputs.report_path }}
       run: |
-        gh pr comment "${{ github.event.pull_request.number }}" --body-file "${{ steps.diff.outputs.report_path }}"
+        set -euo pipefail
+        MARKER="<!-- boot-truth-diff-report -->"
+        COMMENT_FILE="${RUNNER_TEMP}/boot-truth-pr-comment.md"
+        {
+          echo "${MARKER}"
+          cat "${REPORT_PATH}"
+        } > "${COMMENT_FILE}"
+
+        EXISTING_ID="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+          --jq ".[] | select(.body | contains(\"${MARKER}\")) | .id" | head -n 1 || true)"
+
+        if [ -n "${EXISTING_ID}" ]; then
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${EXISTING_ID}" \
+            -F "body=@${COMMENT_FILE}" > /dev/null
+          echo "Updated existing BootTruth PR comment #${EXISTING_ID}."
+        else
+          gh pr comment "${PR_NUMBER}" --body-file "${COMMENT_FILE}"
+        fi
 
     - name: Fail workflow on detected condition drift
       if: inputs.fail-on-regression == 'true' && steps.diff.outputs.exit_code != '0'
       shell: bash
+      env:
+        DIFF_EXIT_CODE: ${{ steps.diff.outputs.exit_code }}
       run: |
-        echo "::error::BootTruth detected Spring Boot auto-configuration drift (exit code ${{ steps.diff.outputs.exit_code }})."
-        exit ${{ steps.diff.outputs.exit_code }}
+        echo "::error::BootTruth detected Spring Boot auto-configuration drift (exit code ${DIFF_EXIT_CODE})."
+        exit "${DIFF_EXIT_CODE}"

@@ -333,4 +333,82 @@ class OrphanedPropertyGuardTest {
         // Zero false positives when TaskExecutionAutoConfiguration is absent from a narrow slice test
         assertThat(OrphanedPropertyGuard().inspect(env, newReport()).hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-SEC-001 flags backed-off ServletWebSecurityAutoConfiguration even when Boot 4 core SecurityAutoConfiguration matched`() {
+        val env = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.security.user.name" to "admin"),
+                ),
+            )
+        }
+        val report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnWebApplication did not find servlet web application"),
+            )
+        }
+
+        val result = OrphanedPropertyGuard().inspect(env, report)
+        assertThat(result.violations).hasSize(1)
+        assertThat(result.violations.single().rule.id).isEqualTo("BT-SEC-001")
+        assertThat(result.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+
+        val matchedWebReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.security.autoconfigure.web.reactive.ReactiveWebSecurityAutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(env, matchedWebReport).hasViolations).isFalse()
+    }
+
+    @Test
+    fun `discovers custom rule properties outside spring and management prefixes from systemEnvironment and systemProperties`() {
+        val customRule = PropertyConsumerRule(
+            id = "ACME-RESILIENCE-001",
+            propertyPrefixes = listOf("resilience4j.circuitbreaker"),
+            expectedConsumers = listOf("CircuitBreakerAutoConfiguration"),
+            description = "Resilience4j circuit breaker properties configured, but CircuitBreakerAutoConfiguration did not match.",
+            remediation = "Add resilience4j-spring-boot starter to the classpath.",
+            disabledWhenPropertyValues = mapOf("acme.resilience.disabled" to "true"),
+        )
+        val env = StandardEnvironment().apply {
+            propertySources.replace(
+                StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME,
+                MapPropertySource(
+                    StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME,
+                    mapOf(
+                        "PATH" to "/usr/bin",
+                        "RESILIENCE4J_CIRCUITBREAKER_INSTANCES_PAYMENTS_SLIDING_WINDOW_SIZE" to "20",
+                    ),
+                ),
+            )
+        }
+
+        val violationReport = OrphanedPropertyGuard(rules = listOf(customRule)).inspect(env, newReport())
+        assertThat(violationReport.violations).hasSize(1)
+        assertThat(violationReport.violations.single().rule.id).isEqualTo("ACME-RESILIENCE-001")
+        assertThat(violationReport.violations.single().configuredProperties)
+            .containsExactly("RESILIENCE4J_CIRCUITBREAKER_INSTANCES_PAYMENTS_SLIDING_WINDOW_SIZE")
+
+        // Also honors disabledWhenPropertyValues passed via systemProperties (-D)
+        env.propertySources.replace(
+            StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME,
+            MapPropertySource(
+                StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME,
+                mapOf("acme.resilience.disabled" to "true"),
+            ),
+        )
+        assertThat(OrphanedPropertyGuard(rules = listOf(customRule)).inspect(env, newReport()).hasViolations).isFalse()
+    }
 }

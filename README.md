@@ -19,9 +19,9 @@ In Spring Boot 3 & 4, property binding (`@EnableConfigurationProperties`) and co
 
 | Module | Purpose |
 |---|---|
-| [`boot-truth-core`](boot-truth-core) | `OrphanedPropertyGuard`, `ConditionReportAssert`, and built-in Spring Boot 4 rule catalog (`BT-CACHE`, `BT-JDBC`, `BT-RSOCKET`, `BT-KAFKA`, `BT-SEC`). |
+| [`boot-truth-core`](boot-truth-core) | `OrphanedPropertyGuard`, `LivePropertyVerifier`, `ConditionReportAssert`, and 12 built-in Spring Boot 4 rules (`CACHE`, `JDBC`, `RSOCKET`, `KAFKA`, `SEC`, `OBS`, `R2DBC`, `AMQP`, `VTHREADS`, `TASK`) + 8 live bean checks. |
 | [`boot-truth-junit`](boot-truth-junit) | Fluent contract assertions for `@SpringBootTest` and `ApplicationContextRunner`. |
-| [`boot-truth-starter`](boot-truth-starter) | Opt-in Spring Boot 4 `@AutoConfiguration` (`boot-truth.mode=WARN\|FAIL`) + custom YAML rules. |
+| [`boot-truth-starter`](boot-truth-starter) | Opt-in Spring Boot 4 `@AutoConfiguration` (`boot-truth.mode=WARN\|FAIL`), live bean verification, and custom YAML rules. |
 | [`boot-truth-diff`](boot-truth-diff) | Standalone `/actuator/conditions` snapshot diff engine & CLI (`text`, `markdown`, `json`). |
 | [`boot-truth-gradle-plugin`](boot-truth-gradle-plugin) | Gradle plugin (`eu.grupavii.boottruth.diff`) running `bootTruthDiff` directly in Gradle verification builds. |
 | [`boot-truth-maven-plugin`](boot-truth-maven-plugin) | Maven plugin (`boot-truth:diff`, `verify` phase) for running snapshot drift checks in Maven pipelines. |
@@ -77,10 +77,11 @@ Try the included Boot 3 vs. Boot 4 snapshots in [`samples/`](samples):
 Or drop the reusable composite GitHub Action into any PR workflow:
 
 ```yaml
-- uses: grupavii/boot-truth/.github/actions/boot-truth-diff@main
+- uses: grupavii/boot-truth/.github/actions/boot-truth-diff@v0.4.0
   with:
     baseline: samples/baseline-boot3.json
     target: samples/target-boot4.json
+    version: "0.4.0"
     fail-on-regression: "true"
     comment-on-pr: "true"
 ```
@@ -116,7 +117,7 @@ bootTruthDiff {
 
 ---
 
-## Built-In Rule Catalog (v0.3)
+## Built-In Rule Catalog (12 Rules)
 
 | Rule ID | Watched Property Prefix | Expected Consumer | Silent Production Trap Prevented |
 |---|---|---|---|

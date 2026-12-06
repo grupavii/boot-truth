@@ -59,10 +59,10 @@ object BuiltInRules {
         expectedConsumers = listOf(
             "ServletWebSecurityAutoConfiguration",
             "ReactiveWebSecurityAutoConfiguration",
-            "SecurityAutoConfiguration",
+            "org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration",
         ),
-        description = "spring.security.* properties are configured, but no Spring Boot web/core security auto-configuration matched.",
-        remediation = "Verify Servlet vs. Reactive security starter alignment (in Spring Boot 4, servlet defaults live in ServletWebSecurityAutoConfiguration) and assert an active SecurityFilterChain or SecurityWebFilterChain bean.",
+        description = "spring.security.* properties are configured, but no Spring Boot web security auto-configuration matched.",
+        remediation = "Verify Servlet vs. Reactive security starter alignment (in Spring Boot 4, servlet defaults live in ServletWebSecurityAutoConfiguration and reactive defaults in ReactiveWebSecurityAutoConfiguration) and assert an active SecurityFilterChain or SecurityWebFilterChain bean.",
         severity = RuleSeverity.ERROR,
     )
 

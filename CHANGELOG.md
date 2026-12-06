@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- **Composite GitHub Action (`.github/actions/boot-truth-diff/action.yml`):** Now downloads published `boot-truth-diff` CLI releases (instead of invoking `./gradlew` inside caller repositories), safely passes inputs via environment variables, and updates an existing sticky PR comment (`<!-- boot-truth-diff-report -->`) rather than creating duplicate comments on each push.
+- **`boot-truth-diff` CLI argument parser:** Supports `--format` before or after positional file paths, `--format=<value>`, `--help`, `--version`, and clean exit-code-1 diagnostics for missing/unparseable snapshots or unknown options.
+- **`BT-SEC-001` false-negative in Spring Boot 4 WebFlux:** Narrowed expected consumers so core `org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration` no longer masks a backed-off `ServletWebSecurityAutoConfiguration` when no web security chain matched.
+- **Custom rule env-var & system-property discovery:** `OrphanedPropertyGuard` now collects keys from `systemEnvironment` and `systemProperties` matching any active rule prefix (not only `spring.*` and `management.*`).
+
 ---
 
 ## [0.4.0] — Maven Central Release & Public Launch

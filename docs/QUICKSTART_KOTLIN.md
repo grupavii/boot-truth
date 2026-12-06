@@ -2,9 +2,20 @@
 
 ---
 
-## 1. Add Dependencies (`build.gradle.kts`)
+## 1. Add Dependencies (`settings.gradle.kts` & `build.gradle.kts`)
 
 ```kotlin
+// settings.gradle.kts (required while eu.grupavii.boottruth.diff is hosted on Maven Central)
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+```
+
+```kotlin
+// build.gradle.kts
 plugins {
     id("eu.grupavii.boottruth.diff") version "0.4.0"
 }
