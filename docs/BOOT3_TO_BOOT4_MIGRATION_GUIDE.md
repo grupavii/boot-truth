@@ -109,6 +109,6 @@ BootTruth uses a **58-entry Boot 3 → Boot 4 package relocation map** (`Boot3To
      live-verification:
        enabled: true
    ```
-3. Add the reusable GitHub Action (`.github/actions/boot-truth-diff@v0.4.0`), `boot-truth-gradle-plugin`, or `boot-truth-maven-plugin` to block PR regressions before production cutover.
+3. Add the reusable GitHub Action (`.github/actions/boot-truth-diff@v0.4.1`), `boot-truth-gradle-plugin`, or `boot-truth-maven-plugin` to block PR regressions before production cutover.
 
 For the full verified trap catalog and 58-entry relocation table, see [`TRAP_CATALOG.md`](../TRAP_CATALOG.md).

@@ -2,7 +2,7 @@
 
 This roadmap tracks completed milestones and upcoming work for **BootTruth** (`eu.grupavii.boottruth`) on the path from core foundation to `v1.0.0`.
 
-> **Current status:** `v0.4.0` published to [Maven Central](https://central.sonatype.com/search?q=g:eu.grupavii.boottruth) — actively building `v0.5.0` on the path to `v1.0.0`.
+> **Current status:** `v0.4.1` released to [Maven Central](https://central.sonatype.com/search?q=g:eu.grupavii.boottruth) — actively building `v0.5.0` on the path to `v1.0.0`.
 > **Runtime scope:** BootTruth runtime modules (`boot-truth-core`, `boot-truth-junit`, `boot-truth-starter`) stay cleanly **Spring Boot 4.0+ native** (no legacy Boot 3 runtime compatibility layer). Spring Boot 3.x teams follow the zero-dependency Boot 3 baseline-capture guide in [`docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md`](docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md) and diff against Boot 4 using standalone `boot-truth-diff`.
 
 ---
@@ -55,7 +55,7 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ---
 
-## v0.5.0 — Adoption, CI Ergonomics & Boot 4 Rule Pack 🚧
+## v0.4.1 — Virtual Threads Scheduling Traps, CLI & Action Fixes ✅
 
 - [x] External-repo composite GitHub Action downloading published `boot-truth-diff` releases + sticky PR comment updates ([`.github/actions/boot-truth-diff/action.yml`](.github/actions/boot-truth-diff/action.yml))
 - [x] Robust `boot-truth-diff` CLI argument parser (`--format` before/after paths, `--format=...`, `--help`, `--version`, clean file/parse error messages)
@@ -63,6 +63,11 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 - [x] Discover custom rule properties outside `spring.*` / `management.*` from `systemEnvironment` and `systemProperties`
 - [x] Expand Boot 3 pre-flight & zero-dependency baseline capture instructions in [`docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md`](docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md) so teams prepare cleanly on Boot 3 while running BootTruth natively on Boot 4
 - [x] Task Scheduling + Virtual Threads rules & live checks (`BT-SCHED-001`, `LIVE-SCHED-001`, `LIVE-SCHED-002`) catching orphaned `spring.task.scheduling.pool.size` and `SimpleAsyncTaskScheduler` serializing multiple `@Scheduled(fixedDelay = ...)` tasks on a single thread (de-facto `concurrency=1`, [`spring-framework#31900`](https://github.com/spring-projects/spring-framework/issues/31900)) — *reported by Marco Davi*
+
+---
+
+## v0.5.0 — Adoption, CI Ergonomics & Boot 4 Rule Pack 🚧
+
 - [ ] Test-time `/actuator/conditions` JSON snapshot exporter in `boot-truth-junit` (export snapshots directly from Boot 4 `@SpringBootTest` / `ApplicationContext` without booting an HTTP Actuator server)
 - [ ] Drift allowlist & suppression rules (`--ignore` / `.boot-truth-ignore`) across `boot-truth-diff` CLI, Gradle plugin, Maven plugin, and GitHub Action
 - [ ] Custom `@Bean PropertyConsumerRule` SPI (`ObjectProvider<PropertyConsumerRule>`) and `META-INF/spring-configuration-metadata.json` IDE autocomplete in `boot-truth-starter`

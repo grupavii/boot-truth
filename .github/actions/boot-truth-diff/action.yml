@@ -9,9 +9,9 @@ inputs:
     description: "Path to target /actuator/conditions JSON snapshot (e.g. Spring Boot 4 or candidate build)."
     required: true
   version:
-    description: "BootTruth CLI release version to download (e.g. '0.4.0', 'latest', or 'source' to build from the action checkout)."
+    description: "BootTruth CLI release version to download (e.g. '0.4.1', 'latest', or 'source' to build from the action checkout)."
     required: false
-    default: "0.4.0"
+    default: "0.4.1"
   format:
     description: "Output report format: markdown, text, or json."
     required: false

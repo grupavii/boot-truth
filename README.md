@@ -15,6 +15,65 @@ In Spring Boot 3 & 4, property binding (`@EnableConfigurationProperties`) and co
 
 ---
 
+## What It Catches (Real Output)
+
+### Startup Guard & Live Bean Verification (`boot-truth-starter`, `mode=FAIL`)
+
+When an auxiliary `reportingDataSource` bean silently causes `DataSourceConfiguration$Hikari` to back off, Spring Boot normally starts with zero warnings while reverting your pool to 10 connections and a 30s timeout. With BootTruth enabled:
+
+```text
+BootTruthStartupFailureException: BootTruth detected 1 orphaned property violation(s) (13 rules evaluated):
+
+[ERROR] BT-JDBC-001: Hikari pool properties are configured under spring.datasource.hikari.*, but auto-configured DataSourceConfiguration.Hikari backed off (e.g., due to a custom DataSource bean).
+  Configured properties : spring.datasource.hikari.connection-timeout, spring.datasource.hikari.maximum-pool-size
+  Expected consumers    : DataSourceConfiguration$Hikari
+  Observed status       : BACKED_OFF
+  Condition details     : DataSourceAutoConfiguration$PooledDataSourceConfiguration: @ConditionalOnMissingBean (types: javax.sql.DataSource,javax.sql.XADataSource; SearchStrategy: all) found beans of type 'javax.sql.DataSource' reportingDataSource
+  Remediation           : Mark auxiliary DataSource beans with @Bean(defaultCandidate = false), or explicitly bind @ConfigurationProperties onto your custom HikariDataSource bean and verify pool size in a startup test.
+
+BootTruth live verification detected 2 mismatch(es) (10 checks evaluated):
+
+[ERROR] LIVE-JDBC-001: Live HikariDataSource 'reportingDataSource' maximumPoolSize=10 does not match configured spring.datasource.hikari.maximum-pool-size=25.
+  Configured property   : spring.datasource.hikari.maximum-pool-size
+  Expected live value   : 25
+  Observed live value   : 10
+  Inspected bean        : reportingDataSource
+
+[ERROR] LIVE-JDBC-001: Live HikariDataSource 'reportingDataSource' connectionTimeout=30000ms does not match configured spring.datasource.hikari.connection-timeout=5000ms.
+  Configured property   : spring.datasource.hikari.connection-timeout
+  Expected live value   : 5000ms
+  Observed live value   : 30000ms
+  Inspected bean        : reportingDataSource
+```
+
+### Spring Boot 3 → 4 `/actuator/conditions` Diff (`boot-truth-diff --format markdown`)
+
+```markdown
+## BootTruth Conditions Diff - `DRIFT DETECTED`
+
+| Category | Count |
+|---|---|
+| Regressions (Positive -> Negative) | **1** |
+| Disappeared Auto-Configurations | **1** |
+| Boot 4 Split Class Warnings | **1** |
+| Newly Activated (Negative -> Positive) | 1 |
+| Newly Added | 1 |
+
+### Regressions (Positive -> Negative)
+- **`org.springframework.boot.autoconfigure.cache.CaffeineCacheConfiguration`**: OnClassCondition: @ConditionalOnClass did not find required class 'com.github.benmanes.caffeine.cache.Caffeine'
+
+### Disappeared Auto-Configurations (Check Boot 4 Modular Starters)
+- **`org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration`**: Present in baseline positiveMatches, completely absent in target (verify Spring Boot 4 modular starter: spring-boot-starter-kafka).
+
+### Boot 4 Split Class Warnings (Review Exclusions & Replacements)
+- **`org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration`**: Spring Boot 4 split SecurityAutoConfiguration: excluding only SecurityAutoConfiguration no longer disables ServletWebSecurityAutoConfiguration or UserDetailsServiceAutoConfiguration. Exclusion detected while Boot 4 replacement(s) remained active: org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration
+
+### Newly Activated (Negative -> Positive)
+- `org.springframework.boot.cache.autoconfigure.SimpleCacheConfiguration`
+```
+
+---
+
 ## Modules
 
 | Module | Purpose |
@@ -77,11 +136,11 @@ Try the included Boot 3 vs. Boot 4 snapshots in [`samples/`](samples):
 Or drop the reusable composite GitHub Action into any PR workflow:
 
 ```yaml
-- uses: grupavii/boot-truth/.github/actions/boot-truth-diff@v0.4.0
+- uses: grupavii/boot-truth/.github/actions/boot-truth-diff@v0.4.1
   with:
     baseline: samples/baseline-boot3.json
     target: samples/target-boot4.json
-    version: "0.4.0"
+    version: "0.4.1"
     fail-on-regression: "true"
     comment-on-pr: "true"
 ```
@@ -146,7 +205,9 @@ bootTruthDiff {
 - **Complete Trap & Boot 3 → 4 Relocation Catalog:** [TRAP_CATALOG.md](TRAP_CATALOG.md)
 - **Roadmap & Changelog:** [ROADMAP.md](ROADMAP.md) · [CHANGELOG.md](CHANGELOG.md)
 - **Contributing & Releasing:** [CONTRIBUTING.md](CONTRIBUTING.md) · [docs/RELEASING.md](docs/RELEASING.md)
-- **Blog Deep-Dive:** *Deep Tracks: When Spring Boot 4 Lies to You (`@Conditional` Traps)* — [grupavii.eu/blog](https://grupavii.eu/blog/)
+- **Blog Deep-Dive Series (*Deep Tracks*):**
+  - *False Scent: When Spring Boot 4 Silently Ignores `application.yml`* — [grupavii.eu/blog/false-scent-spring-boot-4-conditional-traps/](https://grupavii.eu/blog/false-scent-spring-boot-4-conditional-traps/)
+  - *Beyond the Tracks: Live Bean Verification in Spring Boot 4* — [grupavii.eu/blog/beyond-the-tracks-live-bean-verification-spring-boot-4/](https://grupavii.eu/blog/beyond-the-tracks-live-bean-verification-spring-boot-4/)
 - **Production Origin Story:** *The Trail That Went Cold: Debugging Silent Spring Boot RSocket Fragmentation Failures* — [grupavii.eu/blog/the-trail-that-went-cold/](https://grupavii.eu/blog/the-trail-that-went-cold/)
 
 ---

@@ -59,7 +59,7 @@ Startup aborts immediately with `BootTruthStartupFailureException` reporting **b
 
 ---
 
-## Scenario 3: All 12 Executable `@Conditional` & Live Bean Trap Proofs
+## Scenario 3: All 12 Trap Categories (13 Built-In Rules + 10 Live Checks)
 
 Run the full proof suite across Caffeine/Redis cache fallback, Hikari pool back-off, RSocket WebFlux fragmentation, Kafka concurrency & Virtual Threads, Servlet vs. Reactive Security + Boot 4 split, OTLP/Prometheus Micrometer fallback, R2DBC pooling, RabbitMQ listener factory, and Virtual Threads task execution & scheduling (`fixedDelay`):
 

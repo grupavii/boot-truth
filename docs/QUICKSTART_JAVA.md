@@ -10,7 +10,7 @@ BootTruth is written in Kotlin with `@JvmStatic` and `@JvmOverloads` across its 
 
 ```xml
 <properties>
-  <boot-truth.version>0.4.0</boot-truth.version>
+  <boot-truth.version>0.4.1</boot-truth.version>
 </properties>
 
 <dependencies>
@@ -35,8 +35,8 @@ BootTruth is written in Kotlin with `@JvmStatic` and `@JvmOverloads` across its 
 
 ```groovy
 dependencies {
-    implementation 'eu.grupavii.boottruth:boot-truth-starter:0.4.0'
-    testImplementation 'eu.grupavii.boottruth:boot-truth-junit:0.4.0'
+    implementation 'eu.grupavii.boottruth:boot-truth-starter:0.4.1'
+    testImplementation 'eu.grupavii.boottruth:boot-truth-junit:0.4.1'
 }
 ```
 
