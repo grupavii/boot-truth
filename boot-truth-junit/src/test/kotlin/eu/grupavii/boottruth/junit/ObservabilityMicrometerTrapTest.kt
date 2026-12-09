@@ -18,7 +18,7 @@ import org.springframework.boot.test.context.FilteredClassLoader
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 
 /**
- * Trap proof (Spring Boot 4.0):
+ * Trap proof:
  * 1. OTLP metrics export in Boot 4 requires BOTH `micrometer-registry-otlp` AND
  *    `spring-boot-starter-opentelemetry` (`OpenTelemetryProperties`). Migrating from Boot 3
  *    without adding the OpenTelemetry starter silently falls back to `SimpleMeterRegistry`.

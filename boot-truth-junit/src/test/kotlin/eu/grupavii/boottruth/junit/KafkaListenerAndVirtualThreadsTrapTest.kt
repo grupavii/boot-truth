@@ -15,7 +15,7 @@ import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory
 import org.springframework.kafka.core.ConsumerFactory
 
 /**
- * Trap proof (Spring Boot 4.0): Kafka listener concurrency and Virtual Threads silently dropped
+ * Trap proof: Kafka listener concurrency and Virtual Threads silently dropped
  * when a custom `kafkaListenerContainerFactory` bean is defined without injecting
  * [ConcurrentKafkaListenerContainerFactoryConfigurer].
  */

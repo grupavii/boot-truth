@@ -15,7 +15,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.web.SecurityFilterChain
 
 /**
- * Trap proof (Spring Boot 4.0):
+ * Trap proof:
  * 1. Shared servlet security configurations (`@ConditionalOnWebApplication(type = SERVLET)`)
  *    silently skip inside reactive WebFlux contexts.
  * 2. Spring Boot 4 split `SecurityAutoConfiguration` into `SecurityAutoConfiguration`,

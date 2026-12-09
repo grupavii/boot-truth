@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
 /**
- * Trap proof (Spring Boot 4.0): R2DBC connection pooling silently backs off when either
+ * Trap proof: R2DBC connection pooling silently backs off when either
  * `io.r2dbc:r2dbc-pool` is missing from the classpath (falling back to unpooled
  * `GenericConfiguration`) or a custom `ConnectionFactory` bean triggers
  * `@ConditionalOnMissingBean(ConnectionFactory.class)`.

@@ -89,8 +89,8 @@ BootTruth uses a **58-entry Boot 3 → Boot 4 package relocation map** (`Boot3To
    - In Boot 4.0, `OtlpMetricsExportAutoConfiguration` requires **both** `OtlpMeterRegistry` (`micrometer-registry-otlp`) **and** `OpenTelemetryProperties` (`spring-boot-starter-opentelemetry`). Missing the latter silently degrades metrics to in-memory `SimpleMeterRegistry`.
 3. **Custom `DataSource` / `ConnectionFactory` / `Executor` beans (`BT-JDBC-001`, `BT-R2DBC-001`, `BT-VTHREADS-001`)**
    - Auxiliary beans without `@Bean(defaultCandidate = false)` cause primary Hikari, R2DBC pool, or Virtual Threads auto-configuration to back off silently.
-4. **Virtual Threads orphaning `spring.task.execution.pool.*` (`BT-TASK-001`, `LIVE-TASK-001`)**
-   - Enabling `spring.threads.virtual.enabled=true` switches `@Async` to `SimpleAsyncTaskExecutor`, where `spring.task.execution.pool.core-size`/`max-size` are 100% ignored and concurrency becomes **unbounded**. Migrate concurrency caps to `spring.task.execution.simple.concurrency-limit`.
+4. **Virtual Threads orphaning `spring.task.*.pool.*` & serializing `fixedDelay` jobs (`BT-TASK-001`, `BT-SCHED-001`, `LIVE-TASK-001`, `LIVE-SCHED-001`, `LIVE-SCHED-002`)**
+   - Enabling `spring.threads.virtual.enabled=true` switches `@Async` to `SimpleAsyncTaskExecutor` and `@EnableScheduling` to `SimpleAsyncTaskScheduler`, silently ignoring `spring.task.execution.pool.*` and `spring.task.scheduling.pool.size`. Migrate concurrency bounds to `spring.task.*.simple.concurrency-limit`, and watch out for [`spring-framework#31900`](https://github.com/spring-projects/spring-framework/issues/31900): `SimpleAsyncTaskScheduler` executes all `@Scheduled(fixedDelay = ...)` tasks inline on a single thread (de-facto concurrency = 1 regardless of `concurrency-limit`).
 5. **Custom Kafka / RabbitMQ listener container factories (`BT-KAFKA-001`, `BT-AMQP-001`)**
    - Replacing `kafkaListenerContainerFactory` or `rabbitListenerContainerFactory` with a bare bean drops YAML concurrency, prefetch, and Virtual Threads unless you inject the matching `*ListenerContainerFactoryConfigurer` (or use `ContainerCustomizer`).
 

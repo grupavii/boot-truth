@@ -19,7 +19,7 @@ In Spring Boot 3 & 4, property binding (`@EnableConfigurationProperties`) and co
 
 | Module | Purpose |
 |---|---|
-| [`boot-truth-core`](boot-truth-core) | `OrphanedPropertyGuard`, `LivePropertyVerifier`, `ConditionReportAssert`, and 12 built-in Spring Boot 4 rules (`CACHE`, `JDBC`, `RSOCKET`, `KAFKA`, `SEC`, `OBS`, `R2DBC`, `AMQP`, `VTHREADS`, `TASK`) + 8 live bean checks. |
+| [`boot-truth-core`](boot-truth-core) | `OrphanedPropertyGuard`, `LivePropertyVerifier`, `ConditionReportAssert`, and 13 built-in Spring Boot rules (`CACHE`, `JDBC`, `RSOCKET`, `KAFKA`, `SEC`, `OBS`, `R2DBC`, `AMQP`, `VTHREADS`, `TASK`, `SCHED`) + 10 live bean checks. |
 | [`boot-truth-junit`](boot-truth-junit) | Fluent contract assertions for `@SpringBootTest` and `ApplicationContextRunner`. |
 | [`boot-truth-starter`](boot-truth-starter) | Opt-in Spring Boot 4 `@AutoConfiguration` (`boot-truth.mode=WARN\|FAIL`), live bean verification, and custom YAML rules. |
 | [`boot-truth-diff`](boot-truth-diff) | Standalone `/actuator/conditions` snapshot diff engine & CLI (`text`, `markdown`, `json`). |
@@ -117,7 +117,7 @@ bootTruthDiff {
 
 ---
 
-## Built-In Rule Catalog (12 Rules)
+## Built-In Rule Catalog (13 Rules + 10 Live Checks)
 
 | Rule ID | Watched Property Prefix | Expected Consumer | Silent Production Trap Prevented |
 |---|---|---|---|
@@ -132,7 +132,8 @@ bootTruthDiff {
 | `BT-R2DBC-001` | `spring.r2dbc.pool` | `ConnectionFactoryConfigurations$PoolConfiguration$PooledConnectionFactoryConfiguration` | Missing `r2dbc-pool` or custom `ConnectionFactory` silently falling back to unpooled connections |
 | `BT-AMQP-001` | `spring.rabbitmq.listener` | `RabbitAnnotationDrivenConfiguration#simpleRabbitListenerContainerFactory` | Custom RabbitMQ listener factory dropping YAML concurrency & prefetch |
 | `BT-VTHREADS-001` | `spring.threads.virtual.enabled=true` | `TaskExecutorConfigurations$TaskExecutorConfiguration#applicationTaskExecutorVirtualThreads` | Custom `Executor` bean silently reverting `@Async` to platform threads |
-| `BT-TASK-001` | `spring.task.execution.pool` | `TaskExecutorConfigurations$TaskExecutorConfiguration#applicationTaskExecutor` | Enabling Virtual Threads silently ignoring pool caps (unbounded concurrency) |
+| `BT-TASK-001` | `spring.task.execution.pool` | `TaskExecutorConfigurations$TaskExecutorConfiguration#applicationTaskExecutor` | Enabling Virtual Threads silently ignoring execution pool caps (unbounded concurrency) |
+| `BT-SCHED-001` | `spring.task.scheduling.pool` | `TaskSchedulingConfigurations$TaskSchedulerConfiguration#taskScheduler` | Enabling Virtual Threads silently ignoring `spring.task.scheduling.pool.size` (paired with `LIVE-SCHED-001` & `LIVE-SCHED-002` for `fixedDelay` de-facto concurrency = 1, `spring-framework#31900`) |
 
 ---
 

@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
 /**
- * Trap proof (Spring Boot 4.0): Defining a bare `rabbitListenerContainerFactory` bean
+ * Trap proof: Defining a bare `rabbitListenerContainerFactory` bean
  * causes `RabbitAnnotationDrivenConfiguration#simpleRabbitListenerContainerFactory` to back off,
  * silently ignoring `spring.rabbitmq.listener.simple.*` concurrency, prefetch, and Virtual Threads.
  */

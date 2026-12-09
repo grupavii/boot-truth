@@ -129,6 +129,16 @@ object BuiltInRules {
         ignoreWhenAbsentFromReport = true,
     )
 
+    val TASK_SCHEDULING_POOL_ORPHANED = PropertyConsumerRule(
+        id = "BT-SCHED-001",
+        propertyPrefixes = listOf("spring.task.scheduling.pool"),
+        expectedConsumers = listOf("TaskSchedulingConfigurations\$TaskSchedulerConfiguration#taskScheduler"),
+        description = "spring.task.scheduling.pool.* properties are configured, but platform ThreadPoolTaskScheduler auto-configuration backed off (commonly triggered when enabling spring.threads.virtual.enabled=true, which silently switches to SimpleAsyncTaskScheduler, by a custom TaskScheduler bean, or by missing @EnableScheduling).",
+        remediation = "When using Virtual Threads, migrate cron/fixedRate concurrency caps to spring.task.scheduling.simple.concurrency-limit (note: fixedDelay tasks still serialize on 1 thread in SimpleAsyncTaskScheduler, see spring-framework#31900), or register an explicit ThreadPoolTaskScheduler / mark auxiliary TaskScheduler beans with @Bean(defaultCandidate = false).",
+        severity = RuleSeverity.ERROR,
+        ignoreWhenAbsentFromReport = true,
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -143,5 +153,6 @@ object BuiltInRules {
         AMQP_RABBIT_LISTENER_BACKOFF,
         VIRTUAL_THREADS_EXECUTOR_BACKOFF,
         TASK_EXECUTION_POOL_ORPHANED,
+        TASK_SCHEDULING_POOL_ORPHANED,
     )
 }

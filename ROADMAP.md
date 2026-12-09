@@ -62,10 +62,11 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 - [x] Fix `BT-SEC-001` false-negative in Boot 4 WebFlux contexts when core `SecurityAutoConfiguration` matches while `ServletWebSecurityAutoConfiguration` backs off
 - [x] Discover custom rule properties outside `spring.*` / `management.*` from `systemEnvironment` and `systemProperties`
 - [x] Expand Boot 3 pre-flight & zero-dependency baseline capture instructions in [`docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md`](docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md) so teams prepare cleanly on Boot 3 while running BootTruth natively on Boot 4
+- [x] Task Scheduling + Virtual Threads rules & live checks (`BT-SCHED-001`, `LIVE-SCHED-001`, `LIVE-SCHED-002`) catching orphaned `spring.task.scheduling.pool.size` and `SimpleAsyncTaskScheduler` serializing multiple `@Scheduled(fixedDelay = ...)` tasks on a single thread (de-facto `concurrency=1`, [`spring-framework#31900`](https://github.com/spring-projects/spring-framework/issues/31900)) — *reported by Marco Davi*
 - [ ] Test-time `/actuator/conditions` JSON snapshot exporter in `boot-truth-junit` (export snapshots directly from Boot 4 `@SpringBootTest` / `ApplicationContext` without booting an HTTP Actuator server)
 - [ ] Drift allowlist & suppression rules (`--ignore` / `.boot-truth-ignore`) across `boot-truth-diff` CLI, Gradle plugin, Maven plugin, and GitHub Action
 - [ ] Custom `@Bean PropertyConsumerRule` SPI (`ObjectProvider<PropertyConsumerRule>`) and `META-INF/spring-configuration-metadata.json` IDE autocomplete in `boot-truth-starter`
-- [ ] Boot 4 Rule Pack with paired proof tests: Flyway (`BT-FLYWAY-001`), Liquibase (`BT-LIQUIBASE-001`), Jackson 3 vs. Jackson 2 (`BT-JACKSON-001`), Task Scheduling + Virtual Threads (`BT-SCHED-001`), and `spring-boot-autoconfigure-classic` bridge JAR detector
+- [ ] Boot 4 Rule Pack with paired proof tests: Flyway (`BT-FLYWAY-001`), Liquibase (`BT-LIQUIBASE-001`), Jackson 3 vs. Jackson 2 (`BT-JACKSON-001`), and `spring-boot-autoconfigure-classic` bridge JAR detector
 - [ ] Live-check & assertion parity: `LIVE-AMQP-001`, `LIVE-RSOCKET-001`, and public-API Kafka concurrency verification (eliminating private field reflection in `BootTruthAssertions`)
 
 ---

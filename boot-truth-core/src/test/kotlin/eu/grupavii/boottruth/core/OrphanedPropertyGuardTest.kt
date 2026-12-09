@@ -335,6 +335,48 @@ class OrphanedPropertyGuardTest {
     }
 
     @Test
+    fun `BT-SCHED-001 detects orphaned spring task scheduling pool properties when platform scheduler backs off`() {
+        val env = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.task.scheduling.pool.size" to "4"),
+                ),
+            )
+        }
+        val backedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.autoconfigure.task.TaskSchedulingConfigurations\$TaskSchedulerConfiguration#taskScheduler",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnThreading did not match PLATFORM"),
+            )
+        }
+        val result = OrphanedPropertyGuard().inspect(env, backedOffReport)
+        assertThat(result.violations).hasSize(1)
+        assertThat(result.violations.single().rule.id).isEqualTo("BT-SCHED-001")
+        assertThat(result.violations.single().rule.severity).isEqualTo(RuleSeverity.ERROR)
+
+        // Detects back-off when the enclosing TaskSchedulerConfiguration backed off (e.g. custom TaskScheduler or missing @EnableScheduling)
+        val enclosingBackedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.autoconfigure.task.TaskSchedulingConfigurations\$TaskSchedulerConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found customTaskScheduler"),
+            )
+        }
+        val enclosingResult = OrphanedPropertyGuard().inspect(env, enclosingBackedOffReport)
+        assertThat(enclosingResult.violations).hasSize(1)
+        assertThat(enclosingResult.violations.single().rule.id).isEqualTo("BT-SCHED-001")
+        assertThat(enclosingResult.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+
+        // Zero false positives when user did not configure spring.task.scheduling.pool.*
+        assertThat(OrphanedPropertyGuard().inspect(StandardEnvironment(), backedOffReport).hasViolations).isFalse()
+
+        // Zero false positives when TaskSchedulingAutoConfiguration is absent from a narrow slice test
+        assertThat(OrphanedPropertyGuard().inspect(env, newReport()).hasViolations).isFalse()
+    }
+
+    @Test
     fun `BT-SEC-001 flags backed-off ServletWebSecurityAutoConfiguration even when Boot 4 core SecurityAutoConfiguration matched`() {
         val env = StandardEnvironment().apply {
             propertySources.addFirst(

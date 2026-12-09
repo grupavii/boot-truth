@@ -59,9 +59,9 @@ Startup aborts immediately with `BootTruthStartupFailureException` reporting **b
 
 ---
 
-## Scenario 3: All 10 Executable Spring Boot 4 `@Conditional` Trap Proofs
+## Scenario 3: All 12 Executable `@Conditional` & Live Bean Trap Proofs
 
-Run the full proof suite across Caffeine/Redis cache fallback, Hikari pool back-off, RSocket WebFlux fragmentation, Kafka concurrency & Virtual Threads, Servlet vs. Reactive Security + Boot 4 split, OTLP/Prometheus Micrometer fallback, R2DBC pooling, RabbitMQ listener factory, and Virtual Threads task execution:
+Run the full proof suite across Caffeine/Redis cache fallback, Hikari pool back-off, RSocket WebFlux fragmentation, Kafka concurrency & Virtual Threads, Servlet vs. Reactive Security + Boot 4 split, OTLP/Prometheus Micrometer fallback, R2DBC pooling, RabbitMQ listener factory, and Virtual Threads task execution & scheduling (`fixedDelay`):
 
 ```bash
 ./gradlew :boot-truth-junit:test

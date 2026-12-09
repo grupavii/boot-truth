@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Task Scheduling + Virtual Threads guard & live checks** *(thanks to Marco Davi for reporting `spring-framework#31900`)*:
+  - `BT-SCHED-001` (`BuiltInRules.TASK_SCHEDULING_POOL_ORPHANED`): catches `spring.task.scheduling.pool.*` silently orphaned when `TaskSchedulingConfigurations$TaskSchedulerConfiguration#taskScheduler` backs off (e.g., under `spring.threads.virtual.enabled=true` or a custom `TaskScheduler` bean).
+  - `LIVE-SCHED-001` (`BuiltInLiveChecks.TASK_SCHEDULING_CONFIG`): verifies `spring.task.scheduling.pool.size` on live `ThreadPoolTaskScheduler` and `spring.task.scheduling.simple.concurrency-limit` on live `SimpleAsyncTaskScheduler`.
+  - `LIVE-SCHED-002` (`BuiltInLiveChecks.VIRTUAL_THREADS_FIXED_DELAY_SCHEDULING`): detects multiple `@Scheduled(fixedDelay = ...)` tasks registered on `SimpleAsyncTaskScheduler` via public `ScheduledTaskHolder` API, where all `fixedDelay` tasks serialize on a single scheduler thread (de-facto `concurrency=1`, bypassing `spring.task.scheduling.simple.concurrency-limit`, `spring-framework#31900`).
+  - Paired unit tests and real Spring Boot `ApplicationContextRunner` proof tests (`VirtualThreadsTaskSchedulingTrapTest`).
+
 ### Fixed
 - **Composite GitHub Action (`.github/actions/boot-truth-diff/action.yml`):** Now downloads published `boot-truth-diff` CLI releases (instead of invoking `./gradlew` inside caller repositories), safely passes inputs via environment variables, and updates an existing sticky PR comment (`<!-- boot-truth-diff-report -->`) rather than creating duplicate comments on each push.
 - **`boot-truth-diff` CLI argument parser:** Supports `--format` before or after positional file paths, `--format=<value>`, `--help`, `--version`, and clean exit-code-1 diagnostics for missing/unparseable snapshots or unknown options.

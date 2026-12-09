@@ -13,7 +13,7 @@ import org.springframework.core.task.TaskExecutor
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
 
 /**
- * Trap proof (Spring Boot 4.0 / Java 21):
+ * Trap proof:
  * 1. Defining a custom platform `Executor` bean causes `applicationTaskExecutorVirtualThreads`
  *    to back off even when `spring.threads.virtual.enabled=true` is configured (`BT-VTHREADS-001` + `LIVE-VTHREADS-001`).
  * 2. Flipping `spring.threads.virtual.enabled=true` while leaving legacy `spring.task.execution.pool.*`

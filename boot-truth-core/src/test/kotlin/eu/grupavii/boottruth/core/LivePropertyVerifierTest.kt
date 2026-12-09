@@ -7,7 +7,13 @@ import org.springframework.cache.concurrent.ConcurrentMapCacheManager
 import org.springframework.context.support.GenericApplicationContext
 import org.springframework.core.env.MapPropertySource
 import org.springframework.core.task.SimpleAsyncTaskExecutor
+import org.springframework.scheduling.concurrent.SimpleAsyncTaskScheduler
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler
+import org.springframework.scheduling.config.FixedDelayTask
+import org.springframework.scheduling.config.FixedRateTask
+import org.springframework.scheduling.config.ScheduledTaskRegistrar
+import java.time.Duration
 
 class LivePropertyVerifierTest {
 
@@ -156,6 +162,143 @@ class LivePropertyVerifierTest {
 
             assertThat(report.violations).hasSize(1)
             assertThat(report.violations.single().checkId).isEqualTo("CUSTOM-LIVE-001")
+        }
+    }
+
+    @Test
+    fun `LIVE-SCHED-001 catches ignored scheduling pool size under SimpleAsyncTaskScheduler and ignored simple concurrency-limit under ThreadPoolTaskScheduler`() {
+        SimpleAsyncTaskScheduler().use { virtualScheduler ->
+            GenericApplicationContext().use { context ->
+                context.environment.propertySources.addFirst(
+                    MapPropertySource(
+                        "applicationConfig",
+                        mapOf("spring.task.scheduling.pool.size" to "4"),
+                    ),
+                )
+                context.beanFactory.registerSingleton("taskScheduler", virtualScheduler)
+                context.refresh()
+
+                val report = LivePropertyVerifier().verify(context)
+
+                assertThat(report.violations).hasSize(1)
+                assertThat(report.violations.single().checkId).isEqualTo("LIVE-SCHED-001")
+                assertThat(report.violations.single().propertyKey).isEqualTo("spring.task.scheduling.pool.size")
+                assertThat(report.violations.single().severity).isEqualTo(RuleSeverity.ERROR)
+            }
+        }
+
+        val platformScheduler = ThreadPoolTaskScheduler().apply { poolSize = 4 }
+        try {
+            GenericApplicationContext().use { context ->
+                context.environment.propertySources.addFirst(
+                    MapPropertySource(
+                        "applicationConfig",
+                        mapOf("spring.task.scheduling.simple.concurrency-limit" to "8"),
+                    ),
+                )
+                context.beanFactory.registerSingleton("taskScheduler", platformScheduler)
+                context.refresh()
+
+                val report = LivePropertyVerifier().verify(context)
+
+                assertThat(report.violations).hasSize(1)
+                assertThat(report.violations.single().checkId).isEqualTo("LIVE-SCHED-001")
+                assertThat(report.violations.single().propertyKey)
+                    .isEqualTo("spring.task.scheduling.simple.concurrency-limit")
+            }
+        } finally {
+            platformScheduler.shutdown()
+        }
+    }
+
+    @Test
+    fun `LIVE-SCHED-002 catches multiple fixedDelay tasks serialized on SimpleAsyncTaskScheduler with zero false positives`() {
+        SimpleAsyncTaskScheduler().use { scheduler ->
+            scheduler.concurrencyLimit = 8
+            val registrar = ScheduledTaskRegistrar().apply {
+                setTaskScheduler(scheduler)
+                addFixedDelayTask(FixedDelayTask({}, Duration.ofHours(1), Duration.ofHours(1)))
+                addFixedDelayTask(FixedDelayTask({}, Duration.ofHours(1), Duration.ofHours(1)))
+                afterPropertiesSet()
+            }
+            try {
+                GenericApplicationContext().use { context ->
+                    context.environment.propertySources.addFirst(
+                        MapPropertySource(
+                            "applicationConfig",
+                            mapOf(
+                                "spring.threads.virtual.enabled" to "true",
+                                "spring.task.scheduling.simple.concurrency-limit" to "8",
+                            ),
+                        ),
+                    )
+                    context.beanFactory.registerSingleton("taskScheduler", scheduler)
+                    context.beanFactory.registerSingleton("scheduledTaskRegistrar", registrar)
+                    context.refresh()
+
+                    val report = LivePropertyVerifier().verify(context)
+
+                    assertThat(report.violations).hasSize(1)
+                    assertThat(report.violations.single().checkId).isEqualTo("LIVE-SCHED-002")
+                    assertThat(report.violations.single().severity).isEqualTo(RuleSeverity.ERROR)
+                    assertThat(report.violations.single().description).contains("31900")
+                }
+
+                // Zero false positive when user explicitly opted into concurrency-limit=1
+                scheduler.concurrencyLimit = 1
+                GenericApplicationContext().use { context ->
+                    context.environment.propertySources.addFirst(
+                        MapPropertySource(
+                            "applicationConfig",
+                            mapOf(
+                                "spring.threads.virtual.enabled" to "true",
+                                "spring.task.scheduling.simple.concurrency-limit" to "1",
+                            ),
+                        ),
+                    )
+                    context.beanFactory.registerSingleton("taskScheduler", scheduler)
+                    context.beanFactory.registerSingleton("scheduledTaskRegistrar", registrar)
+                    context.refresh()
+
+                    val report = LivePropertyVerifier().verify(context)
+                    assertThat(report.hasViolations).isFalse()
+                }
+            } finally {
+                registrar.destroy()
+            }
+        }
+
+        // Zero false positive with only 1 fixedDelay task + multiple fixedRate tasks
+        SimpleAsyncTaskScheduler().use { scheduler ->
+            scheduler.concurrencyLimit = 8
+            val registrar = ScheduledTaskRegistrar().apply {
+                setTaskScheduler(scheduler)
+                addFixedDelayTask(FixedDelayTask({}, Duration.ofHours(1), Duration.ofHours(1)))
+                addFixedRateTask(FixedRateTask({}, Duration.ofHours(1), Duration.ofHours(1)))
+                addFixedRateTask(FixedRateTask({}, Duration.ofHours(1), Duration.ofHours(1)))
+                afterPropertiesSet()
+            }
+            try {
+                GenericApplicationContext().use { context ->
+                    context.environment.propertySources.addFirst(
+                        MapPropertySource(
+                            "applicationConfig",
+                            mapOf(
+                                "spring.threads.virtual.enabled" to "true",
+                                "spring.task.scheduling.simple.concurrency-limit" to "8",
+                            ),
+                        ),
+                    )
+                    context.beanFactory.registerSingleton("taskScheduler", scheduler)
+                    context.beanFactory.registerSingleton("scheduledTaskRegistrar", registrar)
+                    context.refresh()
+
+                    val report = LivePropertyVerifier().verify(context)
+                    assertThat(report.hasViolations).isFalse()
+                }
+            } finally {
+                registrar.destroy()
+            }
         }
     }
 }

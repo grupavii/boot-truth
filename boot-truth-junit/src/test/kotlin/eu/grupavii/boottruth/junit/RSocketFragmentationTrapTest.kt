@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.util.unit.DataSize
 
 /**
- * Trap proof (Spring Boot 4.0): RSocket fragment-size over WebFlux WebSockets.
+ * Trap proof: RSocket fragment-size over WebFlux WebSockets.
  *
  * `spring.rsocket.server.fragment-size` binds cleanly into [RSocketProperties],
  * while [RSocketServerAutoConfiguration.EmbeddedServerConfiguration] backs off due to

@@ -15,7 +15,12 @@ import org.springframework.core.env.EnumerablePropertySource
 import org.springframework.core.task.SimpleAsyncTaskExecutor
 import org.springframework.core.task.TaskExecutor
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory
+import org.springframework.scheduling.TaskScheduler
+import org.springframework.scheduling.concurrent.SimpleAsyncTaskScheduler
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler
+import org.springframework.scheduling.config.FixedDelayTask
+import org.springframework.scheduling.config.ScheduledTaskHolder
 import org.springframework.util.ClassUtils
 import java.time.Duration
 import javax.sql.DataSource
@@ -264,12 +269,142 @@ object BuiltInLiveChecks {
         }
     }
 
+    val TASK_SCHEDULING_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-SCHED-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            val expectedPoolSize = resolveProperty(context.environment, configured, "spring.task.scheduling.pool.size")
+                ?.trim()?.toIntOrNull()
+            val expectedSimpleLimit = resolveProperty(
+                context.environment,
+                configured,
+                "spring.task.scheduling.simple.concurrency-limit",
+            )?.trim()?.toIntOrNull()
+            if (expectedPoolSize == null && expectedSimpleLimit == null) return emptyList()
+
+            val schedulerEntry = findPrimaryTaskScheduler(context) ?: return emptyList()
+            val (beanName, scheduler) = schedulerEntry
+            val violations = mutableListOf<LiveVerificationViolation>()
+
+            if (expectedPoolSize != null) {
+                if (scheduler !is ThreadPoolTaskScheduler) {
+                    violations += LiveVerificationViolation(
+                        checkId = id,
+                        propertyKey = "spring.task.scheduling.pool.size",
+                        expectedValue = "ThreadPoolTaskScheduler (poolSize=$expectedPoolSize)",
+                        actualValue = scheduler.javaClass.name,
+                        beanName = beanName,
+                        description = "spring.task.scheduling.pool.size=$expectedPoolSize is configured, but live TaskScheduler '$beanName' is ${scheduler.javaClass.simpleName} (pool sizing is silently ignored).",
+                        remediation = "If spring.threads.virtual.enabled=true is active, migrate cron/fixedRate bounds to spring.task.scheduling.simple.concurrency-limit (note: fixedDelay tasks still serialize on 1 thread in SimpleAsyncTaskScheduler) or register an explicit ThreadPoolTaskScheduler.",
+                        severity = severity,
+                    )
+                } else {
+                    val actualPoolSize = configuredSchedulingPoolSize(scheduler)
+                    if (actualPoolSize != expectedPoolSize) {
+                        violations += LiveVerificationViolation(
+                            checkId = id,
+                            propertyKey = "spring.task.scheduling.pool.size",
+                            expectedValue = expectedPoolSize.toString(),
+                            actualValue = actualPoolSize.toString(),
+                            beanName = beanName,
+                            description = "Live ThreadPoolTaskScheduler '$beanName' poolSize=$actualPoolSize does not match configured spring.task.scheduling.pool.size=$expectedPoolSize.",
+                            remediation = "Use ThreadPoolTaskSchedulerBuilder or Spring Boot auto-configuration so spring.task.scheduling.pool.size binds onto the live scheduler.",
+                            severity = severity,
+                        )
+                    }
+                }
+            }
+
+            if (expectedSimpleLimit != null) {
+                if (scheduler !is SimpleAsyncTaskScheduler) {
+                    violations += LiveVerificationViolation(
+                        checkId = id,
+                        propertyKey = "spring.task.scheduling.simple.concurrency-limit",
+                        expectedValue = "SimpleAsyncTaskScheduler (concurrencyLimit=$expectedSimpleLimit)",
+                        actualValue = scheduler.javaClass.name,
+                        beanName = beanName,
+                        description = "spring.task.scheduling.simple.concurrency-limit=$expectedSimpleLimit is configured, but live TaskScheduler '$beanName' is ${scheduler.javaClass.simpleName} (simple concurrency limit is silently ignored).",
+                        remediation = "Enable spring.threads.virtual.enabled=true so SimpleAsyncTaskScheduler is active, or configure spring.task.scheduling.pool.size for ThreadPoolTaskScheduler.",
+                        severity = severity,
+                    )
+                } else if (scheduler.concurrencyLimit != expectedSimpleLimit) {
+                    violations += LiveVerificationViolation(
+                        checkId = id,
+                        propertyKey = "spring.task.scheduling.simple.concurrency-limit",
+                        expectedValue = expectedSimpleLimit.toString(),
+                        actualValue = scheduler.concurrencyLimit.toString(),
+                        beanName = beanName,
+                        description = "Configured scheduling concurrency limit ($expectedSimpleLimit) was not applied to live SimpleAsyncTaskScheduler '$beanName'.",
+                        remediation = "Ensure SimpleAsyncTaskSchedulerBuilder is used so spring.task.scheduling.simple.* properties are applied.",
+                        severity = severity,
+                    )
+                }
+            }
+
+            return violations
+        }
+    }
+
+    val VIRTUAL_THREADS_FIXED_DELAY_SCHEDULING: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-SCHED-002"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val schedulerEntry = findPrimaryTaskScheduler(context) ?: return emptyList()
+            val (beanName, scheduler) = schedulerEntry
+            if (scheduler !is SimpleAsyncTaskScheduler) return emptyList()
+
+            val fixedDelayTasks = context.getBeansOfType(ScheduledTaskHolder::class.java)
+                .values
+                .flatMap { it.scheduledTasks }
+                .map { it.task }
+                .filterIsInstance<FixedDelayTask>()
+            if (fixedDelayTasks.size < 2) return emptyList()
+
+            val configured = configuredKeys(context.environment)
+            val configuredSimpleLimit = resolveProperty(
+                context.environment,
+                configured,
+                "spring.task.scheduling.simple.concurrency-limit",
+            )?.trim()?.toIntOrNull()
+            // If the user explicitly capped scheduling concurrency to 1, single-threaded fixedDelay matches intent.
+            if (configuredSimpleLimit == 1) return emptyList()
+
+            val configuredPoolSize = resolveProperty(
+                context.environment,
+                configured,
+                "spring.task.scheduling.pool.size",
+            )?.trim()?.toIntOrNull()
+
+            val propertyKey = when {
+                configuredSimpleLimit != null -> "spring.task.scheduling.simple.concurrency-limit"
+                configuredPoolSize != null -> "spring.task.scheduling.pool.size"
+                else -> "spring.threads.virtual.enabled"
+            }
+
+            return listOf(
+                LiveVerificationViolation(
+                    checkId = id,
+                    propertyKey = propertyKey,
+                    expectedValue = "Concurrent execution across ${fixedDelayTasks.size} @Scheduled(fixedDelay=...) tasks (configured concurrencyLimit=${configuredSimpleLimit ?: scheduler.concurrencyLimit})",
+                    actualValue = "de-facto concurrency=1 (single fixedDelayExecutor thread in SimpleAsyncTaskScheduler)",
+                    beanName = beanName,
+                    description = "Live TaskScheduler '$beanName' is SimpleAsyncTaskScheduler with ${fixedDelayTasks.size} @Scheduled(fixedDelay=...) tasks registered. SimpleAsyncTaskScheduler runs all fixedDelay tasks inline on a single scheduler thread (de-facto concurrency=1), bypassing spring.task.scheduling.simple.concurrency-limit (spring-framework#31900).",
+                    remediation = "Convert fixedDelay tasks to fixedRate or cron triggers (which dispatch onto per-task virtual threads), configure an explicit ThreadPoolTaskScheduler with poolSize >= ${fixedDelayTasks.size}, or disable LIVE-SCHED-002 if serialized fixedDelay execution is intentional.",
+                    severity = severity,
+                ),
+            )
+        }
+    }
+
     @JvmStatic
     fun defaults(): List<LivePropertyCheck> = listOf(
         HIKARI_POOL_CONFIG,
         CACHE_NO_SILENT_FALLBACK,
         VIRTUAL_THREADS_EXECUTOR,
         TASK_POOL_CONFIG,
+        TASK_SCHEDULING_CONFIG,
+        VIRTUAL_THREADS_FIXED_DELAY_SCHEDULING,
         KAFKA_LISTENER_VIRTUAL_THREADS,
         SECURITY_FILTER_CHAIN,
         R2DBC_CONNECTION_POOL,
@@ -349,6 +484,39 @@ object BuiltInLiveChecks {
         }
         return null
     }
+
+    private fun findPrimaryTaskScheduler(context: ConfigurableApplicationContext): Pair<String, TaskScheduler>? {
+        if (context.containsBean("taskScheduler")) {
+            val bean = context.getBean("taskScheduler")
+            if (bean is TaskScheduler) {
+                return "taskScheduler" to bean
+            }
+        }
+        val schedulers = context.getBeansOfType(TaskScheduler::class.java)
+        if (schedulers.size == 1) {
+            val entry = schedulers.entries.single()
+            return entry.key to entry.value
+        }
+        if (schedulers.size > 1) {
+            val primary = try {
+                context.getBean(TaskScheduler::class.java)
+            } catch (_: BeansException) {
+                null
+            }
+            if (primary != null) {
+                val matchedName = schedulers.entries.firstOrNull { it.value === primary }?.key ?: "taskScheduler"
+                return matchedName to primary
+            }
+        }
+        return null
+    }
+
+    private fun configuredSchedulingPoolSize(scheduler: ThreadPoolTaskScheduler): Int =
+        try {
+            scheduler.scheduledThreadPoolExecutor.corePoolSize
+        } catch (_: IllegalStateException) {
+            scheduler.poolSize
+        }
 
     private fun countBeansOfClass(context: ConfigurableApplicationContext, className: String): Int =
         try {
