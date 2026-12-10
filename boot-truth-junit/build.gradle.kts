@@ -19,7 +19,7 @@ dependencies {
     testImplementation(libs.spring.boot.starter.rsocket)
     testImplementation(libs.spring.boot.starter.security)
     testImplementation(libs.spring.boot.starter.kafka)
-    testImplementation(libs.spring.boot.starter.amqp)
+    testImplementation(libs.spring.boot.starter.rabbitmq)
     testImplementation(libs.spring.boot.starter.r2dbc)
     testImplementation(libs.spring.boot.starter.actuator)
     testImplementation(libs.spring.boot.starter.opentelemetry)

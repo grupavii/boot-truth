@@ -1,6 +1,6 @@
 [versions]
-kotlin = "2.2.21"
-spring-boot = "4.0.10"
+kotlin = "2.4.21"
+spring-boot = "4.2.0"
 caffeine = "3.2.0"
 maven = "3.9.9"
 maven-plugin-tools = "3.15.1"
@@ -22,7 +22,7 @@ spring-boot-starter-webflux = { module = "org.springframework.boot:spring-boot-s
 spring-boot-starter-rsocket = { module = "org.springframework.boot:spring-boot-starter-rsocket" }
 spring-boot-starter-security = { module = "org.springframework.boot:spring-boot-starter-security" }
 spring-boot-starter-kafka = { module = "org.springframework.boot:spring-boot-starter-kafka" }
-spring-boot-starter-amqp = { module = "org.springframework.boot:spring-boot-starter-amqp" }
+spring-boot-starter-rabbitmq = { module = "org.springframework.boot:spring-boot-starter-rabbitmq" }
 spring-boot-starter-r2dbc = { module = "org.springframework.boot:spring-boot-starter-r2dbc" }
 spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
 spring-boot-starter-opentelemetry = { module = "org.springframework.boot:spring-boot-starter-opentelemetry" }

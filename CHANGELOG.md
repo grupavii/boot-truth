@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **Spring Boot `4.2.0` & Kotlin `2.4.21` baseline:** Verified all 7 modules and executable trap proof tests against Spring Boot `4.2.0` and Kotlin `2.4.21` (JDK 21), removing the now-redundant `-Xannotation-default-target=param-property` compiler argument.
+- **`BT-SCHED-001` (`BuiltInRules.TASK_SCHEDULING_POOL_ORPHANED`):** Added Spring Boot `4.1+` `DefaultTaskSchedulerConfiguration#taskScheduler` consumer alongside `TaskSchedulingConfigurations$TaskSchedulerConfiguration#taskScheduler` (maintaining full backwards compatibility with Boot `4.0.x` and `3.x`).
+- **`BT-AMQP-001` & `Boot3To4PackageMap`:** Added Spring Boot `4.2` RabbitMQ support for `org.springframework.boot.rabbitmq.autoconfigure.*` and `spring-boot-starter-rabbitmq` (catching upgrades from Boot `4.0–4.1` where keeping `spring-boot-starter-amqp`—now generic AMQP 1.0—silently drops RabbitMQ auto-configuration).
+
+---
+
 ## [0.4.1] — 2026-12-09
 
 ### Added

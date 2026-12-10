@@ -129,7 +129,7 @@ class VirtualThreadsTaskSchedulingTrapTest {
                 BootTruthAssertions.verify(context)
                     .assertNoOrphanedProperties()
                     .assertLivePropertiesApplied()
-                    .assertAutoConfigMatched("TaskSchedulingConfigurations\$TaskSchedulerConfiguration#taskSchedulerVirtualThreads")
+                    .assertAutoConfigMatched("DefaultTaskSchedulerConfiguration#taskSchedulerVirtualThreads")
             }
     }
 
@@ -148,7 +148,7 @@ class VirtualThreadsTaskSchedulingTrapTest {
                 BootTruthAssertions.verify(context)
                     .assertNoOrphanedProperties()
                     .assertLivePropertiesApplied()
-                    .assertAutoConfigMatched("TaskSchedulingConfigurations\$TaskSchedulerConfiguration#taskScheduler")
+                    .assertAutoConfigMatched("DefaultTaskSchedulerConfiguration#taskScheduler")
             }
     }
 

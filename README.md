@@ -192,7 +192,7 @@ bootTruthDiff {
 | `BT-AMQP-001` | `spring.rabbitmq.listener` | `RabbitAnnotationDrivenConfiguration#simpleRabbitListenerContainerFactory` | Custom RabbitMQ listener factory dropping YAML concurrency & prefetch |
 | `BT-VTHREADS-001` | `spring.threads.virtual.enabled=true` | `TaskExecutorConfigurations$TaskExecutorConfiguration#applicationTaskExecutorVirtualThreads` | Custom `Executor` bean silently reverting `@Async` to platform threads |
 | `BT-TASK-001` | `spring.task.execution.pool` | `TaskExecutorConfigurations$TaskExecutorConfiguration#applicationTaskExecutor` | Enabling Virtual Threads silently ignoring execution pool caps (unbounded concurrency) |
-| `BT-SCHED-001` | `spring.task.scheduling.pool` | `TaskSchedulingConfigurations$TaskSchedulerConfiguration#taskScheduler` | Enabling Virtual Threads silently ignoring `spring.task.scheduling.pool.size` (paired with `LIVE-SCHED-001` & `LIVE-SCHED-002` for `fixedDelay` de-facto concurrency = 1, `spring-framework#31900`) |
+| `BT-SCHED-001` | `spring.task.scheduling.pool` | `DefaultTaskSchedulerConfiguration#taskScheduler` *(4.1+)* / `TaskSchedulingConfigurations$TaskSchedulerConfiguration#taskScheduler` *(4.0)* | Enabling Virtual Threads silently ignoring `spring.task.scheduling.pool.size` (paired with `LIVE-SCHED-001` & `LIVE-SCHED-002` for `fixedDelay` de-facto concurrency = 1, `spring-framework#31900`) |
 
 ---
 

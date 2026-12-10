@@ -14,7 +14,7 @@ body:
     attributes:
       label: Versions
       description: BootTruth version, Spring Boot version, JDK version, and build tool (Gradle/Maven).
-      placeholder: "BootTruth 0.4.1, Spring Boot 4.0.10, JDK 21, Gradle 9.3"
+      placeholder: "BootTruth 0.4.1, Spring Boot 4.2.0, JDK 21, Gradle 9.3"
     validations:
       required: true
   - type: textarea

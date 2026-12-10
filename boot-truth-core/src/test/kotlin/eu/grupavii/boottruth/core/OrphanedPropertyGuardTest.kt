@@ -240,7 +240,7 @@ class OrphanedPropertyGuardTest {
         }
         val backedOffReport = newReport().apply {
             recordConditionEvaluation(
-                "org.springframework.boot.amqp.autoconfigure.RabbitAnnotationDrivenConfiguration#simpleRabbitListenerContainerFactory",
+                "org.springframework.boot.rabbitmq.autoconfigure.RabbitAnnotationDrivenConfiguration#simpleRabbitListenerContainerFactory",
                 DummyCondition(),
                 ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean rabbitListenerContainerFactory"),
             )
@@ -249,9 +249,19 @@ class OrphanedPropertyGuardTest {
         assertThat(broken.violations).hasSize(1)
         assertThat(broken.violations.single().rule.id).isEqualTo("BT-AMQP-001")
 
-        val matchedReport = newReport().apply {
+        // Backwards-compatible with Boot 4.0-4.1 org.springframework.boot.amqp.autoconfigure package
+        val boot40MatchedReport = newReport().apply {
             recordConditionEvaluation(
                 "org.springframework.boot.amqp.autoconfigure.RabbitAnnotationDrivenConfiguration#simpleRabbitListenerContainerFactory",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(env, boot40MatchedReport).hasViolations).isFalse()
+
+        val matchedReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.rabbitmq.autoconfigure.RabbitAnnotationDrivenConfiguration#simpleRabbitListenerContainerFactory",
                 DummyCondition(),
                 ConditionOutcome.match("matched"),
             )
@@ -346,7 +356,7 @@ class OrphanedPropertyGuardTest {
         }
         val backedOffReport = newReport().apply {
             recordConditionEvaluation(
-                "org.springframework.boot.autoconfigure.task.TaskSchedulingConfigurations\$TaskSchedulerConfiguration#taskScheduler",
+                "org.springframework.boot.autoconfigure.task.DefaultTaskSchedulerConfiguration#taskScheduler",
                 DummyCondition(),
                 ConditionOutcome.noMatch("@ConditionalOnThreading did not match PLATFORM"),
             )
@@ -355,6 +365,18 @@ class OrphanedPropertyGuardTest {
         assertThat(result.violations).hasSize(1)
         assertThat(result.violations.single().rule.id).isEqualTo("BT-SCHED-001")
         assertThat(result.violations.single().rule.severity).isEqualTo(RuleSeverity.ERROR)
+
+        // Also remains backwards-compatible with Spring Boot 4.0.x / 3.x TaskSchedulerConfiguration#taskScheduler
+        val boot40BackedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.autoconfigure.task.TaskSchedulingConfigurations\$TaskSchedulerConfiguration#taskScheduler",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnThreading did not match PLATFORM"),
+            )
+        }
+        val boot40Result = OrphanedPropertyGuard().inspect(env, boot40BackedOffReport)
+        assertThat(boot40Result.violations).hasSize(1)
+        assertThat(boot40Result.violations.single().rule.id).isEqualTo("BT-SCHED-001")
 
         // Detects back-off when the enclosing TaskSchedulerConfiguration backed off (e.g. custom TaskScheduler or missing @EnableScheduling)
         val enclosingBackedOffReport = newReport().apply {

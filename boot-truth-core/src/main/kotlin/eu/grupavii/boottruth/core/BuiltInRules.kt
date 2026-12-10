@@ -104,7 +104,7 @@ object BuiltInRules {
             "RabbitAnnotationDrivenConfiguration#directRabbitListenerContainerFactory",
         ),
         description = "spring.rabbitmq.listener.* properties are configured, but Spring Boot's RabbitMQ listener container factory auto-configuration did not match (concurrency, prefetch, and Virtual Threads may be silently ignored).",
-        remediation = "Ensure spring-boot-starter-amqp is on the classpath, and inject SimpleRabbitListenerContainerFactoryConfigurer or DirectRabbitListenerContainerFactoryConfigurer instead of building a bare factory bean.",
+        remediation = "Ensure spring-boot-starter-rabbitmq (Spring Boot 4.2+) or spring-boot-starter-amqp (Spring Boot 4.0–4.1) is on the classpath, and inject SimpleRabbitListenerContainerFactoryConfigurer or DirectRabbitListenerContainerFactoryConfigurer instead of building a bare factory bean.",
         severity = RuleSeverity.ERROR,
     )
 
@@ -132,7 +132,10 @@ object BuiltInRules {
     val TASK_SCHEDULING_POOL_ORPHANED = PropertyConsumerRule(
         id = "BT-SCHED-001",
         propertyPrefixes = listOf("spring.task.scheduling.pool"),
-        expectedConsumers = listOf("TaskSchedulingConfigurations\$TaskSchedulerConfiguration#taskScheduler"),
+        expectedConsumers = listOf(
+            "DefaultTaskSchedulerConfiguration#taskScheduler",
+            "TaskSchedulingConfigurations\$TaskSchedulerConfiguration#taskScheduler",
+        ),
         description = "spring.task.scheduling.pool.* properties are configured, but platform ThreadPoolTaskScheduler auto-configuration backed off (commonly triggered when enabling spring.threads.virtual.enabled=true, which silently switches to SimpleAsyncTaskScheduler, by a custom TaskScheduler bean, or by missing @EnableScheduling).",
         remediation = "When using Virtual Threads, migrate cron/fixedRate concurrency caps to spring.task.scheduling.simple.concurrency-limit (note: fixedDelay tasks still serialize on 1 thread in SimpleAsyncTaskScheduler, see spring-framework#31900), or register an explicit ThreadPoolTaskScheduler / mark auxiliary TaskScheduler beans with @Bean(defaultCandidate = false).",
         severity = RuleSeverity.ERROR,

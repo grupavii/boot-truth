@@ -159,4 +159,48 @@ class ConditionsDiffEngineTest {
         assertThat(report.disappeared).isEmpty()
         assertThat(report.splitWarnings).isEmpty()
     }
+
+    @Test
+    fun `handles RabbitMQ relocation from Boot 3 and Boot 4_0-4_1 to Boot 4_2 and hints spring-boot-starter-rabbitmq when missing`() {
+        val boot40Baseline = ConditionsSnapshot(
+            positiveMatches = mapOf(
+                "org.springframework.boot.amqp.autoconfigure.RabbitAutoConfiguration" to listOf("matched"),
+            ),
+            negativeMatches = emptyMap(),
+            exclusions = emptySet(),
+        )
+        val boot42Target = ConditionsSnapshot(
+            positiveMatches = mapOf(
+                "org.springframework.boot.rabbitmq.autoconfigure.RabbitAutoConfiguration" to listOf("matched"),
+            ),
+            negativeMatches = emptyMap(),
+            exclusions = emptySet(),
+        )
+        assertThat(engine.diff(boot40Baseline, boot42Target).hasRegressions).isFalse()
+
+        val boot3Baseline = ConditionsSnapshot(
+            positiveMatches = mapOf(
+                "org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration" to listOf("matched"),
+            ),
+            negativeMatches = emptyMap(),
+            exclusions = emptySet(),
+        )
+        assertThat(engine.diff(boot3Baseline, boot40Baseline).hasRegressions).isFalse()
+        assertThat(engine.diff(boot3Baseline, boot42Target).hasRegressions).isFalse()
+
+        // Upgrading Boot 4.0/4.1 -> 4.2 while keeping spring-boot-starter-amqp (now AMQP 1.0) drops RabbitAutoConfiguration
+        val boot42MissingRabbit = ConditionsSnapshot(
+            positiveMatches = mapOf(
+                "org.springframework.boot.amqp.autoconfigure.AmqpAutoConfiguration" to listOf("matched"),
+            ),
+            negativeMatches = emptyMap(),
+            exclusions = emptySet(),
+        )
+        val missingReport = engine.diff(boot40Baseline, boot42MissingRabbit)
+        assertThat(missingReport.hasRegressions).isTrue()
+        assertThat(missingReport.disappeared.map { it.source })
+            .containsExactly("org.springframework.boot.amqp.autoconfigure.RabbitAutoConfiguration")
+        assertThat(missingReport.disappeared.single().details.single())
+            .contains("spring-boot-starter-rabbitmq")
+    }
 }

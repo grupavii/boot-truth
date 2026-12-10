@@ -54,7 +54,8 @@ object Boot3To4PackageMap {
 
         // Messaging & Streaming
         PackageRelocation("org.springframework.boot.autoconfigure.kafka.", "org.springframework.boot.kafka.autoconfigure.", "spring-boot-starter-kafka"),
-        PackageRelocation("org.springframework.boot.autoconfigure.amqp.", "org.springframework.boot.amqp.autoconfigure.", "spring-boot-starter-amqp"),
+        PackageRelocation("org.springframework.boot.autoconfigure.amqp.", "org.springframework.boot.rabbitmq.autoconfigure.", "spring-boot-starter-rabbitmq (Boot 4.2+) / spring-boot-starter-amqp (Boot 4.0–4.1)"),
+        PackageRelocation("org.springframework.boot.amqp.autoconfigure.Rabbit", "org.springframework.boot.rabbitmq.autoconfigure.Rabbit", "spring-boot-starter-rabbitmq"),
         PackageRelocation("org.springframework.boot.autoconfigure.jms.", "org.springframework.boot.jms.autoconfigure.", "spring-boot-starter-jms"),
         PackageRelocation("org.springframework.boot.autoconfigure.pulsar.", "org.springframework.boot.pulsar.autoconfigure.", "spring-boot-starter-pulsar"),
         PackageRelocation("org.springframework.boot.autoconfigure.rsocket.", "org.springframework.boot.rsocket.autoconfigure.", "spring-boot-starter-rsocket"),
