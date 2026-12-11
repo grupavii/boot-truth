@@ -1,5 +1,6 @@
 package eu.grupavii.boottruth.core
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.zaxxer.hikari.HikariDataSource
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -13,7 +14,15 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler
 import org.springframework.scheduling.config.FixedDelayTask
 import org.springframework.scheduling.config.FixedRateTask
 import org.springframework.scheduling.config.ScheduledTaskRegistrar
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.PropertyNamingStrategies
+import tools.jackson.databind.SerializationFeature
+import tools.jackson.databind.cfg.DateTimeFeature
+import tools.jackson.databind.json.JsonMapper
+import java.text.SimpleDateFormat
 import java.time.Duration
+import java.util.Locale
+import java.util.TimeZone
 
 class LivePropertyVerifierTest {
 
@@ -299,6 +308,76 @@ class LivePropertyVerifierTest {
             } finally {
                 registrar.destroy()
             }
+        }
+    }
+
+    @Test
+    fun `LIVE-JACKSON-001 catches unapplied spring jackson settings on bare JsonMapper and passes when applied`() {
+        val targetLocale = if (Locale.getDefault() == Locale.JAPAN) Locale.FRANCE else Locale.JAPAN
+        val props = mapOf(
+            "spring.jackson.property-naming-strategy" to "SNAKE_CASE",
+            "spring.jackson.default-property-inclusion" to "NON_NULL",
+            "spring.jackson.date-format" to "yyyy-MM-dd",
+            "spring.jackson.time-zone" to "Europe/Warsaw",
+            "spring.jackson.locale" to targetLocale.toString(),
+            "spring.jackson.serialization.indent-output" to "true",
+            "spring.jackson.deserialization.FAIL_ON_UNKNOWN_PROPERTIES" to "true",
+            "spring.jackson.datatype.datetime.write-dates-as-timestamps" to "true",
+        )
+
+        // Zero-false-positive when spring.jackson.* is not configured
+        GenericApplicationContext().use { context ->
+            context.beanFactory.registerSingleton("customJsonMapper", JsonMapper.builder().build())
+            context.refresh()
+
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Bare JsonMapper silently ignoring every spring.jackson.* setting
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", props))
+            context.beanFactory.registerSingleton("customJsonMapper", JsonMapper.builder().build())
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.hasViolations).isTrue()
+            assertThat(report.violations).allSatisfy { v ->
+                assertThat(v.checkId).isEqualTo("LIVE-JACKSON-001")
+                assertThat(v.beanName).isEqualTo("customJsonMapper")
+            }
+            assertThat(report.violations.map { it.propertyKey }).containsExactlyInAnyOrder(
+                "spring.jackson.property-naming-strategy",
+                "spring.jackson.default-property-inclusion",
+                "spring.jackson.date-format",
+                "spring.jackson.time-zone",
+                "spring.jackson.locale",
+                "spring.jackson.serialization.indent-output",
+                "spring.jackson.deserialization.fail-on-unknown-properties",
+                "spring.jackson.datatype.datetime.write-dates-as-timestamps",
+            )
+        }
+
+        // Properly configured JsonMapper passes cleanly
+        val configuredMapper = JsonMapper.builder()
+            .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
+            .changeDefaultPropertyInclusion { handler ->
+                handler.withValueInclusion(JsonInclude.Include.NON_NULL)
+                    .withContentInclusion(JsonInclude.Include.NON_NULL)
+            }
+            .defaultDateFormat(SimpleDateFormat("yyyy-MM-dd"))
+            .defaultTimeZone(TimeZone.getTimeZone("Europe/Warsaw"))
+            .defaultLocale(targetLocale)
+            .enable(SerializationFeature.INDENT_OUTPUT)
+            .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .enable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+            .build()
+
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", props))
+            context.beanFactory.registerSingleton("jacksonJsonMapper", configuredMapper)
+            context.refresh()
+
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
         }
     }
 }

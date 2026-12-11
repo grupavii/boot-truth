@@ -22,7 +22,7 @@ In Spring Boot 3 & 4, property binding (`@EnableConfigurationProperties`) and co
 When an auxiliary `reportingDataSource` bean silently causes `DataSourceConfiguration$Hikari` to back off, Spring Boot normally starts with zero warnings while reverting your pool to 10 connections and a 30s timeout. With BootTruth enabled:
 
 ```text
-BootTruthStartupFailureException: BootTruth detected 1 orphaned property violation(s) (13 rules evaluated):
+BootTruthStartupFailureException: BootTruth detected 1 orphaned property violation(s) (14 rules evaluated):
 
 [ERROR] BT-JDBC-001: Hikari pool properties are configured under spring.datasource.hikari.*, but auto-configured DataSourceConfiguration.Hikari backed off (e.g., due to a custom DataSource bean).
   Configured properties : spring.datasource.hikari.connection-timeout, spring.datasource.hikari.maximum-pool-size
@@ -31,7 +31,7 @@ BootTruthStartupFailureException: BootTruth detected 1 orphaned property violati
   Condition details     : DataSourceAutoConfiguration$PooledDataSourceConfiguration: @ConditionalOnMissingBean (types: javax.sql.DataSource,javax.sql.XADataSource; SearchStrategy: all) found beans of type 'javax.sql.DataSource' reportingDataSource
   Remediation           : Mark auxiliary DataSource beans with @Bean(defaultCandidate = false), or explicitly bind @ConfigurationProperties onto your custom HikariDataSource bean and verify pool size in a startup test.
 
-BootTruth live verification detected 2 mismatch(es) (10 checks evaluated):
+BootTruth live verification detected 2 mismatch(es) (11 checks evaluated):
 
 [ERROR] LIVE-JDBC-001: Live HikariDataSource 'reportingDataSource' maximumPoolSize=10 does not match configured spring.datasource.hikari.maximum-pool-size=25.
   Configured property   : spring.datasource.hikari.maximum-pool-size
@@ -78,7 +78,7 @@ BootTruth live verification detected 2 mismatch(es) (10 checks evaluated):
 
 | Module | Purpose |
 |---|---|
-| [`boot-truth-core`](boot-truth-core) | `OrphanedPropertyGuard`, `LivePropertyVerifier`, `ConditionReportAssert`, and 13 built-in Spring Boot rules (`CACHE`, `JDBC`, `RSOCKET`, `KAFKA`, `SEC`, `OBS`, `R2DBC`, `AMQP`, `VTHREADS`, `TASK`, `SCHED`) + 10 live bean checks. |
+| [`boot-truth-core`](boot-truth-core) | `OrphanedPropertyGuard`, `LivePropertyVerifier`, `ConditionReportAssert`, and 14 built-in Spring Boot rules (`CACHE`, `JDBC`, `RSOCKET`, `KAFKA`, `SEC`, `OBS`, `R2DBC`, `AMQP`, `VTHREADS`, `TASK`, `SCHED`, `JACKSON`) + 11 live bean checks. |
 | [`boot-truth-junit`](boot-truth-junit) | Fluent contract assertions for `@SpringBootTest` and `ApplicationContextRunner`. |
 | [`boot-truth-starter`](boot-truth-starter) | Opt-in Spring Boot 4 `@AutoConfiguration` (`boot-truth.mode=WARN\|FAIL`), live bean verification, and custom YAML rules. |
 | [`boot-truth-diff`](boot-truth-diff) | Standalone `/actuator/conditions` snapshot diff engine & CLI (`text`, `markdown`, `json`). |
@@ -176,7 +176,7 @@ bootTruthDiff {
 
 ---
 
-## Built-In Rule Catalog (13 Rules + 10 Live Checks)
+## Built-In Rule Catalog (14 Rules + 11 Live Checks)
 
 | Rule ID | Watched Property Prefix | Expected Consumer | Silent Production Trap Prevented |
 |---|---|---|---|
@@ -193,6 +193,7 @@ bootTruthDiff {
 | `BT-VTHREADS-001` | `spring.threads.virtual.enabled=true` | `TaskExecutorConfigurations$TaskExecutorConfiguration#applicationTaskExecutorVirtualThreads` | Custom `Executor` bean silently reverting `@Async` to platform threads |
 | `BT-TASK-001` | `spring.task.execution.pool` | `TaskExecutorConfigurations$TaskExecutorConfiguration#applicationTaskExecutor` | Enabling Virtual Threads silently ignoring execution pool caps (unbounded concurrency) |
 | `BT-SCHED-001` | `spring.task.scheduling.pool` | `DefaultTaskSchedulerConfiguration#taskScheduler` *(4.1+)* / `TaskSchedulingConfigurations$TaskSchedulerConfiguration#taskScheduler` *(4.0)* | Enabling Virtual Threads silently ignoring `spring.task.scheduling.pool.size` (paired with `LIVE-SCHED-001` & `LIVE-SCHED-002` for `fixedDelay` de-facto concurrency = 1, `spring-framework#31900`) |
+| `BT-JACKSON-001` | `spring.jackson` | `JacksonAutoConfiguration#jacksonJsonMapper` *(Boot 4)* / `JacksonObjectMapperConfiguration#jacksonObjectMapper` *(Boot 3)* | Second `@Bean JsonMapper` / `ObjectMapper` silently killing every `spring.jackson.*` setting (paired with `LIVE-JACKSON-001`) |
 
 ---
 

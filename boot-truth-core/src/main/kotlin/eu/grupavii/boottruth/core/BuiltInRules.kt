@@ -142,6 +142,18 @@ object BuiltInRules {
         ignoreWhenAbsentFromReport = true,
     )
 
+    val JACKSON_MAPPER_BACKOFF = PropertyConsumerRule(
+        id = "BT-JACKSON-001",
+        propertyPrefixes = listOf("spring.jackson"),
+        expectedConsumers = listOf(
+            "JacksonAutoConfiguration#jacksonJsonMapper",
+            "JacksonAutoConfiguration\$JacksonObjectMapperConfiguration#jacksonObjectMapper",
+        ),
+        description = "spring.jackson.* properties are configured, but Spring Boot's primary Jackson mapper auto-configuration did not match (commonly triggered by a second @Bean JsonMapper / ObjectMapper silently killing all spring.jackson.* settings, or a missing spring-boot-starter-json / spring-boot-starter-jackson module).",
+        remediation = "Customize Jackson via a JsonMapperBuilderCustomizer bean (or Jackson2ObjectMapperBuilderCustomizer in Boot 3) instead of defining a custom mapper bean, mark auxiliary mapper beans with @Bean(defaultCandidate = false), and ensure spring-boot-starter-json / spring-boot-starter-jackson is on the classpath.",
+        severity = RuleSeverity.ERROR,
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -157,5 +169,6 @@ object BuiltInRules {
         VIRTUAL_THREADS_EXECUTOR_BACKOFF,
         TASK_EXECUTION_POOL_ORPHANED,
         TASK_SCHEDULING_POOL_ORPHANED,
+        JACKSON_MAPPER_BACKOFF,
     )
 }

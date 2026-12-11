@@ -475,4 +475,62 @@ class OrphanedPropertyGuardTest {
         )
         assertThat(OrphanedPropertyGuard(rules = listOf(customRule)).inspect(env, newReport()).hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-JACKSON-001 detects orphaned spring jackson properties on custom mapper back-off with zero false positives`() {
+        val backedOffBoot4Report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration#jacksonJsonMapper",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean extraJsonMapper"),
+            )
+        }
+
+        // Zero-false-positive: no spring.jackson.* configured
+        assertThat(OrphanedPropertyGuard().inspect(StandardEnvironment(), backedOffBoot4Report).hasViolations).isFalse()
+
+        val env = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.jackson.property-naming-strategy" to "SNAKE_CASE",
+                        "spring.jackson.serialization.indent-output" to "true",
+                    ),
+                ),
+            )
+        }
+
+        val boot4Violation = OrphanedPropertyGuard().inspect(env, backedOffBoot4Report)
+        assertThat(boot4Violation.violations).hasSize(1)
+        assertThat(boot4Violation.violations.single().rule.id).isEqualTo("BT-JACKSON-001")
+        assertThat(boot4Violation.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        assertThat(boot4Violation.violations.single().unmetReasons.single()).contains("extraJsonMapper")
+
+        // Also catches missing spring-boot-starter-json / spring-boot-starter-jackson
+        val absentViolation = OrphanedPropertyGuard().inspect(env, newReport())
+        assertThat(absentViolation.violations).hasSize(1)
+        assertThat(absentViolation.violations.single().rule.id).isEqualTo("BT-JACKSON-001")
+        assertThat(absentViolation.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+
+        // Passes when Boot 4 jacksonJsonMapper matches
+        val matchedBoot4Report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration#jacksonJsonMapper",
+                DummyCondition(),
+                ConditionOutcome.match("@ConditionalOnMissingBean did not find any beans"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(env, matchedBoot4Report).hasViolations).isFalse()
+
+        // Also compatible with Boot 3 JacksonObjectMapperConfiguration#jacksonObjectMapper
+        val matchedBoot3Report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration\$JacksonObjectMapperConfiguration#jacksonObjectMapper",
+                DummyCondition(),
+                ConditionOutcome.match("@ConditionalOnMissingBean did not find any beans"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(env, matchedBoot3Report).hasViolations).isFalse()
+    }
 }

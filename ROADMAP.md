@@ -68,19 +68,39 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ## v0.5.0 — Adoption, CI Ergonomics & Boot 4 Rule Pack 🚧
 
+### Boot 4 Rule Pack & Live-Check Parity
+- [x] Jackson custom mapper back-off rule & live check (`BT-JACKSON-001`, `LIVE-JACKSON-001`) catching a second `@Bean JsonMapper` / `ObjectMapper` silently killing all `spring.jackson.*` settings (paired unit + `ApplicationContextRunner` proof tests)
+- [ ] Legacy Jackson 2 bridge rule (`BT-JACKSON-002`) catching orphaned `spring.jackson2.*` settings and Jackson 2 vs. Jackson 3 auto-configuration mixups in Spring Boot 4
+- [ ] Flyway auto-configuration rule (`BT-FLYWAY-001`) with paired `ApplicationContextRunner` proof test (missing `spring-boot-starter-flyway` or custom `Flyway` bean back-off)
+- [ ] Liquibase auto-configuration rule (`BT-LIQUIBASE-001`) with paired `ApplicationContextRunner` proof test (missing `spring-boot-starter-liquibase` or custom `SpringLiquibase` bean back-off)
+- [ ] `spring-boot-autoconfigure-classic` bridge JAR detector warning (preventing permanent migration crutches)
+- [ ] Live-check parity: `LIVE-AMQP-001` verifying RabbitMQ listener container factory concurrency, prefetch, and Virtual Threads
+- [ ] Live-check parity: `LIVE-RSOCKET-001` verifying programmatic `RSocketServerCustomizer` when `spring.rsocket.server.fragment-size` is configured over WebFlux WebSockets
+- [ ] Public-API Kafka concurrency verification (eliminating private field reflection in `BootTruthAssertions`)
+
+### CI Ergonomics & Starter Extensibility
 - [ ] Test-time `/actuator/conditions` JSON snapshot exporter in `boot-truth-junit` (export snapshots directly from Boot 4 `@SpringBootTest` / `ApplicationContext` without booting an HTTP Actuator server)
-- [ ] Drift allowlist & suppression rules (`--ignore` / `.boot-truth-ignore`) across `boot-truth-diff` CLI, Gradle plugin, Maven plugin, and GitHub Action
-- [ ] Custom `@Bean PropertyConsumerRule` SPI (`ObjectProvider<PropertyConsumerRule>`) and `META-INF/spring-configuration-metadata.json` IDE autocomplete in `boot-truth-starter`
-- [ ] Boot 4 Rule Pack with paired proof tests: Flyway (`BT-FLYWAY-001`), Liquibase (`BT-LIQUIBASE-001`), Jackson 3 vs. Jackson 2 (`BT-JACKSON-001`), and `spring-boot-autoconfigure-classic` bridge JAR detector
-- [ ] Live-check & assertion parity: `LIVE-AMQP-001`, `LIVE-RSOCKET-001`, and public-API Kafka concurrency verification (eliminating private field reflection in `BootTruthAssertions`)
+- [ ] Drift allowlist & suppression rules (`--ignore` / `.boot-truth-ignore`) in `boot-truth-diff` CLI
+- [ ] Wire drift allowlist (`--ignore` / `.boot-truth-ignore`) into Gradle plugin, Maven plugin, and composite GitHub Action
+- [ ] Custom `@Bean PropertyConsumerRule` SPI (`ObjectProvider<PropertyConsumerRule>`) in `boot-truth-starter`
+- [ ] Generate `META-INF/spring-configuration-metadata.json` for `boot-truth.*` IDE autocomplete in `boot-truth-starter`
 
 ---
 
 ## v0.6.0 — Enterprise Pack, Fleet Diff & Runtime Visibility 🔭
 
-- [ ] Extended rule packs & live checks for regulated & enterprise Spring Boot 4 workloads (OAuth2 Resource Server / JWT, OAuth2 Client, TLS/mTLS SSL bundles, OpenTelemetry Tracing & Logging, HTTP Clients `RestClient`/`WebClient`, Resilience4j)
+### Enterprise & Regulated Workload Rules
+- [ ] OAuth2 Resource Server / JWT (`spring.security.oauth2.resourceserver.*`) rule & live check
+- [ ] OAuth2 Client (`spring.security.oauth2.client.*`) rule & live check
+- [ ] TLS / mTLS SSL Bundles (`spring.ssl.bundle.*`, `server.ssl.bundle`) rule & live check
+- [ ] OpenTelemetry Tracing & Logging (`management.otlp.tracing.*`, `management.otlp.logging.*`) rules & live checks
+- [ ] HTTP Clients (`RestClient` / `WebClient` customizer & SSL/timeout back-off) rules
+- [ ] Resilience4j auto-configuration back-off rule
+
+### Platform Visibility & Reporting
 - [ ] Multi-service fleet diff aggregation (`boot-truth-diff fleet`) & attestation report export for platform teams (staging → prod drift & Boot 3 → 4 cutover gates)
-- [ ] SARIF output format (`--format sarif`) for GitHub Code Scanning plus expanded Boot 4 `ClassSplitWarning` catalog in `Boot3To4PackageMap`
+- [ ] SARIF output format (`--format sarif`) for GitHub Code Scanning
+- [ ] Expand Boot 4 `ClassSplitWarning` catalog in `Boot3To4PackageMap`
 - [ ] Optional zero-bloat Actuator endpoint (`/actuator/boottruth`, `@ConditionalOnClass`) exposing startup guard & live verification diagnostics
 - [ ] Expand `boot-truth-examples` to showcase live property verification and multi-trap Spring Boot 4 scenarios beyond Hikari
 
