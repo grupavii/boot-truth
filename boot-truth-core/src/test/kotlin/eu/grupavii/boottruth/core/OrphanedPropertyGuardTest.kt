@@ -523,7 +523,20 @@ class OrphanedPropertyGuardTest {
         }
         assertThat(OrphanedPropertyGuard().inspect(env, matchedBoot4Report).hasViolations).isFalse()
 
-        // Also compatible with Boot 3 JacksonObjectMapperConfiguration#jacksonObjectMapper
+        // Also compatible with Boot 3 JacksonObjectMapperConfiguration#jacksonObjectMapper (both backed-off and matched)
+        val backedOffBoot3Report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration\$JacksonObjectMapperConfiguration#jacksonObjectMapper",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean secondObjectMapper"),
+            )
+        }
+        val boot3Violation = OrphanedPropertyGuard().inspect(env, backedOffBoot3Report)
+        assertThat(boot3Violation.violations).hasSize(1)
+        assertThat(boot3Violation.violations.single().rule.id).isEqualTo("BT-JACKSON-001")
+        assertThat(boot3Violation.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        assertThat(boot3Violation.violations.single().unmetReasons.single()).contains("secondObjectMapper")
+
         val matchedBoot3Report = newReport().apply {
             recordConditionEvaluation(
                 "org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration\$JacksonObjectMapperConfiguration#jacksonObjectMapper",

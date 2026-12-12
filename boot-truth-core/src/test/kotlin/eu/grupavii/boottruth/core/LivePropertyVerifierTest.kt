@@ -15,6 +15,7 @@ import org.springframework.scheduling.config.FixedDelayTask
 import org.springframework.scheduling.config.FixedRateTask
 import org.springframework.scheduling.config.ScheduledTaskRegistrar
 import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.ObjectMapper
 import tools.jackson.databind.PropertyNamingStrategies
 import tools.jackson.databind.SerializationFeature
 import tools.jackson.databind.cfg.DateTimeFeature
@@ -378,6 +379,34 @@ class LivePropertyVerifierTest {
             context.refresh()
 
             assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+    }
+
+    @Test
+    fun `LIVE-JACKSON-001 inspects standalone ObjectMapper bean when no JsonMapper bean is registered`() {
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.jackson.property-naming-strategy" to "SNAKE_CASE",
+                        "spring.jackson.serialization.indent-output" to "true",
+                    ),
+                ),
+            )
+            context.beanFactory.registerSingleton("customObjectMapper", ObjectMapper())
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations).hasSize(2)
+            assertThat(report.violations).allSatisfy { v ->
+                assertThat(v.checkId).isEqualTo("LIVE-JACKSON-001")
+                assertThat(v.beanName).isEqualTo("customObjectMapper")
+            }
+            assertThat(report.violations.map { it.propertyKey }).containsExactlyInAnyOrder(
+                "spring.jackson.property-naming-strategy",
+                "spring.jackson.serialization.indent-output",
+            )
         }
     }
 }
