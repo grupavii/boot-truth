@@ -27,6 +27,7 @@ spring-boot-starter-r2dbc = { module = "org.springframework.boot:spring-boot-sta
 spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
 spring-boot-starter-opentelemetry = { module = "org.springframework.boot:spring-boot-starter-opentelemetry" }
 spring-boot-starter-json = { module = "org.springframework.boot:spring-boot-starter-json" }
+spring-boot-jackson2 = { module = "org.springframework.boot:spring-boot-jackson2" }
 assertj-core = { module = "org.assertj:assertj-core" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
@@ -38,5 +39,6 @@ r2dbc-pool = { module = "io.r2dbc:r2dbc-pool" }
 micrometer-registry-prometheus = { module = "io.micrometer:micrometer-registry-prometheus" }
 micrometer-registry-otlp = { module = "io.micrometer:micrometer-registry-otlp" }
 jackson-databind = { module = "tools.jackson.core:jackson-databind" }
+jackson2-databind = { module = "com.fasterxml.jackson.core:jackson-databind" }
 maven-plugin-api = { module = "org.apache.maven:maven-plugin-api", version.ref = "maven" }
 maven-plugin-annotations = { module = "org.apache.maven.plugin-tools:maven-plugin-annotations", version.ref = "maven-plugin-tools" }

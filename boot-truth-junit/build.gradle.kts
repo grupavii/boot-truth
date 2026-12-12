@@ -23,6 +23,8 @@ dependencies {
     testImplementation(libs.spring.boot.starter.r2dbc)
     testImplementation(libs.spring.boot.starter.actuator)
     testImplementation(libs.spring.boot.starter.opentelemetry)
+    testImplementation(libs.spring.boot.jackson2)
+    testImplementation(libs.jackson2.databind)
     testImplementation(libs.micrometer.registry.prometheus)
     testImplementation(libs.micrometer.registry.otlp)
     testImplementation(libs.r2dbc.h2)

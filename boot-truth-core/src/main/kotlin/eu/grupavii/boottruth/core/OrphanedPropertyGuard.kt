@@ -170,8 +170,11 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
             )
         }
 
+        val enclosingClassPatterns = enclosingClassPatternsFor(expectedConsumers)
+
         val excludedMatches = report.exclusions.filter { exclusion ->
-            expectedConsumers.any { matchesSourceName(exclusion, it) }
+            expectedConsumers.any { matchesSourceName(exclusion, it) } ||
+                enclosingClassPatterns.any { matchesSourceName(exclusion, it) }
         }
         if (excludedMatches.isNotEmpty()) {
             return ConsumerEvaluation(
@@ -184,13 +187,10 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
             return ConsumerEvaluation(ConsumerStatus.BACKED_OFF, backedOffReasons)
         }
 
-        // If an expected consumer targets a @Bean method (Class#method) and its enclosing
-        // @Configuration class backed off at class-level @Conditional, Spring never evaluates
-        // the method itself. Classify that as BACKED_OFF with the enclosing class's reasons.
-        val enclosingClassPatterns = expectedConsumers
-            .filter { it.contains('#') }
-            .map { it.substringBefore('#') }
-            .distinct()
+        // If an expected consumer targets a @Bean method (Class#method) or nested @Configuration
+        // (Outer$Inner) and an enclosing @Configuration class backed off at class-level @Conditional,
+        // Spring never evaluates the inner class or method itself. Classify that as BACKED_OFF with
+        // the enclosing class's reasons.
         if (enclosingClassPatterns.isNotEmpty()) {
             val enclosingBackOffReasons = mutableListOf<String>()
             for ((source, outcomes) in outcomesBySource) {
@@ -210,6 +210,22 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
             ConsumerStatus.ABSENT_FROM_REPORT,
             listOf("Expected consumer was not evaluated at all (missing Spring Boot 4 modular starter JAR or auto-configuration not imported)."),
         )
+    }
+
+    private fun enclosingClassPatternsFor(expectedConsumers: List<String>): List<String> {
+        val patterns = linkedSetOf<String>()
+        for (consumer in expectedConsumers) {
+            var current = consumer
+            if ('#' in current) {
+                current = current.substringBefore('#')
+                patterns += current
+            }
+            while ('$' in current) {
+                current = current.substringBeforeLast('$')
+                patterns += current
+            }
+        }
+        return patterns.toList()
     }
 
     private fun isAnySourceRegisteredInBeanFactory(

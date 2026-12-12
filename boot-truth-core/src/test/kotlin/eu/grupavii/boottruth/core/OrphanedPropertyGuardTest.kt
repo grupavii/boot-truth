@@ -545,5 +545,131 @@ class OrphanedPropertyGuardTest {
             )
         }
         assertThat(OrphanedPropertyGuard().inspect(env, matchedBoot3Report).hasViolations).isFalse()
+
+        // Explicit exclusion of JacksonAutoConfiguration is classified as EXCLUDED
+        val excludedBoot4Report = newReport().apply {
+            recordExclusions(listOf("org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration"))
+        }
+        val excludedViolation = OrphanedPropertyGuard().inspect(env, excludedBoot4Report)
+        assertThat(excludedViolation.violations).hasSize(1)
+        assertThat(excludedViolation.violations.single().rule.id).isEqualTo("BT-JACKSON-001")
+        assertThat(excludedViolation.violations.single().consumerStatus).isEqualTo(ConsumerStatus.EXCLUDED)
+
+        // Reverse mixup: spring.jackson.* configured while only Jackson2AutoConfiguration matched -> BT-JACKSON-001 fires, BT-JACKSON-002 stays silent
+        val onlyJackson2Report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.jackson2.autoconfigure.Jackson2AutoConfiguration\$JacksonObjectMapperConfiguration#jackson2ObjectMapper",
+                DummyCondition(),
+                ConditionOutcome.match("@ConditionalOnMissingBean did not find any beans"),
+            )
+        }
+        val reverseMixup = OrphanedPropertyGuard().inspect(env, onlyJackson2Report)
+        assertThat(reverseMixup.violations).hasSize(1)
+        assertThat(reverseMixup.violations.single().rule.id).isEqualTo("BT-JACKSON-001")
+        assertThat(reverseMixup.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+    }
+
+    @Test
+    fun `BT-JACKSON-002 detects orphaned spring jackson2 properties across back-off, enclosing back-off, exclusion, and Jackson 3 mixup with zero false positives`() {
+        val backedOffMethodReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.jackson2.autoconfigure.Jackson2AutoConfiguration\$JacksonObjectMapperConfiguration#jackson2ObjectMapper",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean legacyObjectMapper"),
+            )
+        }
+
+        // Zero-false-positive: no spring.jackson2.* configured
+        assertThat(OrphanedPropertyGuard().inspect(StandardEnvironment(), backedOffMethodReport).hasViolations).isFalse()
+
+        // Zero-false-positive: spring.jackson.use-jackson2-defaults=true belongs to Jackson 3 (spring.jackson.*), NOT spring.jackson2.*
+        val jackson3DefaultsEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.jackson.use-jackson2-defaults" to "true"),
+                ),
+            )
+        }
+        val matchedJackson3Report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration#jacksonJsonMapper",
+                DummyCondition(),
+                ConditionOutcome.match("@ConditionalOnMissingBean did not find any beans"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(jackson3DefaultsEnv, matchedJackson3Report).hasViolations).isFalse()
+
+        val jackson2Env = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.jackson2.property-naming-strategy" to "SNAKE_CASE",
+                        "spring.jackson2.serialization.indent-output" to "true",
+                    ),
+                ),
+            )
+        }
+
+        // Direct @Bean method back-off (custom com.fasterxml.jackson.databind.ObjectMapper)
+        val methodBackOff = OrphanedPropertyGuard().inspect(jackson2Env, backedOffMethodReport)
+        assertThat(methodBackOff.violations).hasSize(1)
+        assertThat(methodBackOff.violations.single().rule.id).isEqualTo("BT-JACKSON-002")
+        assertThat(methodBackOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        assertThat(methodBackOff.violations.single().unmetReasons.single()).contains("legacyObjectMapper")
+
+        // Enclosing nested class back-off (missing Jackson2ObjectMapperBuilder from spring-web)
+        val nestedBackOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.jackson2.autoconfigure.Jackson2AutoConfiguration\$JacksonObjectMapperConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnClass did not find required class 'org.springframework.http.converter.json.Jackson2ObjectMapperBuilder'"),
+            )
+        }
+        val nestedBackOff = OrphanedPropertyGuard().inspect(jackson2Env, nestedBackOffReport)
+        assertThat(nestedBackOff.violations).hasSize(1)
+        assertThat(nestedBackOff.violations.single().rule.id).isEqualTo("BT-JACKSON-002")
+        assertThat(nestedBackOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        assertThat(nestedBackOff.violations.single().unmetReasons.single()).contains("Jackson2ObjectMapperBuilder")
+
+        // Outer @AutoConfiguration back-off (missing com.fasterxml.jackson.databind.ObjectMapper)
+        val outerBackOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.jackson2.autoconfigure.Jackson2AutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnClass did not find required class 'com.fasterxml.jackson.databind.ObjectMapper'"),
+            )
+        }
+        val outerBackOff = OrphanedPropertyGuard().inspect(jackson2Env, outerBackOffReport)
+        assertThat(outerBackOff.violations).hasSize(1)
+        assertThat(outerBackOff.violations.single().rule.id).isEqualTo("BT-JACKSON-002")
+        assertThat(outerBackOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        assertThat(outerBackOff.violations.single().unmetReasons.single()).contains("com.fasterxml.jackson.databind.ObjectMapper")
+
+        // Explicit exclusion of Jackson2AutoConfiguration
+        val excludedReport = newReport().apply {
+            recordExclusions(listOf("org.springframework.boot.jackson2.autoconfigure.Jackson2AutoConfiguration"))
+        }
+        val excluded = OrphanedPropertyGuard().inspect(jackson2Env, excludedReport)
+        assertThat(excluded.violations).hasSize(1)
+        assertThat(excluded.violations.single().rule.id).isEqualTo("BT-JACKSON-002")
+        assertThat(excluded.violations.single().consumerStatus).isEqualTo(ConsumerStatus.EXCLUDED)
+
+        // Jackson 2 vs Jackson 3 mixup: spring.jackson2.* set while only Jackson 3 JacksonAutoConfiguration matched
+        val jackson3Mixup = OrphanedPropertyGuard().inspect(jackson2Env, matchedJackson3Report)
+        assertThat(jackson3Mixup.violations).hasSize(1)
+        assertThat(jackson3Mixup.violations.single().rule.id).isEqualTo("BT-JACKSON-002")
+        assertThat(jackson3Mixup.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+
+        // Passes cleanly when Boot 4 Jackson2AutoConfiguration#jackson2ObjectMapper matches
+        val matchedJackson2Report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.jackson2.autoconfigure.Jackson2AutoConfiguration\$JacksonObjectMapperConfiguration#jackson2ObjectMapper",
+                DummyCondition(),
+                ConditionOutcome.match("@ConditionalOnMissingBean did not find any beans"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(jackson2Env, matchedJackson2Report).hasViolations).isFalse()
     }
 }

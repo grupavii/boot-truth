@@ -149,8 +149,19 @@ object BuiltInRules {
             "JacksonAutoConfiguration#jacksonJsonMapper",
             "JacksonAutoConfiguration\$JacksonObjectMapperConfiguration#jacksonObjectMapper",
         ),
-        description = "spring.jackson.* properties are configured, but Spring Boot's primary Jackson mapper auto-configuration did not match (commonly triggered by a second @Bean JsonMapper / ObjectMapper silently killing all spring.jackson.* settings, or a missing spring-boot-starter-json / spring-boot-starter-jackson module).",
-        remediation = "Customize Jackson via a JsonMapperBuilderCustomizer bean (or Jackson2ObjectMapperBuilderCustomizer in Boot 3) instead of defining a custom mapper bean, mark auxiliary mapper beans with @Bean(defaultCandidate = false), and ensure spring-boot-starter-json / spring-boot-starter-jackson is on the classpath.",
+        description = "spring.jackson.* properties are configured, but Spring Boot's primary Jackson mapper auto-configuration did not match (commonly triggered by a second @Bean JsonMapper / ObjectMapper silently killing all spring.jackson.* settings, a missing spring-boot-starter-json / spring-boot-starter-jackson module, or running only Jackson2AutoConfiguration while keeping Boot 3 spring.jackson.* keys).",
+        remediation = "Customize Jackson via a JsonMapperBuilderCustomizer bean (or Jackson2ObjectMapperBuilderCustomizer in Boot 3) instead of defining a custom mapper bean, mark auxiliary mapper beans with @Bean(defaultCandidate = false), and ensure spring-boot-starter-json / spring-boot-starter-jackson is on the classpath (or move keys to spring.jackson2.* if intentionally running the deprecated spring-boot-jackson2 bridge).",
+        severity = RuleSeverity.ERROR,
+    )
+
+    val JACKSON2_BRIDGE_BACKOFF = PropertyConsumerRule(
+        id = "BT-JACKSON-002",
+        propertyPrefixes = listOf("spring.jackson2"),
+        expectedConsumers = listOf(
+            "Jackson2AutoConfiguration\$JacksonObjectMapperConfiguration#jackson2ObjectMapper",
+        ),
+        description = "spring.jackson2.* properties are configured, but Spring Boot 4's deprecated Jackson 2 bridge auto-configuration (Jackson2AutoConfiguration#jackson2ObjectMapper) did not match (commonly triggered by missing org.springframework.boot:spring-boot-jackson2 or com.fasterxml.jackson.databind.ObjectMapper / Jackson2ObjectMapperBuilder, a custom Jackson 2 @Bean ObjectMapper causing back-off, or a Jackson 2 vs. Jackson 3 auto-configuration mixup).",
+        remediation = "Prefer migrating to Jackson 3 under spring.jackson.* with JsonMapperBuilderCustomizer (spring-boot-jackson2 is deprecated for removal in Spring Boot 4). If intentionally using the Jackson 2 bridge, add org.springframework.boot:spring-boot-jackson2 (plus spring-web for Jackson2ObjectMapperBuilder), customize via Jackson2ObjectMapperBuilderCustomizer, mark auxiliary com.fasterxml.jackson.databind.ObjectMapper beans with @Bean(defaultCandidate = false), and check spring.http.converters.preferred-json-mapper=jackson2 / spring.http.codecs.preferred-json-mapper=jackson2 when Jackson 3 is also on the classpath.",
         severity = RuleSeverity.ERROR,
     )
 
@@ -170,5 +181,6 @@ object BuiltInRules {
         TASK_EXECUTION_POOL_ORPHANED,
         TASK_SCHEDULING_POOL_ORPHANED,
         JACKSON_MAPPER_BACKOFF,
+        JACKSON2_BRIDGE_BACKOFF,
     )
 }

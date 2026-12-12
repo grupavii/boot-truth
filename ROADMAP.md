@@ -70,7 +70,7 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ### Boot 4 Rule Pack & Live-Check Parity
 - [x] Jackson custom mapper back-off rule & live check (`BT-JACKSON-001`, `LIVE-JACKSON-001`) catching a second `@Bean JsonMapper` / `ObjectMapper` silently killing all `spring.jackson.*` settings (paired unit + `ApplicationContextRunner` proof tests)
-- [ ] Legacy Jackson 2 bridge rule (`BT-JACKSON-002`) catching orphaned `spring.jackson2.*` settings and Jackson 2 vs. Jackson 3 auto-configuration mixups in Spring Boot 4
+- [x] Legacy Jackson 2 bridge rule (`BT-JACKSON-002`) catching orphaned `spring.jackson2.*` settings and Jackson 2 vs. Jackson 3 auto-configuration mixups in Spring Boot 4
 - [ ] Flyway auto-configuration rule (`BT-FLYWAY-001`) with paired `ApplicationContextRunner` proof test (missing `spring-boot-starter-flyway` or custom `Flyway` bean back-off)
 - [ ] Liquibase auto-configuration rule (`BT-LIQUIBASE-001`) with paired `ApplicationContextRunner` proof test (missing `spring-boot-starter-liquibase` or custom `SpringLiquibase` bean back-off)
 - [ ] `spring-boot-autoconfigure-classic` bridge JAR detector warning (preventing permanent migration crutches)
