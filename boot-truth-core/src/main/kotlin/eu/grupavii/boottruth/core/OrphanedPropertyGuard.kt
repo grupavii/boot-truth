@@ -184,7 +184,13 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
         }
 
         if (backedOffReasons.isNotEmpty()) {
-            return ConsumerEvaluation(ConsumerStatus.BACKED_OFF, backedOffReasons)
+            val hasAncestorBackOff = backedOffReasons.any { "Ancestor " in it && " did not match" in it }
+            val reasons = if (hasAncestorBackOff && enclosingClassPatterns.isNotEmpty()) {
+                (collectEnclosingBackOffReasons(enclosingClassPatterns, outcomesBySource) + backedOffReasons).distinct()
+            } else {
+                backedOffReasons
+            }
+            return ConsumerEvaluation(ConsumerStatus.BACKED_OFF, reasons)
         }
 
         // If an expected consumer targets a @Bean method (Class#method) or nested @Configuration
@@ -192,15 +198,7 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
         // Spring never evaluates the inner class or method itself. Classify that as BACKED_OFF with
         // the enclosing class's reasons.
         if (enclosingClassPatterns.isNotEmpty()) {
-            val enclosingBackOffReasons = mutableListOf<String>()
-            for ((source, outcomes) in outcomesBySource) {
-                if (!outcomes.isFullMatch && enclosingClassPatterns.any { matchesSourceName(source, it) }) {
-                    val reasons = outcomes
-                        .filter { !it.outcome.isMatch }
-                        .map { "${shortSourceName(source)}: ${it.outcome.message}" }
-                    enclosingBackOffReasons += reasons.ifEmpty { listOf("${shortSourceName(source)}: condition did not match") }
-                }
-            }
+            val enclosingBackOffReasons = collectEnclosingBackOffReasons(enclosingClassPatterns, outcomesBySource)
             if (enclosingBackOffReasons.isNotEmpty()) {
                 return ConsumerEvaluation(ConsumerStatus.BACKED_OFF, enclosingBackOffReasons)
             }
@@ -210,6 +208,22 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
             ConsumerStatus.ABSENT_FROM_REPORT,
             listOf("Expected consumer was not evaluated at all (missing Spring Boot 4 modular starter JAR or auto-configuration not imported)."),
         )
+    }
+
+    private fun collectEnclosingBackOffReasons(
+        enclosingClassPatterns: List<String>,
+        outcomesBySource: Map<String, ConditionEvaluationReport.ConditionAndOutcomes>,
+    ): List<String> {
+        val enclosingBackOffReasons = mutableListOf<String>()
+        for ((source, outcomes) in outcomesBySource) {
+            if (!outcomes.isFullMatch && enclosingClassPatterns.any { matchesSourceName(source, it) }) {
+                val reasons = outcomes
+                    .filter { !it.outcome.isMatch }
+                    .map { "${shortSourceName(source)}: ${it.outcome.message}" }
+                enclosingBackOffReasons += reasons.ifEmpty { listOf("${shortSourceName(source)}: condition did not match") }
+            }
+        }
+        return enclosingBackOffReasons
     }
 
     private fun enclosingClassPatternsFor(expectedConsumers: List<String>): List<String> {

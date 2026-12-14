@@ -165,6 +165,30 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
+    val FLYWAY_BACKOFF = PropertyConsumerRule(
+        id = "BT-FLYWAY-001",
+        propertyPrefixes = listOf("spring.flyway"),
+        expectedConsumers = listOf(
+            "FlywayAutoConfiguration\$FlywayConfiguration",
+        ),
+        description = "spring.flyway.* properties are configured, but Spring Boot's FlywayAutoConfiguration.FlywayConfiguration did not match (commonly triggered in Spring Boot 4 by keeping raw flyway-core without spring-boot-starter-flyway, defining a custom @Bean Flyway that kills all spring.flyway.* settings, missing a JDBC DataSource / spring.flyway.url in an R2DBC-only app, or missing flyway-core / spring-jdbc on the classpath).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-flyway (in Spring Boot 4, raw org.flywaydb:flyway-core alone does not trigger auto-configuration), customize Flyway via FlywayConfigurationCustomizer or FlywayMigrationStrategy instead of defining a custom @Bean Flyway (or mark auxiliary Flyway beans with @Bean(defaultCandidate = false)), provide a JDBC DataSource or spring.flyway.url (required even in R2DBC apps), or set spring.flyway.enabled=false when disabling migrations intentionally.",
+        severity = RuleSeverity.ERROR,
+        disabledWhenPropertyValues = mapOf("spring.flyway.enabled" to "false"),
+    )
+
+    val LIQUIBASE_BACKOFF = PropertyConsumerRule(
+        id = "BT-LIQUIBASE-001",
+        propertyPrefixes = listOf("spring.liquibase"),
+        expectedConsumers = listOf(
+            "LiquibaseAutoConfiguration\$LiquibaseConfiguration",
+        ),
+        description = "spring.liquibase.* properties are configured, but Spring Boot's LiquibaseAutoConfiguration.LiquibaseConfiguration did not match (commonly triggered in Spring Boot 4 by keeping raw liquibase-core without spring-boot-starter-liquibase, defining a custom @Bean SpringLiquibase that kills all spring.liquibase.* settings, missing a JDBC DataSource / spring.liquibase.url in an R2DBC-only app, or missing liquibase-core / spring-jdbc on the classpath).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-liquibase (in Spring Boot 4, raw org.liquibase:liquibase-core alone does not trigger auto-configuration), customize Liquibase via a liquibase.integration.spring.Customizer<Liquibase> bean or @LiquibaseDataSource instead of defining a custom @Bean SpringLiquibase (or mark auxiliary SpringLiquibase beans with @Bean(defaultCandidate = false)), provide a JDBC DataSource or spring.liquibase.url (required even in R2DBC apps), or set spring.liquibase.enabled=false when disabling migrations intentionally.",
+        severity = RuleSeverity.ERROR,
+        disabledWhenPropertyValues = mapOf("spring.liquibase.enabled" to "false"),
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -182,5 +206,7 @@ object BuiltInRules {
         TASK_SCHEDULING_POOL_ORPHANED,
         JACKSON_MAPPER_BACKOFF,
         JACKSON2_BRIDGE_BACKOFF,
+        FLYWAY_BACKOFF,
+        LIQUIBASE_BACKOFF,
     )
 }

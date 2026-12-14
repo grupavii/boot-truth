@@ -59,9 +59,9 @@ Startup aborts immediately with `BootTruthStartupFailureException` reporting **b
 
 ---
 
-## Scenario 3: All 14 Trap Categories (15 Built-In Rules + 11 Live Checks)
+## Scenario 3: All 16 Trap Categories (17 Built-In Rules + 11 Live Checks)
 
-Run the full proof suite across Caffeine/Redis cache fallback, Hikari pool back-off, RSocket WebFlux fragmentation, Kafka concurrency & Virtual Threads, Servlet vs. Reactive Security + Boot 4 split, OTLP/Prometheus Micrometer fallback, R2DBC pooling, RabbitMQ listener factory, Virtual Threads task execution & scheduling (`fixedDelay`), custom Jackson mapper back-off, and legacy Jackson 2 bridge / Jackson 2 vs. Jackson 3 mixups:
+Run the full proof suite across Caffeine/Redis cache fallback, Hikari pool back-off, RSocket WebFlux fragmentation, Kafka concurrency & Virtual Threads, Servlet vs. Reactive Security + Boot 4 split, OTLP/Prometheus Micrometer fallback, R2DBC pooling, RabbitMQ listener factory, Virtual Threads task execution & scheduling (`fixedDelay`), custom Jackson mapper back-off, legacy Jackson 2 bridge / Jackson 2 vs. Jackson 3 mixups, and Flyway / Liquibase auto-configuration back-off & missing Boot 4 starters:
 
 ```bash
 ./gradlew :boot-truth-junit:test

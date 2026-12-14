@@ -672,4 +672,266 @@ class OrphanedPropertyGuardTest {
         }
         assertThat(OrphanedPropertyGuard().inspect(jackson2Env, matchedJackson2Report).hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-FLYWAY-001 detects orphaned spring flyway properties across back-off, enclosing back-off, exclusion, and missing starter with zero false positives`() {
+        val backedOffBoot4Report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration\$FlywayConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean (types: org.flywaydb.core.Flyway) found bean customFlyway"),
+            )
+        }
+
+        // Zero-false-positive: no spring.flyway.* configured
+        assertThat(OrphanedPropertyGuard().inspect(StandardEnvironment(), backedOffBoot4Report).hasViolations).isFalse()
+
+        val flywayEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.flyway.locations" to "classpath:db/migration",
+                        "spring.flyway.baseline-on-migrate" to "true",
+                    ),
+                ),
+            )
+        }
+
+        // Direct nested configuration back-off (custom @Bean Flyway)
+        val customBeanBackOff = OrphanedPropertyGuard().inspect(flywayEnv, backedOffBoot4Report)
+        assertThat(customBeanBackOff.violations).hasSize(1)
+        assertThat(customBeanBackOff.violations.single().rule.id).isEqualTo("BT-FLYWAY-001")
+        assertThat(customBeanBackOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        assertThat(customBeanBackOff.violations.single().unmetReasons.single()).contains("customFlyway")
+
+        // Enclosing @AutoConfiguration back-off when nested class records "Ancestor ... did not match"
+        val ancestorBackOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("FlywayDataSourceCondition did not find DataSource bean, JdbcConnectionDetails bean, or spring.flyway.url"),
+            )
+            recordConditionEvaluation(
+                "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration\$FlywayConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("Ancestor org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration did not match"),
+            )
+        }
+        val ancestorBackOff = OrphanedPropertyGuard().inspect(flywayEnv, ancestorBackOffReport)
+        assertThat(ancestorBackOff.violations).hasSize(1)
+        assertThat(ancestorBackOff.violations.single().rule.id).isEqualTo("BT-FLYWAY-001")
+        assertThat(ancestorBackOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        assertThat(ancestorBackOff.violations.single().unmetReasons.joinToString(" | "))
+            .contains("FlywayDataSourceCondition")
+            .contains("Ancestor org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration did not match")
+
+        // Enclosing @AutoConfiguration back-off (nested class never evaluated at all, e.g. missing Flyway.class)
+        val outerBackOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("FlywayDataSourceCondition did not find DataSource bean, JdbcConnectionDetails bean, or spring.flyway.url"),
+            )
+        }
+        val outerBackOff = OrphanedPropertyGuard().inspect(flywayEnv, outerBackOffReport)
+        assertThat(outerBackOff.violations).hasSize(1)
+        assertThat(outerBackOff.violations.single().rule.id).isEqualTo("BT-FLYWAY-001")
+        assertThat(outerBackOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        assertThat(outerBackOff.violations.single().unmetReasons.single()).contains("FlywayDataSourceCondition")
+
+        // Explicit exclusion of FlywayAutoConfiguration
+        val excludedReport = newReport().apply {
+            recordExclusions(listOf("org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration"))
+        }
+        val excluded = OrphanedPropertyGuard().inspect(flywayEnv, excludedReport)
+        assertThat(excluded.violations).hasSize(1)
+        assertThat(excluded.violations.single().rule.id).isEqualTo("BT-FLYWAY-001")
+        assertThat(excluded.violations.single().consumerStatus).isEqualTo(ConsumerStatus.EXCLUDED)
+
+        // Missing Boot 4 modular starter (spring-boot-starter-flyway absent from classpath)
+        val absent = OrphanedPropertyGuard().inspect(flywayEnv, newReport())
+        assertThat(absent.violations).hasSize(1)
+        assertThat(absent.violations.single().rule.id).isEqualTo("BT-FLYWAY-001")
+        assertThat(absent.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+
+        // Zero-false-positive: explicitly disabled via spring.flyway.enabled=false
+        val disabledEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.flyway.locations" to "classpath:db/migration",
+                        "spring.flyway.enabled" to "false",
+                    ),
+                ),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(disabledEnv, backedOffBoot4Report).hasViolations).isFalse()
+        assertThat(OrphanedPropertyGuard().inspect(disabledEnv, newReport()).hasViolations).isFalse()
+
+        // Passes cleanly when Boot 4 FlywayAutoConfiguration$FlywayConfiguration matches
+        val matchedBoot4Report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration\$FlywayConfiguration",
+                DummyCondition(),
+                ConditionOutcome.match("@ConditionalOnMissingBean did not find any beans"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(flywayEnv, matchedBoot4Report).hasViolations).isFalse()
+
+        // Also compatible with Boot 3 package org.springframework.boot.autoconfigure.flyway.*
+        val backedOffBoot3Report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration\$FlywayConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean legacyFlyway"),
+            )
+        }
+        val boot3BackOff = OrphanedPropertyGuard().inspect(flywayEnv, backedOffBoot3Report)
+        assertThat(boot3BackOff.violations).hasSize(1)
+        assertThat(boot3BackOff.violations.single().rule.id).isEqualTo("BT-FLYWAY-001")
+        assertThat(boot3BackOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        assertThat(boot3BackOff.violations.single().unmetReasons.single()).contains("legacyFlyway")
+
+        val matchedBoot3Report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration\$FlywayConfiguration",
+                DummyCondition(),
+                ConditionOutcome.match("@ConditionalOnMissingBean did not find any beans"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(flywayEnv, matchedBoot3Report).hasViolations).isFalse()
+    }
+
+    @Test
+    fun `BT-LIQUIBASE-001 detects orphaned spring liquibase properties across back-off, ancestor back-off, enclosing back-off, exclusion, and missing starter with zero false positives`() {
+        val backedOffBoot4Report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.liquibase.autoconfigure.LiquibaseAutoConfiguration\$LiquibaseConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean (types: liquibase.integration.spring.SpringLiquibase) found bean customLiquibase"),
+            )
+        }
+
+        // Zero-false-positive: no spring.liquibase.* configured
+        assertThat(OrphanedPropertyGuard().inspect(StandardEnvironment(), backedOffBoot4Report).hasViolations).isFalse()
+
+        val liquibaseEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.liquibase.change-log" to "classpath:db/changelog/db.changelog-master.yaml",
+                        "spring.liquibase.contexts" to "prod",
+                    ),
+                ),
+            )
+        }
+
+        // Direct nested configuration back-off (custom @Bean SpringLiquibase)
+        val customBeanBackOff = OrphanedPropertyGuard().inspect(liquibaseEnv, backedOffBoot4Report)
+        assertThat(customBeanBackOff.violations).hasSize(1)
+        assertThat(customBeanBackOff.violations.single().rule.id).isEqualTo("BT-LIQUIBASE-001")
+        assertThat(customBeanBackOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        assertThat(customBeanBackOff.violations.single().unmetReasons.single()).contains("customLiquibase")
+
+        // Enclosing @AutoConfiguration back-off when nested class records "Ancestor ... did not match"
+        val ancestorBackOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.liquibase.autoconfigure.LiquibaseAutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("LiquibaseDataSourceCondition did not find DataSource bean, JdbcConnectionDetails bean, or spring.liquibase.url"),
+            )
+            recordConditionEvaluation(
+                "org.springframework.boot.liquibase.autoconfigure.LiquibaseAutoConfiguration\$LiquibaseConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("Ancestor org.springframework.boot.liquibase.autoconfigure.LiquibaseAutoConfiguration did not match"),
+            )
+        }
+        val ancestorBackOff = OrphanedPropertyGuard().inspect(liquibaseEnv, ancestorBackOffReport)
+        assertThat(ancestorBackOff.violations).hasSize(1)
+        assertThat(ancestorBackOff.violations.single().rule.id).isEqualTo("BT-LIQUIBASE-001")
+        assertThat(ancestorBackOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        assertThat(ancestorBackOff.violations.single().unmetReasons.joinToString(" | "))
+            .contains("LiquibaseDataSourceCondition")
+            .contains("Ancestor org.springframework.boot.liquibase.autoconfigure.LiquibaseAutoConfiguration did not match")
+
+        // Enclosing @AutoConfiguration back-off (nested class never evaluated at all, e.g. missing SpringLiquibase)
+        val outerBackOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.liquibase.autoconfigure.LiquibaseAutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnClass did not find required class 'liquibase.integration.spring.SpringLiquibase'"),
+            )
+        }
+        val outerBackOff = OrphanedPropertyGuard().inspect(liquibaseEnv, outerBackOffReport)
+        assertThat(outerBackOff.violations).hasSize(1)
+        assertThat(outerBackOff.violations.single().rule.id).isEqualTo("BT-LIQUIBASE-001")
+        assertThat(outerBackOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        assertThat(outerBackOff.violations.single().unmetReasons.single()).contains("SpringLiquibase")
+
+        // Explicit exclusion of LiquibaseAutoConfiguration
+        val excludedReport = newReport().apply {
+            recordExclusions(listOf("org.springframework.boot.liquibase.autoconfigure.LiquibaseAutoConfiguration"))
+        }
+        val excluded = OrphanedPropertyGuard().inspect(liquibaseEnv, excludedReport)
+        assertThat(excluded.violations).hasSize(1)
+        assertThat(excluded.violations.single().rule.id).isEqualTo("BT-LIQUIBASE-001")
+        assertThat(excluded.violations.single().consumerStatus).isEqualTo(ConsumerStatus.EXCLUDED)
+
+        // Missing Boot 4 modular starter (spring-boot-starter-liquibase absent from classpath)
+        val absent = OrphanedPropertyGuard().inspect(liquibaseEnv, newReport())
+        assertThat(absent.violations).hasSize(1)
+        assertThat(absent.violations.single().rule.id).isEqualTo("BT-LIQUIBASE-001")
+        assertThat(absent.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+
+        // Zero-false-positive: explicitly disabled via spring.liquibase.enabled=false
+        val disabledEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.liquibase.change-log" to "classpath:db/changelog/db.changelog-master.yaml",
+                        "spring.liquibase.enabled" to "false",
+                    ),
+                ),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(disabledEnv, backedOffBoot4Report).hasViolations).isFalse()
+        assertThat(OrphanedPropertyGuard().inspect(disabledEnv, newReport()).hasViolations).isFalse()
+
+        // Passes cleanly when Boot 4 LiquibaseAutoConfiguration$LiquibaseConfiguration matches
+        val matchedBoot4Report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.liquibase.autoconfigure.LiquibaseAutoConfiguration\$LiquibaseConfiguration",
+                DummyCondition(),
+                ConditionOutcome.match("@ConditionalOnMissingBean did not find any beans"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(liquibaseEnv, matchedBoot4Report).hasViolations).isFalse()
+
+        // Also compatible with Boot 3 package org.springframework.boot.autoconfigure.liquibase.*
+        val backedOffBoot3Report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.autoconfigure.liquibase.LiquibaseAutoConfiguration\$LiquibaseConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean legacyLiquibase"),
+            )
+        }
+        val boot3BackOff = OrphanedPropertyGuard().inspect(liquibaseEnv, backedOffBoot3Report)
+        assertThat(boot3BackOff.violations).hasSize(1)
+        assertThat(boot3BackOff.violations.single().rule.id).isEqualTo("BT-LIQUIBASE-001")
+        assertThat(boot3BackOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        assertThat(boot3BackOff.violations.single().unmetReasons.single()).contains("legacyLiquibase")
+
+        val matchedBoot3Report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.autoconfigure.liquibase.LiquibaseAutoConfiguration\$LiquibaseConfiguration",
+                DummyCondition(),
+                ConditionOutcome.match("@ConditionalOnMissingBean did not find any beans"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(liquibaseEnv, matchedBoot3Report).hasViolations).isFalse()
+    }
 }
