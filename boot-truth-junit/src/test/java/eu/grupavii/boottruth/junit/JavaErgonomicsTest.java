@@ -58,6 +58,7 @@ class JavaErgonomicsTest {
                 .withCustomLiveChecks(customLiveCheck)
                 .assertNoOrphanedProperties()
                 .assertLivePropertiesApplied()
+                .assertNoClassicBridgeJars()
                 .assertHikariPoolConfigApplied(18, 4_000L));
     }
 }

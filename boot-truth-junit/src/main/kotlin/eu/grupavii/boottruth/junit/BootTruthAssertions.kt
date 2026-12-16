@@ -3,11 +3,13 @@ package eu.grupavii.boottruth.junit
 import com.zaxxer.hikari.HikariDataSource
 import eu.grupavii.boottruth.core.BuiltInLiveChecks
 import eu.grupavii.boottruth.core.BuiltInRules
+import eu.grupavii.boottruth.core.ClassicBridgeDetector
 import eu.grupavii.boottruth.core.ConditionReportAssert
 import eu.grupavii.boottruth.core.LivePropertyCheck
 import eu.grupavii.boottruth.core.LivePropertyVerifier
 import eu.grupavii.boottruth.core.OrphanedPropertyGuard
 import eu.grupavii.boottruth.core.PropertyConsumerRule
+import eu.grupavii.boottruth.core.RuleSeverity
 import org.springframework.cache.CacheManager
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager
 import org.springframework.context.ConfigurableApplicationContext
@@ -62,6 +64,24 @@ class BootTruthAssertions private constructor(
         )
         val report = verifier.verify(context)
         if (report.hasViolations) {
+            throw AssertionError(report.formatReport())
+        }
+    }
+
+    /**
+     * Verifies that Spring Boot 4's temporary classic migration bridge JARs
+     * (`spring-boot-autoconfigure-classic`, `spring-boot-autoconfigure-classic-modules`,
+     * `spring-boot-starter-classic`, and optionally `spring-boot-starter-test-classic` /
+     * `spring-boot-test-classic-modules`) are NOT present on the application classpath.
+     */
+    @JvmOverloads
+    fun assertNoClassicBridgeJars(includeTestBridges: Boolean = true): BootTruthAssertions = apply {
+        val report = ClassicBridgeDetector().inspect(
+            context = context,
+            severity = RuleSeverity.ERROR,
+            includeTestBridges = includeTestBridges,
+        )
+        if (report.hasClassicBridgeJars) {
             throw AssertionError(report.formatReport())
         }
     }

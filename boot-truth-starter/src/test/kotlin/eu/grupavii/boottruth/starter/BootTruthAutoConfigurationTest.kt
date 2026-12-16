@@ -1,22 +1,34 @@
 package eu.grupavii.boottruth.starter
 
 import com.zaxxer.hikari.HikariDataSource
+import eu.grupavii.boottruth.core.ClassicBridgeDetector
 import eu.grupavii.boottruth.core.LivePropertyCheck
 import eu.grupavii.boottruth.core.LivePropertyVerifier
 import eu.grupavii.boottruth.core.LiveVerificationViolation
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.junit.jupiter.api.io.TempDir
 import org.springframework.boot.autoconfigure.AutoConfigurations
 import org.springframework.boot.autoconfigure.task.TaskExecutionAutoConfiguration
 import org.springframework.boot.jdbc.DataSourceBuilder
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
+import java.net.URLClassLoader
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.jar.Attributes
+import java.util.jar.JarOutputStream
+import java.util.jar.Manifest
 import javax.sql.DataSource
 
+@ExtendWith(OutputCaptureExtension::class)
 class BootTruthAutoConfigurationTest {
 
     @Configuration(proxyBeanMethods = false)
@@ -213,5 +225,133 @@ class BootTruthAutoConfigurationTest {
                     .hasMessageContaining("BT-VTHREADS-001")
                     .hasMessageContaining("LIVE-VTHREADS-001")
             }
+    }
+
+    @Test
+    fun `logs BT-CLASSIC-001 warning by default without aborting FAIL mode startup when classic bridge JAR is present`(
+        @TempDir tempDir: Path,
+        output: CapturedOutput,
+    ) {
+        val classicJar = createClassicBridgeJar(
+            tempDir = tempDir,
+            fileName = "spring-boot-autoconfigure-classic-4.2.0.jar",
+            automaticModuleName = "spring.boot.autoconfigure.classic",
+            implementationTitle = "Spring Boot AutoConfigure Classic",
+            implementationVersion = "4.2.0",
+        )
+
+        URLClassLoader(arrayOf(classicJar.toUri().toURL()), this::class.java.classLoader).use { loader ->
+            ApplicationContextRunner()
+                .withClassLoader(loader)
+                .withConfiguration(AutoConfigurations.of(BootTruthAutoConfiguration::class.java))
+                .withPropertyValues("boot-truth.mode=FAIL")
+                .run { context ->
+                    assertThat(context).hasNotFailed()
+                    assertThat(context).hasSingleBean(ClassicBridgeDetector::class.java)
+                    assertThat(output.out + output.err)
+                        .contains("[WARN] BT-CLASSIC-001")
+                        .contains("org.springframework.boot:spring-boot-autoconfigure-classic:4.2.0 [RUNTIME]")
+                }
+        }
+    }
+
+    @Test
+    fun `aborts FAIL mode startup when classic-bridge severity is ERROR and respects disabled-rules and include-test-bridges`(
+        @TempDir tempDir: Path,
+    ) {
+        val classicJar = createClassicBridgeJar(
+            tempDir = tempDir,
+            fileName = "spring-boot-autoconfigure-classic-4.2.0.jar",
+            automaticModuleName = "spring.boot.autoconfigure.classic",
+            implementationTitle = "Spring Boot AutoConfigure Classic",
+            implementationVersion = "4.2.0",
+        )
+
+        URLClassLoader(arrayOf(classicJar.toUri().toURL()), this::class.java.classLoader).use { loader ->
+            ApplicationContextRunner()
+                .withClassLoader(loader)
+                .withConfiguration(AutoConfigurations.of(BootTruthAutoConfiguration::class.java))
+                .withPropertyValues(
+                    "boot-truth.mode=FAIL",
+                    "boot-truth.classic-bridge.severity=ERROR",
+                )
+                .run { context ->
+                    assertThat(context).hasFailed()
+                    assertThat(context.startupFailure)
+                        .isInstanceOf(BootTruthStartupFailureException::class.java)
+                        .hasMessageContaining("[ERROR] BT-CLASSIC-001")
+                        .hasMessageContaining("spring-boot-autoconfigure-classic:4.2.0")
+                    val failure = context.startupFailure as BootTruthStartupFailureException
+                    assertThat(failure.classicBridgeReport).isNotNull
+                    assertThat(failure.classicBridgeReport!!.detectedArtifacts).hasSize(1)
+                }
+
+            // Suppress via boot-truth.disabled-rules=BT-CLASSIC-001
+            ApplicationContextRunner()
+                .withClassLoader(loader)
+                .withConfiguration(AutoConfigurations.of(BootTruthAutoConfiguration::class.java))
+                .withPropertyValues(
+                    "boot-truth.mode=FAIL",
+                    "boot-truth.classic-bridge.severity=ERROR",
+                    "boot-truth.disabled-rules=BT-CLASSIC-001",
+                )
+                .run { context ->
+                    assertThat(context).hasNotFailed()
+                }
+
+            // Suppress via boot-truth.classic-bridge.enabled=false
+            ApplicationContextRunner()
+                .withClassLoader(loader)
+                .withConfiguration(AutoConfigurations.of(BootTruthAutoConfiguration::class.java))
+                .withPropertyValues(
+                    "boot-truth.mode=FAIL",
+                    "boot-truth.classic-bridge.severity=ERROR",
+                    "boot-truth.classic-bridge.enabled=false",
+                )
+                .run { context ->
+                    assertThat(context).hasNotFailed()
+                }
+        }
+
+        val testClassicJar = createClassicBridgeJar(
+            tempDir = tempDir,
+            fileName = "spring-boot-starter-test-classic-4.2.0.jar",
+            automaticModuleName = "spring.boot.starter.test.classic",
+            implementationTitle = "Classic starter for testing Spring Boot applications",
+            implementationVersion = "4.2.0",
+        )
+
+        URLClassLoader(arrayOf(testClassicJar.toUri().toURL()), this::class.java.classLoader).use { loader ->
+            ApplicationContextRunner()
+                .withClassLoader(loader)
+                .withConfiguration(AutoConfigurations.of(BootTruthAutoConfiguration::class.java))
+                .withPropertyValues(
+                    "boot-truth.mode=FAIL",
+                    "boot-truth.classic-bridge.severity=ERROR",
+                    "boot-truth.classic-bridge.include-test-bridges=false",
+                )
+                .run { context ->
+                    assertThat(context).hasNotFailed()
+                }
+        }
+    }
+
+    private fun createClassicBridgeJar(
+        tempDir: Path,
+        fileName: String,
+        automaticModuleName: String,
+        implementationTitle: String,
+        implementationVersion: String,
+    ): Path {
+        val jarPath = tempDir.resolve(fileName)
+        val manifest = Manifest().apply {
+            mainAttributes[Attributes.Name.MANIFEST_VERSION] = "1.0"
+            mainAttributes.putValue("Automatic-Module-Name", automaticModuleName)
+            mainAttributes.putValue("Built-By", "Spring")
+            mainAttributes.putValue("Implementation-Title", implementationTitle)
+            mainAttributes.putValue("Implementation-Version", implementationVersion)
+        }
+        JarOutputStream(Files.newOutputStream(jarPath), manifest).use { /* manifest-only bridge JAR */ }
+        return jarPath
     }
 }

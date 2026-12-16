@@ -78,7 +78,7 @@ BootTruth live verification detected 2 mismatch(es) (11 checks evaluated):
 
 | Module | Purpose |
 |---|---|
-| [`boot-truth-core`](boot-truth-core) | `OrphanedPropertyGuard`, `LivePropertyVerifier`, `ConditionReportAssert`, and 17 built-in Spring Boot rules (`CACHE`, `JDBC`, `RSOCKET`, `KAFKA`, `SEC`, `OBS`, `R2DBC`, `AMQP`, `VTHREADS`, `TASK`, `SCHED`, `JACKSON`, `FLYWAY`, `LIQUIBASE`) + 11 live bean checks. |
+| [`boot-truth-core`](boot-truth-core) | `OrphanedPropertyGuard`, `LivePropertyVerifier`, `ClassicBridgeDetector` (`BT-CLASSIC-001`), `ConditionReportAssert`, and 17 built-in Spring Boot rules (`CACHE`, `JDBC`, `RSOCKET`, `KAFKA`, `SEC`, `OBS`, `R2DBC`, `AMQP`, `VTHREADS`, `TASK`, `SCHED`, `JACKSON`, `FLYWAY`, `LIQUIBASE`) + 11 live bean checks. |
 | [`boot-truth-junit`](boot-truth-junit) | Fluent contract assertions for `@SpringBootTest` and `ApplicationContextRunner`. |
 | [`boot-truth-starter`](boot-truth-starter) | Opt-in Spring Boot 4 `@AutoConfiguration` (`boot-truth.mode=WARN\|FAIL`), live bean verification, and custom YAML rules. |
 | [`boot-truth-diff`](boot-truth-diff) | Standalone `/actuator/conditions` snapshot diff engine & CLI (`text`, `markdown`, `json`). |
@@ -197,6 +197,7 @@ bootTruthDiff {
 | `BT-JACKSON-002` | `spring.jackson2` | `Jackson2AutoConfiguration$JacksonObjectMapperConfiguration#jackson2ObjectMapper` *(Boot 4)* | Orphaned `spring.jackson2.*` settings from missing `spring-boot-jackson2`, custom Jackson 2 `@Bean ObjectMapper` back-off, or Jackson 2 vs. Jackson 3 auto-configuration mixups |
 | `BT-FLYWAY-001` | `spring.flyway` | `FlywayAutoConfiguration$FlywayConfiguration` | Missing Boot 4 `spring-boot-starter-flyway`, custom `@Bean Flyway` killing `spring.flyway.*`, or missing JDBC `DataSource` / `spring.flyway.url` silently skipping schema migrations |
 | `BT-LIQUIBASE-001` | `spring.liquibase` | `LiquibaseAutoConfiguration$LiquibaseConfiguration` | Missing Boot 4 `spring-boot-starter-liquibase`, custom `@Bean SpringLiquibase` killing `spring.liquibase.*`, or missing JDBC `DataSource` / `spring.liquibase.url` silently skipping schema migrations |
+| `BT-CLASSIC-001` | *(classpath manifest)* | `ClassicBridgeDetector` | Detects temporary Boot 4 classic migration crutches (`spring-boot-autoconfigure-classic`, `spring-boot-starter-classic`, `spring-boot-starter-test-classic`) via `META-INF/MANIFEST.MF` (logs `[WARN]` automatically in `boot-truth-starter`; assertable via `assertNoClassicBridgeJars()`) |
 
 ---
 

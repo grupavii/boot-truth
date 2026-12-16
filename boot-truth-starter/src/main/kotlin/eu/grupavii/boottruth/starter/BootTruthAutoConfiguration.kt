@@ -2,6 +2,7 @@ package eu.grupavii.boottruth.starter
 
 import eu.grupavii.boottruth.core.BuiltInLiveChecks
 import eu.grupavii.boottruth.core.BuiltInRules
+import eu.grupavii.boottruth.core.ClassicBridgeDetector
 import eu.grupavii.boottruth.core.LivePropertyCheck
 import eu.grupavii.boottruth.core.LivePropertyVerifier
 import eu.grupavii.boottruth.core.OrphanedPropertyGuard
@@ -42,10 +43,15 @@ class BootTruthAutoConfiguration {
         )
 
     @Bean
+    @ConditionalOnMissingBean
+    fun classicBridgeDetector(): ClassicBridgeDetector = ClassicBridgeDetector()
+
+    @Bean
     fun bootTruthStartupVerifier(
         context: ConfigurableApplicationContext,
         guard: OrphanedPropertyGuard,
         liveVerifier: LivePropertyVerifier,
+        classicBridgeDetector: ClassicBridgeDetector,
         properties: BootTruthProperties,
     ): SmartInitializingSingleton = SmartInitializingSingleton {
         val report = guard.inspect(context)
@@ -54,23 +60,41 @@ class BootTruthAutoConfiguration {
         } else {
             null
         }
+        val classicBridgeDisabled = !properties.classicBridge.enabled ||
+            ClassicBridgeDetector.RULE_ID in properties.disabledRules
+        val classicBridgeReport = if (!classicBridgeDisabled) {
+            classicBridgeDetector.inspect(
+                context = context,
+                severity = properties.classicBridge.severity,
+                includeTestBridges = properties.classicBridge.includeTestBridges,
+            )
+        } else {
+            null
+        }
 
-        val hasAnyViolations = report.hasViolations || (liveReport?.hasViolations == true)
+        val hasAnyViolations = report.hasViolations ||
+            (liveReport?.hasViolations == true) ||
+            (classicBridgeReport?.hasClassicBridgeJars == true)
         if (!hasAnyViolations) {
             logger.debug("{}", report.formatReport())
             if (liveReport != null) {
                 logger.debug("{}", liveReport.formatReport())
             }
+            if (classicBridgeReport != null) {
+                logger.debug("{}", classicBridgeReport.formatReport())
+            }
             return@SmartInitializingSingleton
         }
 
-        val message = BootTruthStartupFailureException.formatCombinedMessage(report, liveReport)
-        val hasAnyErrors = report.hasErrors || (liveReport?.hasErrors == true)
+        val message = BootTruthStartupFailureException.formatCombinedMessage(report, liveReport, classicBridgeReport)
+        val hasAnyErrors = report.hasErrors ||
+            (liveReport?.hasErrors == true) ||
+            (classicBridgeReport?.hasErrors == true)
         when (properties.mode) {
             BootTruthProperties.Mode.WARN -> logger.warn("\n{}", message)
             BootTruthProperties.Mode.FAIL -> {
                 if (hasAnyErrors) {
-                    throw BootTruthStartupFailureException(report, liveReport)
+                    throw BootTruthStartupFailureException(report, liveReport, classicBridgeReport)
                 }
                 logger.warn("\n{}", message)
             }

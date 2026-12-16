@@ -73,7 +73,7 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 - [x] Legacy Jackson 2 bridge rule (`BT-JACKSON-002`) catching orphaned `spring.jackson2.*` settings and Jackson 2 vs. Jackson 3 auto-configuration mixups in Spring Boot 4
 - [x] Flyway auto-configuration rule (`BT-FLYWAY-001`) with paired `ApplicationContextRunner` proof test (missing `spring-boot-starter-flyway` or custom `Flyway` bean back-off)
 - [x] Liquibase auto-configuration rule (`BT-LIQUIBASE-001`) with paired `ApplicationContextRunner` proof test (missing `spring-boot-starter-liquibase` or custom `SpringLiquibase` bean back-off)
-- [ ] `spring-boot-autoconfigure-classic` bridge JAR detector warning (preventing permanent migration crutches)
+- [x] `spring-boot-autoconfigure-classic` bridge JAR detector warning (preventing permanent migration crutches)
 - [ ] Live-check parity: `LIVE-AMQP-001` verifying RabbitMQ listener container factory concurrency, prefetch, and Virtual Threads
 - [ ] Live-check parity: `LIVE-RSOCKET-001` verifying programmatic `RSocketServerCustomizer` when `spring.rsocket.server.fragment-size` is configured over WebFlux WebSockets
 - [ ] Public-API Kafka concurrency verification (eliminating private field reflection in `BootTruthAssertions`)

@@ -11,6 +11,7 @@ class BootTruthProperties {
     var disabledRules: MutableSet<String> = mutableSetOf()
     var customRules: MutableList<CustomRuleProperty> = mutableListOf()
     var liveVerification: LiveVerificationProperties = LiveVerificationProperties()
+    var classicBridge: ClassicBridgeProperties = ClassicBridgeProperties()
 
     enum class Mode {
         WARN,
@@ -20,6 +21,12 @@ class BootTruthProperties {
     class LiveVerificationProperties {
         var enabled: Boolean = false
         var disabledChecks: MutableSet<String> = mutableSetOf()
+    }
+
+    class ClassicBridgeProperties {
+        var enabled: Boolean = true
+        var severity: RuleSeverity = RuleSeverity.WARN
+        var includeTestBridges: Boolean = true
     }
 
     class CustomRuleProperty {
