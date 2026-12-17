@@ -1,0 +1,129 @@
+{
+  "groups": [
+    {
+      "name": "boot-truth",
+      "type": "eu.grupavii.boottruth.starter.BootTruthProperties",
+      "sourceType": "eu.grupavii.boottruth.starter.BootTruthProperties",
+      "description": "BootTruth startup guard, live bean property verification, and Spring Boot 4 classic bridge detection."
+    },
+    {
+      "name": "boot-truth.live-verification",
+      "type": "eu.grupavii.boottruth.starter.BootTruthProperties$LiveVerificationProperties",
+      "sourceType": "eu.grupavii.boottruth.starter.BootTruthProperties",
+      "sourceMethod": "getLiveVerification()",
+      "description": "Opt-in live bean property verification settings."
+    },
+    {
+      "name": "boot-truth.classic-bridge",
+      "type": "eu.grupavii.boottruth.starter.BootTruthProperties$ClassicBridgeProperties",
+      "sourceType": "eu.grupavii.boottruth.starter.BootTruthProperties",
+      "sourceMethod": "getClassicBridge()",
+      "description": "Spring Boot 4 classic migration bridge JAR detector (BT-CLASSIC-001) settings."
+    }
+  ],
+  "properties": [
+    {
+      "name": "boot-truth.enabled",
+      "type": "java.lang.Boolean",
+      "sourceType": "eu.grupavii.boottruth.starter.BootTruthProperties",
+      "description": "Whether BootTruth startup verification auto-configuration is enabled.",
+      "defaultValue": true
+    },
+    {
+      "name": "boot-truth.mode",
+      "type": "eu.grupavii.boottruth.starter.BootTruthProperties$Mode",
+      "sourceType": "eu.grupavii.boottruth.starter.BootTruthProperties",
+      "description": "Startup enforcement mode when BootTruth detects violations: WARN logs diagnostics; FAIL aborts startup on ERROR-severity violations.",
+      "defaultValue": "warn"
+    },
+    {
+      "name": "boot-truth.disabled-rules",
+      "type": "java.util.Set<java.lang.String>",
+      "sourceType": "eu.grupavii.boottruth.starter.BootTruthProperties",
+      "description": "Rule IDs to disable during startup verification (including BT-CLASSIC-001 or custom rule IDs)."
+    },
+    {
+      "name": "boot-truth.custom-rules",
+      "type": "java.util.List<eu.grupavii.boottruth.starter.BootTruthProperties$CustomRuleProperty>",
+      "sourceType": "eu.grupavii.boottruth.starter.BootTruthProperties",
+      "description": "Additional YAML-defined orphaned property consumer rules evaluated alongside built-in rules and @Bean PropertyConsumerRule SPI beans."
+    },
+    {
+      "name": "boot-truth.live-verification.enabled",
+      "type": "java.lang.Boolean",
+      "sourceType": "eu.grupavii.boottruth.starter.BootTruthProperties$LiveVerificationProperties",
+      "description": "Whether to run live bean property-value verification (LivePropertyVerifier) at application startup.",
+      "defaultValue": false
+    },
+    {
+      "name": "boot-truth.live-verification.disabled-checks",
+      "type": "java.util.Set<java.lang.String>",
+      "sourceType": "eu.grupavii.boottruth.starter.BootTruthProperties$LiveVerificationProperties",
+      "description": "Live check IDs (e.g., LIVE-JDBC-001, LIVE-SCHED-002) to skip during startup live verification."
+    },
+    {
+      "name": "boot-truth.classic-bridge.enabled",
+      "type": "java.lang.Boolean",
+      "sourceType": "eu.grupavii.boottruth.starter.BootTruthProperties$ClassicBridgeProperties",
+      "description": "Whether to scan the classpath for temporary Spring Boot 4 classic migration bridge JARs (BT-CLASSIC-001).",
+      "defaultValue": true
+    },
+    {
+      "name": "boot-truth.classic-bridge.severity",
+      "type": "eu.grupavii.boottruth.core.RuleSeverity",
+      "sourceType": "eu.grupavii.boottruth.starter.BootTruthProperties$ClassicBridgeProperties",
+      "description": "Severity of BT-CLASSIC-001 when classic bridge JARs are found. WARN logs without aborting startup; ERROR aborts startup in FAIL mode.",
+      "defaultValue": "warn"
+    },
+    {
+      "name": "boot-truth.classic-bridge.include-test-bridges",
+      "type": "java.lang.Boolean",
+      "sourceType": "eu.grupavii.boottruth.starter.BootTruthProperties$ClassicBridgeProperties",
+      "description": "Whether to also flag test-scoped classic bridge JARs (spring-boot-starter-test-classic, spring-boot-test-classic-modules).",
+      "defaultValue": true
+    }
+  ],
+  "hints": [
+    {
+      "name": "boot-truth.disabled-rules",
+      "values": [
+        { "value": "BT-CACHE-001", "description": "Caffeine cache properties orphaned / fallback to ConcurrentMapCacheManager." },
+        { "value": "BT-CACHE-002", "description": "Redis cache properties orphaned / fallback to ConcurrentMapCacheManager." },
+        { "value": "BT-JDBC-001", "description": "Hikari pool properties orphaned due to DataSourceConfiguration.Hikari back-off." },
+        { "value": "BT-RSOCKET-001", "description": "spring.rsocket.server.fragment-size orphaned over WebFlux WebSockets." },
+        { "value": "BT-KAFKA-001", "description": "spring.kafka.listener.* orphaned due to custom listener container factory." },
+        { "value": "BT-SEC-001", "description": "spring.security.* configured with no matching web security auto-configuration." },
+        { "value": "BT-OBS-001", "description": "OTLP metrics export properties orphaned (missing Boot 4 spring-boot-starter-opentelemetry or micrometer-registry-otlp)." },
+        { "value": "BT-OBS-002", "description": "Prometheus metrics export properties orphaned (missing micrometer-registry-prometheus)." },
+        { "value": "BT-R2DBC-001", "description": "spring.r2dbc.pool.* orphaned (unpooled ConnectionFactory fallback)." },
+        { "value": "BT-AMQP-001", "description": "spring.rabbitmq.listener.* orphaned due to custom RabbitMQ listener factory or missing spring-boot-starter-rabbitmq." },
+        { "value": "BT-VTHREADS-001", "description": "spring.threads.virtual.enabled=true backed off due to custom Executor bean." },
+        { "value": "BT-TASK-001", "description": "spring.task.execution.pool.* orphaned under Virtual Threads or custom Executor." },
+        { "value": "BT-SCHED-001", "description": "spring.task.scheduling.pool.* orphaned under Virtual Threads or custom TaskScheduler." },
+        { "value": "BT-JACKSON-001", "description": "spring.jackson.* orphaned due to custom JsonMapper/ObjectMapper bean." },
+        { "value": "BT-JACKSON-002", "description": "spring.jackson2.* orphaned or Jackson 2 vs. Jackson 3 auto-configuration mixup." },
+        { "value": "BT-FLYWAY-001", "description": "spring.flyway.* orphaned (missing spring-boot-starter-flyway, custom Flyway bean, or missing JDBC DataSource)." },
+        { "value": "BT-LIQUIBASE-001", "description": "spring.liquibase.* orphaned (missing spring-boot-starter-liquibase, custom SpringLiquibase bean, or missing JDBC DataSource)." },
+        { "value": "BT-CLASSIC-001", "description": "Spring Boot 4 classic migration bridge JARs detected on classpath." }
+      ]
+    },
+    {
+      "name": "boot-truth.live-verification.disabled-checks",
+      "values": [
+        { "value": "LIVE-JDBC-001", "description": "Verify live HikariDataSource maximumPoolSize, minimumIdle, and connectionTimeout." },
+        { "value": "LIVE-CACHE-001", "description": "Verify active CacheManager did not fall back to ConcurrentMapCacheManager." },
+        { "value": "LIVE-VTHREADS-001", "description": "Verify Virtual Threads SimpleAsyncTaskExecutor and concurrency limit." },
+        { "value": "LIVE-TASK-001", "description": "Verify platform ThreadPoolTaskExecutor core/max pool sizing." },
+        { "value": "LIVE-SCHED-001", "description": "Verify TaskScheduler pool size vs. SimpleAsyncTaskScheduler concurrency limit." },
+        { "value": "LIVE-SCHED-002", "description": "Detect multiple @Scheduled(fixedDelay) tasks serialized on SimpleAsyncTaskScheduler (spring-framework#31900)." },
+        { "value": "LIVE-KAFKA-001", "description": "Verify live Kafka listener container factory concurrency and Virtual Threads." },
+        { "value": "LIVE-AMQP-001", "description": "Verify live RabbitMQ listener container factory concurrency, prefetch, and Virtual Threads." },
+        { "value": "LIVE-RSOCKET-001", "description": "Verify programmatic RSocketServerCustomizer when fragment-size is set over WebFlux WebSockets." },
+        { "value": "LIVE-SEC-001", "description": "Verify at least one SecurityFilterChain or SecurityWebFilterChain bean exists." },
+        { "value": "LIVE-R2DBC-001", "description": "Verify live R2DBC ConnectionFactory is wrapped in ConnectionPool." },
+        { "value": "LIVE-OBS-001", "description": "Verify live OtlpMeterRegistry / PrometheusMeterRegistry instead of SimpleMeterRegistry fallback." },
+        { "value": "LIVE-JACKSON-001", "description": "Verify live Jackson 3 JsonMapper / ObjectMapper reflects configured spring.jackson.* settings." }
+      ]
+    }
+  ]
+}

@@ -11,6 +11,7 @@ dependencies {
     compileOnly(libs.spring.boot.starter.security)
     compileOnly(libs.spring.boot.starter.rsocket)
 
+    testImplementation(project(":boot-truth-diff"))
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.spring.boot.starter.cache)
     testImplementation(libs.spring.boot.starter.jdbc)

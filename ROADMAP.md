@@ -79,11 +79,11 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 - [x] Public-API Kafka concurrency verification (eliminating private field reflection in `BootTruthAssertions`)
 
 ### CI Ergonomics & Starter Extensibility
-- [ ] Test-time `/actuator/conditions` JSON snapshot exporter in `boot-truth-junit` (export snapshots directly from Boot 4 `@SpringBootTest` / `ApplicationContext` without booting an HTTP Actuator server)
+- [x] Test-time `/actuator/conditions` JSON snapshot exporter in `boot-truth-junit` (export snapshots directly from Boot 4 `@SpringBootTest` / `ApplicationContext` without booting an HTTP Actuator server)
 - [ ] Drift allowlist & suppression rules (`--ignore` / `.boot-truth-ignore`) in `boot-truth-diff` CLI
 - [ ] Wire drift allowlist (`--ignore` / `.boot-truth-ignore`) into Gradle plugin, Maven plugin, and composite GitHub Action
-- [ ] Custom `@Bean PropertyConsumerRule` SPI (`ObjectProvider<PropertyConsumerRule>`) in `boot-truth-starter`
-- [ ] Generate `META-INF/spring-configuration-metadata.json` for `boot-truth.*` IDE autocomplete in `boot-truth-starter`
+- [x] Custom `@Bean PropertyConsumerRule` SPI (`ObjectProvider<PropertyConsumerRule>`) in `boot-truth-starter`
+- [x] Generate `META-INF/spring-configuration-metadata.json` for `boot-truth.*` IDE autocomplete in `boot-truth-starter`
 
 ---
 

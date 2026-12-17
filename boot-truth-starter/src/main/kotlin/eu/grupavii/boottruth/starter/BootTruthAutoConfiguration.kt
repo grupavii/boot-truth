@@ -6,6 +6,7 @@ import eu.grupavii.boottruth.core.ClassicBridgeDetector
 import eu.grupavii.boottruth.core.LivePropertyCheck
 import eu.grupavii.boottruth.core.LivePropertyVerifier
 import eu.grupavii.boottruth.core.OrphanedPropertyGuard
+import eu.grupavii.boottruth.core.PropertyConsumerRule
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.SmartInitializingSingleton
@@ -25,9 +26,14 @@ class BootTruthAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    fun orphanedPropertyGuard(properties: BootTruthProperties): OrphanedPropertyGuard =
+    fun orphanedPropertyGuard(
+        properties: BootTruthProperties,
+        customRules: ObjectProvider<PropertyConsumerRule>,
+    ): OrphanedPropertyGuard =
         OrphanedPropertyGuard(
-            rules = BuiltInRules.defaults() + properties.customRules.map { it.toRule() },
+            rules = BuiltInRules.defaults() +
+                properties.customRules.map { it.toRule() } +
+                customRules.orderedStream().toList(),
             disabledRuleIds = properties.disabledRules,
         )
 

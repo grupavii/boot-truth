@@ -6,10 +6,13 @@ import eu.grupavii.boottruth.core.LivePropertyCheck;
 import eu.grupavii.boottruth.core.LiveVerificationViolation;
 import eu.grupavii.boottruth.core.PropertyConsumerRule;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,9 +23,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class JavaErgonomicsTest {
 
     @Test
-    void fluentAssertionsAndCoreCatalogWorkSeamlesslyFromPureJava() {
+    void fluentAssertionsAndCoreCatalogWorkSeamlesslyFromPureJava(@TempDir Path tempDir) {
         assertThat(BuiltInRules.defaults()).isNotEmpty();
         assertThat(BuiltInLiveChecks.defaults()).isNotEmpty();
+        Path snapshotFile = tempDir.resolve("conditions.json");
 
         PropertyConsumerRule customRule = new PropertyConsumerRule(
             "JAVA-CUSTOM-001",
@@ -59,6 +63,8 @@ class JavaErgonomicsTest {
                 .assertNoOrphanedProperties()
                 .assertLivePropertiesApplied()
                 .assertNoClassicBridgeJars()
+                .exportConditionsSnapshot(snapshotFile)
                 .assertHikariPoolConfigApplied(18, 4_000L));
+        assertThat(Files.isRegularFile(snapshotFile)).isTrue();
     }
 }

@@ -5,6 +5,7 @@ import eu.grupavii.boottruth.core.ClassicBridgeDetector
 import eu.grupavii.boottruth.core.LivePropertyCheck
 import eu.grupavii.boottruth.core.LivePropertyVerifier
 import eu.grupavii.boottruth.core.LiveVerificationViolation
+import eu.grupavii.boottruth.core.PropertyConsumerRule
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -58,6 +59,18 @@ class BootTruthAutoConfigurationTest {
                 ),
             )
         }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    class CustomRuleBeanConfig {
+        @Bean
+        fun customPropertyConsumerRule(): PropertyConsumerRule = PropertyConsumerRule(
+            id = "CUSTOM-RULE-BEAN-001",
+            propertyPrefixes = listOf("acme.payments.retry"),
+            expectedConsumers = listOf("AcmePaymentsRetryAutoConfiguration"),
+            description = "acme.payments.retry.* configured without AcmePaymentsRetryAutoConfiguration.",
+            remediation = "Add acme-payments-spring-boot-starter to the classpath.",
+        )
     }
 
     @Configuration(proxyBeanMethods = false)
@@ -179,6 +192,36 @@ class BootTruthAutoConfigurationTest {
                 "boot-truth.disabled-rules=BT-JDBC-001",
                 "boot-truth.live-verification.enabled=true",
                 "spring.datasource.hikari.maximum-pool-size=30",
+            )
+            .run { context ->
+                assertThat(context).hasNotFailed()
+            }
+    }
+
+    @Test
+    fun `auto-discovers user-registered PropertyConsumerRule SPI beans and respects disabled-rules`() {
+        ApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(BootTruthAutoConfiguration::class.java))
+            .withUserConfiguration(CustomRuleBeanConfig::class.java)
+            .withPropertyValues(
+                "boot-truth.mode=FAIL",
+                "acme.payments.retry.max-attempts=5",
+            )
+            .run { context ->
+                assertThat(context).hasFailed()
+                assertThat(context.startupFailure)
+                    .isInstanceOf(BootTruthStartupFailureException::class.java)
+                    .hasMessageContaining("CUSTOM-RULE-BEAN-001")
+                    .hasMessageContaining("acme.payments.retry.max-attempts")
+            }
+
+        ApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(BootTruthAutoConfiguration::class.java))
+            .withUserConfiguration(CustomRuleBeanConfig::class.java)
+            .withPropertyValues(
+                "boot-truth.mode=FAIL",
+                "boot-truth.disabled-rules=CUSTOM-RULE-BEAN-001",
+                "acme.payments.retry.max-attempts=5",
             )
             .run { context ->
                 assertThat(context).hasNotFailed()
