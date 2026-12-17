@@ -203,4 +203,55 @@ class ConditionsDiffEngineTest {
         assertThat(missingReport.disappeared.single().details.single())
             .contains("spring-boot-starter-rabbitmq")
     }
+
+    @Test
+    fun `DriftIgnoreRules suppresses matched drifts by simple name, Boot 4 FQCN, glob, and category prefix while reporting suppressed items`() {
+        val repoRoot = java.nio.file.Path.of("..").normalize()
+        val baseline = parser.parse(repoRoot.resolve("samples/baseline-boot3.json"))
+        val target = parser.parse(repoRoot.resolve("samples/target-boot4.json"))
+
+        // Category-scoped ignore: only suppresses Caffeine regression; Kafka disappeared and Security split stay active
+        val partialRules = DriftIgnoreRules.fromPatterns(
+            listOf(
+                "# comment line",
+                "regression:*CacheConfiguration",
+                "regression:KafkaAutoConfiguration", // wrong category -> should NOT suppress DISAPPEARED
+            ),
+        )
+        val partialReport = ConditionsDiffEngine(ignoreRules = partialRules).diff(baseline, target)
+        assertThat(partialReport.hasRegressions).isTrue()
+        assertThat(partialReport.regressions).isEmpty()
+        assertThat(partialReport.disappeared.map { it.source })
+            .containsExactly("org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration")
+        assertThat(partialReport.splitWarnings).hasSize(1)
+        assertThat(partialReport.suppressed.map { it.source })
+            .containsExactly("org.springframework.boot.autoconfigure.cache.CaffeineCacheConfiguration")
+
+        // Suppressing all 3 regression classes (using Boot 4 FQCN for Kafka, simple name for Caffeine, category prefix for Security split)
+        val fullRules = DriftIgnoreRules.fromPatterns(
+            listOf(
+                "CaffeineCacheConfiguration",
+                "disappeared:org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration  # migrated to SQS",
+                "split:SecurityAutoConfiguration",
+            ),
+        )
+        val cleanReport = ConditionsDiffEngine(ignoreRules = fullRules).diff(baseline, target)
+        assertThat(cleanReport.hasRegressions).isFalse()
+        assertThat(cleanReport.regressions).isEmpty()
+        assertThat(cleanReport.disappeared).isEmpty()
+        assertThat(cleanReport.splitWarnings).isEmpty()
+        assertThat(cleanReport.suppressed).hasSize(3)
+
+        val markdown = DiffReportFormatter.formatMarkdown(cleanReport)
+        assertThat(markdown)
+            .contains("BootTruth Conditions Diff - `CLEAN`")
+            .contains("| Suppressed (Allowlisted) | 3 |")
+            .contains("### Suppressed (Allowlisted)")
+            .contains("KafkaAutoConfiguration")
+
+        val text = DiffReportFormatter.formatText(cleanReport)
+        assertThat(text)
+            .contains("Suppressed (Allowlisted)           : 3")
+            .contains("SUPPRESSED (Allowlisted via --ignore / .boot-truth-ignore)")
+    }
 }

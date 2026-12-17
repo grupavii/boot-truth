@@ -3,9 +3,11 @@ package eu.grupavii.boottruth.gradle
 import eu.grupavii.boottruth.diff.ActuatorConditionsParser
 import eu.grupavii.boottruth.diff.ConditionsDiffEngine
 import eu.grupavii.boottruth.diff.DiffReportFormatter
+import eu.grupavii.boottruth.diff.DriftIgnoreRules
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
@@ -40,6 +42,14 @@ abstract class BootTruthDiffTask : DefaultTask() {
     @get:Input
     abstract val normalizeBoot3ToBoot4Packages: Property<Boolean>
 
+    @get:Input
+    abstract val ignorePatterns: ListProperty<String>
+
+    @get:Optional
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val ignoreFile: RegularFileProperty
+
     @get:Optional
     @get:OutputFile
     abstract val outputFile: RegularFileProperty
@@ -53,8 +63,24 @@ abstract class BootTruthDiffTask : DefaultTask() {
         val baselineSnapshot = parser.parse(baselinePath)
         val targetSnapshot = parser.parse(targetPath)
 
+        val fileRules = if (ignoreFile.isPresent) {
+            try {
+                DriftIgnoreRules.fromFile(ignoreFile.get().asFile.toPath())
+            } catch (ex: Exception) {
+                throw GradleException("Failed to load BootTruth ignore file '${ignoreFile.get().asFile}': ${ex.message}", ex)
+            }
+        } else {
+            DriftIgnoreRules.EMPTY
+        }
+        val inlineRules = try {
+            DriftIgnoreRules.fromPatterns(ignorePatterns.getOrElse(emptyList()))
+        } catch (ex: Exception) {
+            throw GradleException("Invalid BootTruth ignorePatterns entry: ${ex.message}", ex)
+        }
+
         val engine = ConditionsDiffEngine(
             normalizeBoot3ToBoot4Packages = normalizeBoot3ToBoot4Packages.get(),
+            ignoreRules = fileRules + inlineRules,
         )
         val report = engine.diff(baselineSnapshot, targetSnapshot)
 

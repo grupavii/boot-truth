@@ -120,6 +120,48 @@ class BootTruthDiffMojoTest {
     }
 
     @Test
+    fun `suppresses allowlisted drifts via ignoreFile and ignorePatterns so failOnRegression succeeds cleanly`() {
+        val repoRoot = Path.of("..").toAbsolutePath().normalize()
+        val output = tempDir.resolve("diff-suppressed.md")
+        val ignoreFile = tempDir.resolve(".boot-truth-ignore")
+        Files.writeString(
+            ignoreFile,
+            """
+            # Approved Boot 3 -> 4 suppressions
+            regression:CaffeineCacheConfiguration
+            disappeared:KafkaAutoConfiguration
+            """.trimIndent(),
+        )
+
+        val mojo = BootTruthDiffMojo().apply {
+            baseline = repoRoot.resolve("samples/baseline-boot3.json").toFile()
+            target = repoRoot.resolve("samples/target-boot4.json").toFile()
+            format = "markdown"
+            failOnRegression = true
+            this.ignoreFile = ignoreFile.toFile()
+            this.ignorePatterns = listOf("split:SecurityAutoConfiguration")
+            outputFile = output.toFile()
+        }
+
+        mojo.execute()
+
+        assertThat(output).exists()
+        assertThat(Files.readString(output))
+            .contains("BootTruth Conditions Diff - `CLEAN`")
+            .contains("Suppressed (Allowlisted)")
+            .contains("KafkaAutoConfiguration")
+
+        val missingIgnoreMojo = BootTruthDiffMojo().apply {
+            baseline = repoRoot.resolve("samples/baseline-boot3.json").toFile()
+            target = repoRoot.resolve("samples/target-boot4.json").toFile()
+            this.ignoreFile = tempDir.resolve("missing.ignore").toFile()
+        }
+        assertThatThrownBy { missingIgnoreMojo.execute() }
+            .isInstanceOf(MojoExecutionException::class.java)
+            .hasMessageContaining("BootTruth ignore file does not exist")
+    }
+
+    @Test
     fun `skips execution when skip is true`() {
         val mojo = BootTruthDiffMojo().apply {
             skip = true

@@ -7,7 +7,8 @@ import kotlin.system.exitProcess
 
 internal const val CLI_USAGE =
     "Usage: boot-truth-diff <baseline-conditions.json> <target-conditions.json> " +
-        "[--format text|markdown|json] [--fail-on-regression] [--no-boot4-normalize] [--help] [--version]"
+        "[--format text|markdown|json] [--fail-on-regression] [--no-boot4-normalize] " +
+        "[--ignore <pattern>]... [--ignore-file <path>] [--help] [--version]"
 
 internal data class CliOptions(
     val baselinePath: Path,
@@ -15,6 +16,8 @@ internal data class CliOptions(
     val format: String = "text",
     val failOnRegression: Boolean = false,
     val normalizeBoot4: Boolean = true,
+    val ignorePatterns: List<String> = emptyList(),
+    val ignoreFilePath: Path? = null,
 )
 
 internal sealed interface CliParseResult {
@@ -29,6 +32,8 @@ internal fun parseCliArgs(args: Array<String>): CliParseResult {
     var format = "text"
     var failOnRegression = false
     var normalizeBoot4 = true
+    val ignorePatterns = mutableListOf<String>()
+    var ignoreFilePath: Path? = null
 
     var index = 0
     while (index < args.size) {
@@ -50,6 +55,36 @@ internal fun parseCliArgs(args: Array<String>): CliParseResult {
                     return CliParseResult.Error("Missing value for --format.\n$CLI_USAGE")
                 }
                 format = value
+            }
+            arg == "--ignore" -> {
+                if (index + 1 >= args.size || args[index + 1].startsWith("-")) {
+                    return CliParseResult.Error("Missing value for --ignore.\n$CLI_USAGE")
+                }
+                ignorePatterns += args[index + 1]
+                index += 2
+                continue
+            }
+            arg.startsWith("--ignore=") -> {
+                val value = arg.removePrefix("--ignore=")
+                if (value.isBlank()) {
+                    return CliParseResult.Error("Missing value for --ignore.\n$CLI_USAGE")
+                }
+                ignorePatterns += value
+            }
+            arg == "--ignore-file" -> {
+                if (index + 1 >= args.size || args[index + 1].startsWith("-")) {
+                    return CliParseResult.Error("Missing value for --ignore-file.\n$CLI_USAGE")
+                }
+                ignoreFilePath = Path.of(args[index + 1])
+                index += 2
+                continue
+            }
+            arg.startsWith("--ignore-file=") -> {
+                val value = arg.removePrefix("--ignore-file=")
+                if (value.isBlank()) {
+                    return CliParseResult.Error("Missing value for --ignore-file.\n$CLI_USAGE")
+                }
+                ignoreFilePath = Path.of(value)
             }
             arg == "--fail-on-regression" -> failOnRegression = true
             arg == "--no-boot4-normalize" -> normalizeBoot4 = false
@@ -80,6 +115,8 @@ internal fun parseCliArgs(args: Array<String>): CliParseResult {
             format = format,
             failOnRegression = failOnRegression,
             normalizeBoot4 = normalizeBoot4,
+            ignorePatterns = ignorePatterns.toList(),
+            ignoreFilePath = ignoreFilePath,
         ),
     )
 }
@@ -88,6 +125,7 @@ internal fun runCli(
     args: Array<String>,
     out: PrintStream = System.out,
     err: PrintStream = System.err,
+    workingDirectory: Path = Path.of("").toAbsolutePath(),
 ): Int {
     val options = when (val parsed = parseCliArgs(args)) {
         is CliParseResult.Help -> {
@@ -114,6 +152,42 @@ internal fun runCli(
         return 1
     }
 
+    val fileIgnoreRules = when {
+        options.ignoreFilePath != null -> {
+            if (!Files.isRegularFile(options.ignoreFilePath)) {
+                err.println("Ignore file does not exist: ${options.ignoreFilePath}")
+                return 1
+            }
+            try {
+                DriftIgnoreRules.fromFile(options.ignoreFilePath)
+            } catch (ex: Exception) {
+                err.println("Failed to parse ignore file '${options.ignoreFilePath}': ${ex.message}")
+                return 1
+            }
+        }
+        else -> {
+            val defaultIgnoreFile = workingDirectory.resolve(DriftIgnoreRules.DEFAULT_IGNORE_FILE_NAME)
+            if (Files.isRegularFile(defaultIgnoreFile)) {
+                try {
+                    DriftIgnoreRules.fromFile(defaultIgnoreFile)
+                } catch (ex: Exception) {
+                    err.println("Failed to parse ignore file '$defaultIgnoreFile': ${ex.message}")
+                    return 1
+                }
+            } else {
+                DriftIgnoreRules.EMPTY
+            }
+        }
+    }
+
+    val cliIgnoreRules = try {
+        DriftIgnoreRules.fromPatterns(options.ignorePatterns)
+    } catch (ex: Exception) {
+        err.println("Invalid --ignore pattern: ${ex.message}")
+        return 1
+    }
+    val combinedIgnoreRules = fileIgnoreRules + cliIgnoreRules
+
     val parser = ActuatorConditionsParser()
     val baseline = try {
         parser.parse(options.baselinePath)
@@ -128,8 +202,10 @@ internal fun runCli(
         return 1
     }
 
-    val report = ConditionsDiffEngine(normalizeBoot3ToBoot4Packages = options.normalizeBoot4)
-        .diff(baseline, target)
+    val report = ConditionsDiffEngine(
+        normalizeBoot3ToBoot4Packages = options.normalizeBoot4,
+        ignoreRules = combinedIgnoreRules,
+    ).diff(baseline, target)
 
     val output = try {
         DiffReportFormatter.format(report, options.format)

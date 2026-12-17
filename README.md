@@ -143,6 +143,10 @@ Or drop the reusable composite GitHub Action into any PR workflow:
     version: "0.4.1"
     fail-on-regression: "true"
     comment-on-pr: "true"
+    # Optional: suppress approved drifts (or commit a .boot-truth-ignore file in repo root)
+    # ignore-file: .boot-truth-ignore
+    # ignore: |
+    #   disappeared:KafkaAutoConfiguration
 ```
 
 Or run the diff directly inside **Gradle** or **Maven** builds:
@@ -154,6 +158,8 @@ bootTruthDiff {
     target.set(file("samples/target-boot4.json"))
     format.set("markdown")
     failOnRegression.set(true)
+    // Optional: auto-loads .boot-truth-ignore from project root if present
+    // ignorePatterns.add("disappeared:KafkaAutoConfiguration")
     outputFile.set(layout.buildDirectory.file("reports/boot-truth/diff.md"))
 }
 ```

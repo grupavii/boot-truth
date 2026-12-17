@@ -3,6 +3,7 @@ package eu.grupavii.boottruth.maven
 import eu.grupavii.boottruth.diff.ActuatorConditionsParser
 import eu.grupavii.boottruth.diff.ConditionsDiffEngine
 import eu.grupavii.boottruth.diff.DiffReportFormatter
+import eu.grupavii.boottruth.diff.DriftIgnoreRules
 import org.apache.maven.plugin.AbstractMojo
 import org.apache.maven.plugin.MojoExecutionException
 import org.apache.maven.plugin.MojoFailureException
@@ -39,6 +40,12 @@ class BootTruthDiffMojo : AbstractMojo() {
 
     @field:Parameter(property = "bootTruth.normalizeBoot3ToBoot4Packages", defaultValue = "true")
     var normalizeBoot3ToBoot4Packages: Boolean = true
+
+    @field:Parameter(property = "bootTruth.ignorePatterns")
+    var ignorePatterns: List<String>? = null
+
+    @field:Parameter(property = "bootTruth.ignoreFile")
+    var ignoreFile: File? = null
 
     @field:Parameter(property = "bootTruth.outputFile")
     var outputFile: File? = null
@@ -77,8 +84,40 @@ class BootTruthDiffMojo : AbstractMojo() {
             throw MojoExecutionException("Failed to parse target snapshot: ${targetFile.absolutePath}", ex)
         }
 
+        val fileRules = when {
+            ignoreFile != null -> {
+                val file = ignoreFile!!
+                if (!file.isFile) {
+                    throw MojoExecutionException("BootTruth ignore file does not exist: ${file.absolutePath}")
+                }
+                try {
+                    DriftIgnoreRules.fromFile(file.toPath())
+                } catch (ex: Exception) {
+                    throw MojoExecutionException("Failed to parse BootTruth ignore file: ${file.absolutePath}", ex)
+                }
+            }
+            else -> {
+                val defaultFile = File(DriftIgnoreRules.DEFAULT_IGNORE_FILE_NAME)
+                if (defaultFile.isFile) {
+                    try {
+                        DriftIgnoreRules.fromFile(defaultFile.toPath())
+                    } catch (ex: Exception) {
+                        throw MojoExecutionException("Failed to parse BootTruth ignore file: ${defaultFile.absolutePath}", ex)
+                    }
+                } else {
+                    DriftIgnoreRules.EMPTY
+                }
+            }
+        }
+        val inlineRules = try {
+            DriftIgnoreRules.fromPatterns(ignorePatterns.orEmpty())
+        } catch (ex: Exception) {
+            throw MojoExecutionException("Invalid BootTruth ignorePatterns entry: ${ex.message}", ex)
+        }
+
         val engine = ConditionsDiffEngine(
             normalizeBoot3ToBoot4Packages = normalizeBoot3ToBoot4Packages,
+            ignoreRules = fileRules + inlineRules,
         )
         val report = engine.diff(baselineSnapshot, targetSnapshot)
 

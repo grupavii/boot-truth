@@ -20,6 +20,7 @@ data class ConditionsDiffReport(
     val splitWarnings: List<ConditionDrift> = emptyList(),
     val newlyActivated: List<ConditionDrift>,
     val newlyAdded: List<ConditionDrift>,
+    val suppressed: List<ConditionDrift> = emptyList(),
 ) {
     val hasRegressions: Boolean
         get() = regressions.isNotEmpty() || disappeared.isNotEmpty() || splitWarnings.isNotEmpty()
@@ -32,8 +33,9 @@ data class ConditionsDiffReport(
  * 3. Split Boot 4 classes (e.g. SecurityAutoConfiguration excluded while ServletWebSecurityAutoConfiguration stays active)
  * 4. Negative -> Positive activations (unexpected fallback or newly active auto-config)
  */
-class ConditionsDiffEngine(
+class ConditionsDiffEngine @JvmOverloads constructor(
     private val normalizeBoot3ToBoot4Packages: Boolean = true,
+    private val ignoreRules: DriftIgnoreRules = DriftIgnoreRules.EMPTY,
 ) {
 
     fun diff(baseline: ConditionsSnapshot, target: ConditionsSnapshot): ConditionsDiffReport {
@@ -132,12 +134,27 @@ class ConditionsDiffEngine(
             }
         }
 
+        val suppressed = mutableListOf<ConditionDrift>()
+        fun partition(items: List<ConditionDrift>): List<ConditionDrift> {
+            if (ignoreRules.isEmpty) return items.sortedBy { it.source }
+            val (ignored, kept) = items.partition { ignoreRules.matches(it, normalizeBoot3ToBoot4Packages) }
+            suppressed += ignored
+            return kept.sortedBy { it.source }
+        }
+
+        val activeRegressions = partition(regressions)
+        val activeDisappeared = partition(disappeared)
+        val activeSplitWarnings = partition(splitWarnings)
+        val activeNewlyActivated = partition(newlyActivated)
+        val activeNewlyAdded = partition(newlyAdded)
+
         return ConditionsDiffReport(
-            regressions = regressions.sortedBy { it.source },
-            disappeared = disappeared.sortedBy { it.source },
-            splitWarnings = splitWarnings.sortedBy { it.source },
-            newlyActivated = newlyActivated.sortedBy { it.source },
-            newlyAdded = newlyAdded.sortedBy { it.source },
+            regressions = activeRegressions,
+            disappeared = activeDisappeared,
+            splitWarnings = activeSplitWarnings,
+            newlyActivated = activeNewlyActivated,
+            newlyAdded = activeNewlyAdded,
+            suppressed = suppressed.sortedWith(compareBy({ it.kind.ordinal }, { it.source })),
         )
     }
 

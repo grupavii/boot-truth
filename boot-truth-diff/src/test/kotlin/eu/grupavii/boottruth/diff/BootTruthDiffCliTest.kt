@@ -150,4 +150,84 @@ class BootTruthDiffCliTest {
         assertThat(exitCode).isEqualTo(1)
         assertThat(err.toString(StandardCharsets.UTF_8)).contains("Baseline conditions snapshot does not exist")
     }
+
+    @Test
+    fun `parses repeatable --ignore and --ignore-file options and rejects missing values`() {
+        val parsed = parseCliArgs(
+            arrayOf(
+                "--ignore", "CaffeineCacheConfiguration",
+                "--ignore=disappeared:KafkaAutoConfiguration",
+                "--ignore-file", ".boot-truth-ignore",
+                "base.json",
+                "target.json",
+            ),
+        )
+        assertThat(parsed).isInstanceOf(CliParseResult.Success::class.java)
+        val options = (parsed as CliParseResult.Success).options
+        assertThat(options.ignorePatterns).containsExactly(
+            "CaffeineCacheConfiguration",
+            "disappeared:KafkaAutoConfiguration",
+        )
+        assertThat(options.ignoreFilePath).isEqualTo(Path.of(".boot-truth-ignore"))
+
+        assertThat(parseCliArgs(arrayOf("base.json", "target.json", "--ignore")))
+            .isInstanceOf(CliParseResult.Error::class.java)
+        assertThat(parseCliArgs(arrayOf("base.json", "target.json", "--ignore=")))
+            .isInstanceOf(CliParseResult.Error::class.java)
+        assertThat(parseCliArgs(arrayOf("base.json", "target.json", "--ignore-file")))
+            .isInstanceOf(CliParseResult.Error::class.java)
+    }
+
+    @Test
+    fun `auto-loads dot-boot-truth-ignore and combines with --ignore to turn exit code 2 into 0`(@TempDir tempDir: Path) {
+        val repoRoot = Path.of("..").toAbsolutePath().normalize()
+        val baseline = repoRoot.resolve("samples/baseline-boot3.json")
+        val target = repoRoot.resolve("samples/target-boot4.json")
+
+        Files.writeString(
+            tempDir.resolve(DriftIgnoreRules.DEFAULT_IGNORE_FILE_NAME),
+            """
+            # Known Boot 3 -> 4 migration allowlist
+            regression:CaffeineCacheConfiguration
+            disappeared:KafkaAutoConfiguration # replaced by SQS
+            """.trimIndent(),
+        )
+
+        val out = ByteArrayOutputStream()
+        val err = ByteArrayOutputStream()
+        val exitCode = runCli(
+            args = arrayOf(
+                "--format", "markdown",
+                "--fail-on-regression",
+                "--ignore", "split:SecurityAutoConfiguration",
+                baseline.toString(),
+                target.toString(),
+            ),
+            out = PrintStream(out, true, StandardCharsets.UTF_8),
+            err = PrintStream(err, true, StandardCharsets.UTF_8),
+            workingDirectory = tempDir,
+        )
+
+        assertThat(exitCode).isEqualTo(0)
+        assertThat(out.toString(StandardCharsets.UTF_8))
+            .contains("BootTruth Conditions Diff - `CLEAN`")
+            .contains("Suppressed (Allowlisted)")
+            .contains("KafkaAutoConfiguration")
+        assertThat(err.toString(StandardCharsets.UTF_8)).isEmpty()
+
+        // Explicit missing --ignore-file returns exit code 1
+        val missingErr = ByteArrayOutputStream()
+        val missingCode = runCli(
+            args = arrayOf(
+                "--ignore-file", tempDir.resolve("does-not-exist.ignore").toString(),
+                baseline.toString(),
+                target.toString(),
+            ),
+            out = PrintStream(ByteArrayOutputStream(), true, StandardCharsets.UTF_8),
+            err = PrintStream(missingErr, true, StandardCharsets.UTF_8),
+            workingDirectory = tempDir,
+        )
+        assertThat(missingCode).isEqualTo(1)
+        assertThat(missingErr.toString(StandardCharsets.UTF_8)).contains("Ignore file does not exist")
+    }
 }

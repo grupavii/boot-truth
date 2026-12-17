@@ -24,6 +24,14 @@ inputs:
     description: "Exit non-zero if positive->negative regressions, disappeared Boot 4 modules, or split class warnings are detected."
     required: false
     default: "true"
+  ignore:
+    description: "Optional newline- or comma-separated drift allowlist patterns passed as --ignore flags (e.g. 'disappeared:KafkaAutoConfiguration')."
+    required: false
+    default: ""
+  ignore-file:
+    description: "Optional path to a .boot-truth-ignore allowlist file (if omitted, boot-truth-diff auto-loads .boot-truth-ignore from the working directory if present)."
+    required: false
+    default: ""
   comment-on-pr:
     description: "Post (or update) a sticky Markdown diff report comment on the Pull Request (requires pull-requests: write permission)."
     required: false
@@ -100,6 +108,8 @@ runs:
         REPORT_FORMAT: ${{ inputs.format }}
         NORMALIZE_BOOT4: ${{ inputs.normalize-boot4 }}
         FAIL_ON_REGRESSION: ${{ inputs.fail-on-regression }}
+        IGNORE_PATTERNS: ${{ inputs.ignore }}
+        IGNORE_FILE: ${{ inputs.ignore-file }}
       run: |
         set -euo pipefail
         REPORT_FILE="${RUNNER_TEMP}/boot-truth-diff-report.md"
@@ -110,6 +120,17 @@ runs:
         fi
         if [ "${NORMALIZE_BOOT4}" = "false" ]; then
           ARGS+=("--no-boot4-normalize")
+        fi
+        if [ -n "${IGNORE_FILE}" ]; then
+          ARGS+=("--ignore-file" "${IGNORE_FILE}")
+        fi
+        if [ -n "${IGNORE_PATTERNS}" ]; then
+          while IFS= read -r line; do
+            trimmed="$(echo "${line}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            if [ -n "${trimmed}" ] && [[ "${trimmed}" != \#* ]]; then
+              ARGS+=("--ignore" "${trimmed}")
+            fi
+          done <<< "${IGNORE_PATTERNS}"
         fi
 
         set +e

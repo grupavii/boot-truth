@@ -174,6 +174,56 @@ class BootTruthDiffGradlePluginTest {
             .contains("\"splitWarnings\"")
     }
 
+    @Test
+    fun `auto-loads dot-boot-truth-ignore and combines with ignorePatterns to pass sample drift cleanly`() {
+        writeSettings()
+        val repoRoot = Path.of("..").toAbsolutePath().normalize()
+        Files.copy(repoRoot.resolve("samples/baseline-boot3.json"), projectDir.resolve("baseline-boot3.json"))
+        Files.copy(repoRoot.resolve("samples/target-boot4.json"), projectDir.resolve("target-boot4.json"))
+        Files.writeString(
+            projectDir.resolve(".boot-truth-ignore"),
+            """
+            # Known Boot 3 -> 4 suppressions
+            regression:CaffeineCacheConfiguration
+            disappeared:KafkaAutoConfiguration
+            """.trimIndent(),
+        )
+
+        writeBuildFile(
+            """
+            plugins {
+                id("eu.grupavii.boottruth.diff")
+            }
+
+            bootTruthDiff {
+                baseline.set(file("baseline-boot3.json"))
+                target.set(file("target-boot4.json"))
+                format.set("markdown")
+                failOnRegression.set(true)
+                ignorePatterns.add("split:SecurityAutoConfiguration")
+                outputFile.set(layout.buildDirectory.file("reports/boot-truth/diff.md"))
+            }
+            """.trimIndent(),
+        )
+
+        val result = GradleRunner.create()
+            .withProjectDir(projectDir.toFile())
+            .withPluginClasspath()
+            .withArguments("bootTruthDiff", "--stacktrace")
+            .build()
+
+        assertThat(result.task(":bootTruthDiff")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+        assertThat(result.output)
+            .contains("BootTruth Conditions Diff - `CLEAN`")
+            .contains("Suppressed (Allowlisted)")
+
+        val reportFile = projectDir.resolve("build/reports/boot-truth/diff.md")
+        assertThat(reportFile).exists()
+        assertThat(Files.readString(reportFile))
+            .contains("BootTruth Conditions Diff - `CLEAN`")
+            .contains("KafkaAutoConfiguration")
+    }
+
     private fun writeSettings() {
         Files.writeString(projectDir.resolve("settings.gradle.kts"), """rootProject.name = "sample-consumer"""")
     }

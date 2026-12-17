@@ -27,11 +27,15 @@ object DiffReportFormatter {
         appendLine("Boot 4 Split Class Warnings        : ${report.splitWarnings.size}")
         appendLine("Newly Activated (Neg -> Positive)  : ${report.newlyActivated.size}")
         appendLine("Newly Added                        : ${report.newlyAdded.size}")
+        if (report.suppressed.isNotEmpty()) {
+            appendLine("Suppressed (Allowlisted)           : ${report.suppressed.size}")
+        }
 
         appendSection("REGRESSIONS (Positive -> Negative)", report.regressions)
         appendSection("DISAPPEARED (Possible Missing Boot 4 Module)", report.disappeared)
         appendSection("BOOT 4 SPLIT CLASS WARNINGS", report.splitWarnings)
         appendSection("NEWLY ACTIVATED (Negative -> Positive)", report.newlyActivated)
+        appendSection("SUPPRESSED (Allowlisted via --ignore / .boot-truth-ignore)", report.suppressed)
     }.trimEnd()
 
     fun formatMarkdown(report: ConditionsDiffReport): String = buildString {
@@ -45,6 +49,9 @@ object DiffReportFormatter {
         appendLine("| Boot 4 Split Class Warnings | **${report.splitWarnings.size}** |")
         appendLine("| Newly Activated (Negative -> Positive) | ${report.newlyActivated.size} |")
         appendLine("| Newly Added | ${report.newlyAdded.size} |")
+        if (report.suppressed.isNotEmpty()) {
+            appendLine("| Suppressed (Allowlisted) | ${report.suppressed.size} |")
+        }
 
         if (report.regressions.isNotEmpty()) {
             appendLine()
@@ -72,6 +79,13 @@ object DiffReportFormatter {
             appendLine("### Newly Activated (Negative -> Positive)")
             report.newlyActivated.forEach { d ->
                 appendLine("- `${d.source}`")
+            }
+        }
+        if (report.suppressed.isNotEmpty()) {
+            appendLine()
+            appendLine("### Suppressed (Allowlisted)")
+            report.suppressed.forEach { d ->
+                appendLine("- `${d.source}` (`${d.kind}`)")
             }
         }
     }.trimEnd()

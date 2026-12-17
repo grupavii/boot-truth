@@ -61,6 +61,20 @@
           <description>Normalize Spring Boot 3.x auto-configuration package names to Spring Boot 4.0 equivalents before diffing.</description>
         </parameter>
         <parameter>
+          <name>ignorePatterns</name>
+          <type>java.util.List</type>
+          <required>false</required>
+          <editable>true</editable>
+          <description>Drift allowlist patterns (supports simple names, FQCNS, globs, and optional category prefixes such as regression:, disappeared:, split:).</description>
+        </parameter>
+        <parameter>
+          <name>ignoreFile</name>
+          <type>java.io.File</type>
+          <required>false</required>
+          <editable>true</editable>
+          <description>Optional path to a .boot-truth-ignore allowlist file (automatically loaded from working directory if present and unset).</description>
+        </parameter>
+        <parameter>
           <name>outputFile</name>
           <type>java.io.File</type>
           <required>false</required>
@@ -81,6 +95,8 @@
         <format implementation="java.lang.String" default-value="text">${bootTruth.format}</format>
         <failOnRegression implementation="boolean" default-value="true">${bootTruth.failOnRegression}</failOnRegression>
         <normalizeBoot3ToBoot4Packages implementation="boolean" default-value="true">${bootTruth.normalizeBoot3ToBoot4Packages}</normalizeBoot3ToBoot4Packages>
+        <ignorePatterns implementation="java.util.List">${bootTruth.ignorePatterns}</ignorePatterns>
+        <ignoreFile implementation="java.io.File">${bootTruth.ignoreFile}</ignoreFile>
         <outputFile implementation="java.io.File">${bootTruth.outputFile}</outputFile>
         <skip implementation="boolean" default-value="false">${bootTruth.skip}</skip>
       </configuration>

@@ -80,8 +80,8 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ### CI Ergonomics & Starter Extensibility
 - [x] Test-time `/actuator/conditions` JSON snapshot exporter in `boot-truth-junit` (export snapshots directly from Boot 4 `@SpringBootTest` / `ApplicationContext` without booting an HTTP Actuator server)
-- [ ] Drift allowlist & suppression rules (`--ignore` / `.boot-truth-ignore`) in `boot-truth-diff` CLI
-- [ ] Wire drift allowlist (`--ignore` / `.boot-truth-ignore`) into Gradle plugin, Maven plugin, and composite GitHub Action
+- [x] Drift allowlist & suppression rules (`--ignore` / `.boot-truth-ignore`) in `boot-truth-diff` CLI
+- [x] Wire drift allowlist (`--ignore` / `.boot-truth-ignore`) into Gradle plugin, Maven plugin, and composite GitHub Action
 - [x] Custom `@Bean PropertyConsumerRule` SPI (`ObjectProvider<PropertyConsumerRule>`) in `boot-truth-starter`
 - [x] Generate `META-INF/spring-configuration-metadata.json` for `boot-truth.*` IDE autocomplete in `boot-truth-starter`
 
