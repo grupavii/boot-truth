@@ -2,7 +2,7 @@
 
 This roadmap tracks completed milestones and upcoming work for **BootTruth** (`eu.grupavii.boottruth`) on the path from core foundation to `v1.0.0`.
 
-> **Current status:** `v0.4.1` released to [Maven Central](https://central.sonatype.com/search?q=g:eu.grupavii.boottruth) — actively building `v0.5.0` on the path to `v1.0.0`.
+> **Current status:** `v0.5.0` ready for release to [Maven Central](https://central.sonatype.com/search?q=g:eu.grupavii.boottruth) — next up: `v0.6.0` on the path to `v1.0.0`.
 > **Runtime scope:** BootTruth runtime modules (`boot-truth-core`, `boot-truth-junit`, `boot-truth-starter`) stay cleanly **Spring Boot 4.0+ native** (no legacy Boot 3 runtime compatibility layer). Spring Boot 3.x teams follow the zero-dependency Boot 3 baseline-capture guide in [`docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md`](docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md) and diff against Boot 4 using standalone `boot-truth-diff`.
 
 ---
@@ -66,7 +66,7 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ---
 
-## v0.5.0 — Adoption, CI Ergonomics & Boot 4 Rule Pack 🚧
+## v0.5.0 — Adoption, CI Ergonomics & Boot 4 Rule Pack ✅
 
 ### Boot 4 Rule Pack & Live-Check Parity
 - [x] Jackson custom mapper back-off rule & live check (`BT-JACKSON-001`, `LIVE-JACKSON-001`) catching a second `@Bean JsonMapper` / `ObjectMapper` silently killing all `spring.jackson.*` settings (paired unit + `ApplicationContextRunner` proof tests)
@@ -87,7 +87,7 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ---
 
-## v0.6.0 — Enterprise Pack, Fleet Diff & Runtime Visibility 🔭
+## v0.6.0 — Enterprise Pack, Fleet Diff & Runtime Visibility 🚧
 
 ### Enterprise & Regulated Workload Rules
 - [ ] OAuth2 Resource Server / JWT (`spring.security.oauth2.resourceserver.*`) rule & live check

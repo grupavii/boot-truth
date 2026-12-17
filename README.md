@@ -136,11 +136,11 @@ Try the included Boot 3 vs. Boot 4 snapshots in [`samples/`](samples):
 Or drop the reusable composite GitHub Action into any PR workflow:
 
 ```yaml
-- uses: grupavii/boot-truth/.github/actions/boot-truth-diff@v0.4.1
+- uses: grupavii/boot-truth/.github/actions/boot-truth-diff@v0.5.0
   with:
     baseline: samples/baseline-boot3.json
     target: samples/target-boot4.json
-    version: "0.4.1"
+    version: "0.5.0"
     fail-on-regression: "true"
     comment-on-pr: "true"
     # Optional: suppress approved drifts (or commit a .boot-truth-ignore file in repo root)
