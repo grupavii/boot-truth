@@ -190,23 +190,28 @@ private object KafkaContractChecks {
             org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory::class.java,
         )
         if (expectedConcurrency != null) {
-            val concurrencyField =
-                org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory::class.java
-                    .getDeclaredField("concurrency")
-            concurrencyField.isAccessible = true
-            val actualConcurrency = concurrencyField.get(factory) as? Int
+            if (factory.consumerFactory == null) {
+                throw AssertionError(
+                    "Expected Kafka listener concurrency=$expectedConcurrency on '$beanName', " +
+                        "but live factory has no ConsumerFactory configured.",
+                )
+            }
+            val actualConcurrency = factory.createContainer("__boot-truth-concurrency-probe__").concurrency
             if (actualConcurrency != expectedConcurrency) {
                 throw AssertionError(
                     "Expected Kafka listener concurrency=$expectedConcurrency on '$beanName', " +
-                        "but live factory has $actualConcurrency. Ensure ConcurrentKafkaListenerContainerFactoryConfigurer is applied.",
+                        "but live factory creates containers with concurrency=$actualConcurrency. " +
+                        "Ensure ConcurrentKafkaListenerContainerFactoryConfigurer is applied.",
                 )
             }
         }
         if (expectVirtualThreads) {
             val executor = factory.containerProperties.listenerTaskExecutor
-            if (executor !is org.springframework.core.task.SimpleAsyncTaskExecutor) {
+            val isVirtual = executor is org.springframework.core.task.VirtualThreadTaskExecutor ||
+                executor is org.springframework.core.task.SimpleAsyncTaskExecutor
+            if (!isVirtual) {
                 throw AssertionError(
-                    "Expected Kafka listener '$beanName' to use SimpleAsyncTaskExecutor (Virtual Threads), " +
+                    "Expected Kafka listener '$beanName' to use a virtual-thread TaskExecutor (SimpleAsyncTaskExecutor or VirtualThreadTaskExecutor), " +
                         "but live listenerTaskExecutor was ${executor?.javaClass?.name ?: "null"}.",
                 )
             }

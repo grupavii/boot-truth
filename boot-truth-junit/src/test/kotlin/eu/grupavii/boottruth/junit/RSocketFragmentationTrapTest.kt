@@ -57,13 +57,21 @@ class RSocketFragmentationTrapTest {
                 // 2. EmbeddedServerConfiguration (the consumer of fragment-size) backed off
                 assertThat(context).doesNotHaveBean(RSocketServerFactory::class.java)
 
-                // 3. BootTruth catches both the orphaned property and missing customizer immediately
+                // 3. BootTruth catches the orphaned property, LIVE-RSOCKET-001, and missing customizer immediately
                 assertThatThrownBy {
                     BootTruthAssertions.verify(context).assertNoOrphanedProperties()
                 }
                     .isInstanceOf(AssertionError::class.java)
                     .hasMessageContaining("BT-RSOCKET-001")
                     .hasMessageContaining("spring.rsocket.server.fragment-size")
+
+                assertThatThrownBy {
+                    BootTruthAssertions.verify(context).assertLivePropertiesApplied()
+                }
+                    .isInstanceOf(AssertionError::class.java)
+                    .hasMessageContaining("LIVE-RSOCKET-001")
+                    .hasMessageContaining("spring.rsocket.server.fragment-size")
+                    .hasMessageContaining("RSocketServerCustomizer")
 
                 assertThatThrownBy {
                     BootTruthAssertions.verify(context).assertRSocketCustomizerPresent()
@@ -74,7 +82,22 @@ class RSocketFragmentationTrapTest {
     }
 
     @Test
-    fun `programmatic RSocketServerCustomizer registers cleanly in WebFlux WebSocket mode`() {
+    fun `programmatic RSocketServerCustomizer satisfies LIVE-RSOCKET-001 and registers cleanly in WebFlux WebSocket mode`() {
+        reactiveRunner
+            .withUserConfiguration(ProgrammaticFragmentCustomizerConfig::class.java)
+            .withPropertyValues(
+                "spring.rsocket.server.transport=websocket",
+                "spring.rsocket.server.mapping-path=/rsocket",
+                "spring.rsocket.server.fragment-size=1MB",
+            )
+            .run { context ->
+                BootTruthAssertions.verify(context)
+                    .ignoringRules("BT-RSOCKET-001")
+                    .assertNoOrphanedProperties()
+                    .assertLivePropertiesApplied()
+                    .assertRSocketCustomizerPresent()
+            }
+
         reactiveRunner
             .withUserConfiguration(ProgrammaticFragmentCustomizerConfig::class.java)
             .withPropertyValues(
@@ -84,6 +107,7 @@ class RSocketFragmentationTrapTest {
             .run { context ->
                 BootTruthAssertions.verify(context)
                     .assertNoOrphanedProperties()
+                    .assertLivePropertiesApplied()
                     .assertRSocketCustomizerPresent()
             }
     }

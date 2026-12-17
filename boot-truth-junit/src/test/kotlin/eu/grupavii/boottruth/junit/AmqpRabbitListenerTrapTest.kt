@@ -47,12 +47,13 @@ class AmqpRabbitListenerTrapTest {
     }
 
     @Test
-    fun `auto-configured rabbitListenerContainerFactory passes BT-AMQP-001 cleanly`() {
+    fun `auto-configured rabbitListenerContainerFactory passes BT-AMQP-001 and LIVE-AMQP-001 cleanly for Simple and Direct containers`() {
         runner
             .withPropertyValues(
                 "spring.rabbitmq.listener.simple.concurrency=4",
                 "spring.rabbitmq.listener.simple.max-concurrency=10",
                 "spring.rabbitmq.listener.simple.prefetch=25",
+                "spring.threads.virtual.enabled=true",
             )
             .run { context ->
                 val props = context.getBean(RabbitProperties::class.java)
@@ -60,17 +61,34 @@ class AmqpRabbitListenerTrapTest {
 
                 BootTruthAssertions.verify(context)
                     .assertNoOrphanedProperties()
+                    .assertLivePropertiesApplied()
                     .assertAutoConfigMatched("RabbitAnnotationDrivenConfiguration#simpleRabbitListenerContainerFactory")
+            }
+
+        runner
+            .withPropertyValues(
+                "spring.rabbitmq.listener.type=direct",
+                "spring.rabbitmq.listener.direct.consumers-per-queue=3",
+                "spring.rabbitmq.listener.direct.prefetch=15",
+                "spring.threads.virtual.enabled=true",
+            )
+            .run { context ->
+                BootTruthAssertions.verify(context)
+                    .assertNoOrphanedProperties()
+                    .assertLivePropertiesApplied()
+                    .assertAutoConfigMatched("RabbitAnnotationDrivenConfiguration#directRabbitListenerContainerFactory")
             }
     }
 
     @Test
-    fun `custom bare rabbitListenerContainerFactory triggers BT-AMQP-001 while YAML still binds into RabbitProperties`() {
+    fun `custom bare rabbitListenerContainerFactory triggers both BT-AMQP-001 and LIVE-AMQP-001 while YAML still binds into RabbitProperties`() {
         runner
             .withUserConfiguration(NaiveCustomRabbitFactoryConfig::class.java)
             .withPropertyValues(
                 "spring.rabbitmq.listener.simple.concurrency=4",
+                "spring.rabbitmq.listener.simple.max-concurrency=10",
                 "spring.rabbitmq.listener.simple.prefetch=25",
+                "spring.threads.virtual.enabled=true",
             )
             .run { context ->
                 val props = context.getBean(RabbitProperties::class.java)
@@ -82,19 +100,35 @@ class AmqpRabbitListenerTrapTest {
                     .isInstanceOf(AssertionError::class.java)
                     .hasMessageContaining("BT-AMQP-001")
                     .hasMessageContaining("spring.rabbitmq.listener.simple.concurrency")
+
+                assertThatThrownBy {
+                    BootTruthAssertions.verify(context).assertLivePropertiesApplied()
+                }
+                    .isInstanceOf(AssertionError::class.java)
+                    .hasMessageContaining("LIVE-AMQP-001")
+                    .hasMessageContaining("spring.rabbitmq.listener.simple.concurrency")
+                    .hasMessageContaining("spring.rabbitmq.listener.simple.max-concurrency")
+                    .hasMessageContaining("spring.rabbitmq.listener.simple.prefetch")
+                    .hasMessageContaining("spring.threads.virtual.enabled")
             }
     }
 
     @Test
-    fun `properly configured custom factory using Configurer can explicitly allowlist BT-AMQP-001`() {
+    fun `properly configured custom factory using Configurer passes LIVE-AMQP-001 and can explicitly allowlist BT-AMQP-001`() {
         runner
             .withUserConfiguration(ProperlyConfiguredRabbitFactoryConfig::class.java)
-            .withPropertyValues("spring.rabbitmq.listener.simple.concurrency=4")
+            .withPropertyValues(
+                "spring.rabbitmq.listener.simple.concurrency=4",
+                "spring.rabbitmq.listener.simple.max-concurrency=10",
+                "spring.rabbitmq.listener.simple.prefetch=25",
+                "spring.threads.virtual.enabled=true",
+            )
             .run { context ->
                 assertThat(context).hasBean("rabbitListenerContainerFactory")
                 BootTruthAssertions.verify(context)
                     .ignoringRules("BT-AMQP-001")
                     .assertNoOrphanedProperties()
+                    .assertLivePropertiesApplied()
             }
     }
 }

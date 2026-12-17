@@ -31,7 +31,7 @@ BootTruthStartupFailureException: BootTruth detected 1 orphaned property violati
   Condition details     : DataSourceAutoConfiguration$PooledDataSourceConfiguration: @ConditionalOnMissingBean (types: javax.sql.DataSource,javax.sql.XADataSource; SearchStrategy: all) found beans of type 'javax.sql.DataSource' reportingDataSource
   Remediation           : Mark auxiliary DataSource beans with @Bean(defaultCandidate = false), or explicitly bind @ConfigurationProperties onto your custom HikariDataSource bean and verify pool size in a startup test.
 
-BootTruth live verification detected 2 mismatch(es) (11 checks evaluated):
+BootTruth live verification detected 2 mismatch(es) (13 checks evaluated):
 
 [ERROR] LIVE-JDBC-001: Live HikariDataSource 'reportingDataSource' maximumPoolSize=10 does not match configured spring.datasource.hikari.maximum-pool-size=25.
   Configured property   : spring.datasource.hikari.maximum-pool-size
@@ -78,7 +78,7 @@ BootTruth live verification detected 2 mismatch(es) (11 checks evaluated):
 
 | Module | Purpose |
 |---|---|
-| [`boot-truth-core`](boot-truth-core) | `OrphanedPropertyGuard`, `LivePropertyVerifier`, `ClassicBridgeDetector` (`BT-CLASSIC-001`), `ConditionReportAssert`, and 17 built-in Spring Boot rules (`CACHE`, `JDBC`, `RSOCKET`, `KAFKA`, `SEC`, `OBS`, `R2DBC`, `AMQP`, `VTHREADS`, `TASK`, `SCHED`, `JACKSON`, `FLYWAY`, `LIQUIBASE`) + 11 live bean checks. |
+| [`boot-truth-core`](boot-truth-core) | `OrphanedPropertyGuard`, `LivePropertyVerifier`, `ClassicBridgeDetector` (`BT-CLASSIC-001`), `ConditionReportAssert`, and 17 built-in Spring Boot rules (`CACHE`, `JDBC`, `RSOCKET`, `KAFKA`, `SEC`, `OBS`, `R2DBC`, `AMQP`, `VTHREADS`, `TASK`, `SCHED`, `JACKSON`, `FLYWAY`, `LIQUIBASE`) + 13 live bean checks. |
 | [`boot-truth-junit`](boot-truth-junit) | Fluent contract assertions for `@SpringBootTest` and `ApplicationContextRunner`. |
 | [`boot-truth-starter`](boot-truth-starter) | Opt-in Spring Boot 4 `@AutoConfiguration` (`boot-truth.mode=WARN\|FAIL`), live bean verification, and custom YAML rules. |
 | [`boot-truth-diff`](boot-truth-diff) | Standalone `/actuator/conditions` snapshot diff engine & CLI (`text`, `markdown`, `json`). |
@@ -176,20 +176,20 @@ bootTruthDiff {
 
 ---
 
-## Built-In Rule Catalog (17 Rules + 11 Live Checks)
+## Built-In Rule Catalog (17 Rules + 13 Live Checks)
 
 | Rule ID | Watched Property Prefix | Expected Consumer | Silent Production Trap Prevented |
 |---|---|---|---|
 | `BT-CACHE-001` | `spring.cache.caffeine` | `CaffeineCacheConfiguration` | Silent fallback to unbounded `ConcurrentMapCacheManager` |
 | `BT-CACHE-002` | `spring.cache.redis` | `RedisCacheConfiguration` | Missing `spring-boot-data-redis` module or `RedisConnectionFactory` |
 | `BT-JDBC-001` | `spring.datasource.hikari` | `DataSourceConfiguration$Hikari` | Custom `DataSource` bean silently reverting Hikari pool to 10 connections |
-| `BT-RSOCKET-001` | `spring.rsocket.server.fragment-size` | `RSocketServerAutoConfiguration$EmbeddedServerConfiguration` | WebFlux WebSocket RSocket ignoring `fragment-size` (`16MB` frame crash) |
-| `BT-KAFKA-001` | `spring.kafka.listener` | `KafkaAnnotationDrivenConfiguration#kafkaListenerContainerFactory` | Custom listener factory dropping YAML concurrency & Virtual Threads |
+| `BT-RSOCKET-001` | `spring.rsocket.server.fragment-size` | `RSocketServerAutoConfiguration$EmbeddedServerConfiguration` | WebFlux WebSocket RSocket ignoring `fragment-size` (`16MB` frame crash; paired with `LIVE-RSOCKET-001`) |
+| `BT-KAFKA-001` | `spring.kafka.listener` | `KafkaAnnotationDrivenConfiguration#kafkaListenerContainerFactory` | Custom listener factory dropping YAML concurrency & Virtual Threads (paired with `LIVE-KAFKA-001`) |
 | `BT-SEC-001` | `spring.security` | `ServletWebSecurityAutoConfiguration` / `ReactiveWebSecurityAutoConfiguration` | Servlet security chain silently skipped in reactive WebFlux context |
 | `BT-OBS-001` | `management.otlp.metrics.export` | `OtlpMetricsExportAutoConfiguration` | Boot 4 missing `spring-boot-starter-opentelemetry` silently falling back to `SimpleMeterRegistry` |
 | `BT-OBS-002` | `management.prometheus.metrics.export` | `PrometheusMetricsExportAutoConfiguration` | Missing `micrometer-registry-prometheus` silently falling back to `SimpleMeterRegistry` |
 | `BT-R2DBC-001` | `spring.r2dbc.pool` | `ConnectionFactoryConfigurations$PoolConfiguration$PooledConnectionFactoryConfiguration` | Missing `r2dbc-pool` or custom `ConnectionFactory` silently falling back to unpooled connections |
-| `BT-AMQP-001` | `spring.rabbitmq.listener` | `RabbitAnnotationDrivenConfiguration#simpleRabbitListenerContainerFactory` | Custom RabbitMQ listener factory dropping YAML concurrency & prefetch |
+| `BT-AMQP-001` | `spring.rabbitmq.listener` | `RabbitAnnotationDrivenConfiguration#simpleRabbitListenerContainerFactory` | Custom RabbitMQ listener factory dropping YAML concurrency, prefetch & Virtual Threads (paired with `LIVE-AMQP-001`) |
 | `BT-VTHREADS-001` | `spring.threads.virtual.enabled=true` | `TaskExecutorConfigurations$TaskExecutorConfiguration#applicationTaskExecutorVirtualThreads` | Custom `Executor` bean silently reverting `@Async` to platform threads |
 | `BT-TASK-001` | `spring.task.execution.pool` | `TaskExecutorConfigurations$TaskExecutorConfiguration#applicationTaskExecutor` | Enabling Virtual Threads silently ignoring execution pool caps (unbounded concurrency) |
 | `BT-SCHED-001` | `spring.task.scheduling.pool` | `DefaultTaskSchedulerConfiguration#taskScheduler` *(4.1+)* / `TaskSchedulingConfigurations$TaskSchedulerConfiguration#taskScheduler` *(4.0)* | Enabling Virtual Threads silently ignoring `spring.task.scheduling.pool.size` (paired with `LIVE-SCHED-001` & `LIVE-SCHED-002` for `fixedDelay` de-facto concurrency = 1, `spring-framework#31900`) |

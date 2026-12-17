@@ -59,13 +59,11 @@ class KafkaListenerAndVirtualThreadsTrapTest {
                 val factory = context.getBean("kafkaListenerContainerFactory", ConcurrentKafkaListenerContainerFactory::class.java)
                 assertThat(factory.containerProperties.listenerTaskExecutor)
                     .isInstanceOf(SimpleAsyncTaskExecutor::class.java)
-
-                val concurrencyField = ConcurrentKafkaListenerContainerFactory::class.java.getDeclaredField("concurrency")
-                concurrencyField.isAccessible = true
-                assertThat(concurrencyField.get(factory)).isEqualTo(4)
+                assertThat(factory.createContainer("__boot-truth-test-probe__").concurrency).isEqualTo(4)
 
                 BootTruthAssertions.verify(context)
                     .assertNoOrphanedProperties()
+                    .assertLivePropertiesApplied()
                     .assertKafkaListenerConfigApplied(expectedConcurrency = 4, expectVirtualThreads = true)
             }
     }
@@ -84,15 +82,25 @@ class KafkaListenerAndVirtualThreadsTrapTest {
                 val kafkaProperties = context.getBean(KafkaProperties::class.java)
                 assertThat(kafkaProperties.listener.concurrency).isEqualTo(4)
 
-                // 2. Live factory silently reverted to null concurrency (1 thread) and lost Virtual Threads
+                // 2. Live factory silently reverted to concurrency=1 and lost Virtual Threads (verified via public API)
                 assertThatThrownBy {
                     BootTruthAssertions.verify(context)
                         .assertKafkaListenerConfigApplied(expectedConcurrency = 4, expectVirtualThreads = true)
                 }
                     .isInstanceOf(AssertionError::class.java)
                     .hasMessageContaining("concurrency=4")
+                    .hasMessageContaining("concurrency=1")
 
-                // 3. BootTruth flags BT-KAFKA-001 because KafkaAnnotationDrivenConfiguration#kafkaListenerContainerFactory backed off
+                // 3. LIVE-KAFKA-001 catches both concurrency and Virtual Threads mismatches without reflection
+                assertThatThrownBy {
+                    BootTruthAssertions.verify(context).assertLivePropertiesApplied()
+                }
+                    .isInstanceOf(AssertionError::class.java)
+                    .hasMessageContaining("LIVE-KAFKA-001")
+                    .hasMessageContaining("spring.kafka.listener.concurrency")
+                    .hasMessageContaining("spring.threads.virtual.enabled")
+
+                // 4. BootTruth flags BT-KAFKA-001 because KafkaAnnotationDrivenConfiguration#kafkaListenerContainerFactory backed off
                 assertThatThrownBy {
                     BootTruthAssertions.verify(context).assertNoOrphanedProperties()
                 }
@@ -115,6 +123,7 @@ class KafkaListenerAndVirtualThreadsTrapTest {
                 BootTruthAssertions.verify(context)
                     .ignoringRules("BT-KAFKA-001")
                     .assertNoOrphanedProperties()
+                    .assertLivePropertiesApplied()
                     .assertKafkaListenerConfigApplied(expectedConcurrency = 4, expectVirtualThreads = true)
             }
     }

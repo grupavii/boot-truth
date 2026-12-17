@@ -6,7 +6,11 @@ import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.composite.CompositeMeterRegistry
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import io.r2dbc.pool.ConnectionPool
+import org.springframework.amqp.rabbit.config.AbstractRabbitListenerContainerFactory
+import org.springframework.amqp.rabbit.listener.DirectMessageListenerContainer
+import org.springframework.amqp.rabbit.listener.SimpleMessageListenerContainer
 import org.springframework.beans.BeansException
+import org.springframework.beans.DirectFieldAccessor
 import org.springframework.boot.convert.DurationStyle
 import org.springframework.cache.CacheManager
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager
@@ -15,6 +19,7 @@ import org.springframework.core.env.ConfigurableEnvironment
 import org.springframework.core.env.EnumerablePropertySource
 import org.springframework.core.task.SimpleAsyncTaskExecutor
 import org.springframework.core.task.TaskExecutor
+import org.springframework.core.task.VirtualThreadTaskExecutor
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory
 import org.springframework.scheduling.TaskScheduler
 import org.springframework.scheduling.concurrent.SimpleAsyncTaskScheduler
@@ -40,6 +45,7 @@ import java.text.SimpleDateFormat
 import java.time.Duration
 import java.util.Locale
 import java.util.TimeZone
+import java.util.concurrent.Executor
 import javax.sql.DataSource
 
 /**
@@ -188,13 +194,124 @@ object BuiltInLiveChecks {
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
             val configured = configuredKeys(context.environment)
+            val expectedConcurrency = resolveProperty(
+                context.environment,
+                configured,
+                "spring.kafka.listener.concurrency",
+            )?.trim()?.toIntOrNull()
             val virtualEnabled = resolveProperty(context.environment, configured, "spring.threads.virtual.enabled")
                 ?.trim()?.equals("true", ignoreCase = true) == true
-            if (!virtualEnabled || !hasAnyPrefix(configured, "spring.kafka.listener")) return emptyList()
+            val checkVirtualThreads = virtualEnabled && hasAnyPrefix(configured, "spring.kafka.listener")
+            if (expectedConcurrency == null && !checkVirtualThreads) return emptyList()
             if (!ClassUtils.isPresent("org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory", context.classLoader)) {
                 return emptyList()
             }
-            return KafkaLiveCheckHelper.verify(id, severity, context)
+            return KafkaLiveCheckHelper.verify(id, severity, context, expectedConcurrency, checkVirtualThreads)
+        }
+    }
+
+    val AMQP_RABBIT_LISTENER_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-AMQP-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            val expectedSimpleConcurrency = resolveProperty(
+                context.environment,
+                configured,
+                "spring.rabbitmq.listener.simple.concurrency",
+            )?.trim()?.toIntOrNull()
+            val expectedSimpleMaxConcurrency = resolveProperty(
+                context.environment,
+                configured,
+                "spring.rabbitmq.listener.simple.max-concurrency",
+            )?.trim()?.toIntOrNull()
+            val expectedSimplePrefetch = resolveProperty(
+                context.environment,
+                configured,
+                "spring.rabbitmq.listener.simple.prefetch",
+            )?.trim()?.toIntOrNull()
+            val expectedDirectConsumersPerQueue = resolveProperty(
+                context.environment,
+                configured,
+                "spring.rabbitmq.listener.direct.consumers-per-queue",
+            )?.trim()?.toIntOrNull()
+            val expectedDirectPrefetch = resolveProperty(
+                context.environment,
+                configured,
+                "spring.rabbitmq.listener.direct.prefetch",
+            )?.trim()?.toIntOrNull()
+            val virtualEnabled = resolveProperty(context.environment, configured, "spring.threads.virtual.enabled")
+                ?.trim()?.equals("true", ignoreCase = true) == true
+            val checkVirtualThreads = virtualEnabled && hasAnyPrefix(configured, "spring.rabbitmq.listener")
+
+            if (expectedSimpleConcurrency == null &&
+                expectedSimpleMaxConcurrency == null &&
+                expectedSimplePrefetch == null &&
+                expectedDirectConsumersPerQueue == null &&
+                expectedDirectPrefetch == null &&
+                !checkVirtualThreads
+            ) {
+                return emptyList()
+            }
+            if (!ClassUtils.isPresent(
+                    "org.springframework.amqp.rabbit.config.AbstractRabbitListenerContainerFactory",
+                    context.classLoader,
+                )
+            ) {
+                return emptyList()
+            }
+
+            return AmqpLiveCheckHelper.verify(
+                checkId = id,
+                severity = severity,
+                context = context,
+                expectedSimpleConcurrency = expectedSimpleConcurrency,
+                expectedSimpleMaxConcurrency = expectedSimpleMaxConcurrency,
+                expectedSimplePrefetch = expectedSimplePrefetch,
+                expectedDirectConsumersPerQueue = expectedDirectConsumersPerQueue,
+                expectedDirectPrefetch = expectedDirectPrefetch,
+                checkVirtualThreads = checkVirtualThreads,
+            )
+        }
+    }
+
+    val RSOCKET_FRAGMENT_SIZE_CUSTOMIZER: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-RSOCKET-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            val configuredFragmentSize = resolveProperty(
+                context.environment,
+                configured,
+                "spring.rsocket.server.fragment-size",
+            )?.trim()?.takeIf { it.isNotEmpty() } ?: return emptyList()
+
+            if (!ClassUtils.isPresent("org.springframework.boot.rsocket.server.RSocketServerCustomizer", context.classLoader)) {
+                return emptyList()
+            }
+
+            // When an embedded RSocketServerFactory bean is active (spring.rsocket.server.port is set),
+            // EmbeddedServerConfiguration applies spring.rsocket.server.fragment-size directly.
+            if (countBeansOfClass(context, "org.springframework.boot.rsocket.server.RSocketServerFactory") > 0) {
+                return emptyList()
+            }
+
+            if (countBeansOfClass(context, "org.springframework.boot.rsocket.server.RSocketServerCustomizer") > 0) {
+                return emptyList()
+            }
+
+            return listOf(
+                LiveVerificationViolation(
+                    checkId = id,
+                    propertyKey = "spring.rsocket.server.fragment-size",
+                    expectedValue = ">= 1 RSocketServerCustomizer bean (or embedded RSocketServerFactory)",
+                    actualValue = "0 RSocketServerCustomizer beans (default 16 MB RSocket frame ceiling active)",
+                    beanName = null,
+                    description = "spring.rsocket.server.fragment-size=$configuredFragmentSize is configured without an embedded RSocketServerFactory (e.g. WebFlux WebSocket transport), and zero RSocketServerCustomizer beans exist in the live ApplicationContext.",
+                    remediation = "Register a programmatic @Bean RSocketServerCustomizer calling server.fragment(bytes) for WebFlux WebSocket transport, or configure spring.rsocket.server.port for an embedded RSocket server.",
+                    severity = severity,
+                ),
+            )
         }
     }
 
@@ -434,6 +551,8 @@ object BuiltInLiveChecks {
         TASK_SCHEDULING_CONFIG,
         VIRTUAL_THREADS_FIXED_DELAY_SCHEDULING,
         KAFKA_LISTENER_VIRTUAL_THREADS,
+        AMQP_RABBIT_LISTENER_CONFIG,
+        RSOCKET_FRAGMENT_SIZE_CUSTOMIZER,
         SECURITY_FILTER_CHAIN,
         R2DBC_CONNECTION_POOL,
         OBSERVABILITY_METRICS_EXPORT,
@@ -546,6 +665,19 @@ object BuiltInLiveChecks {
         } catch (_: IllegalStateException) {
             scheduler.poolSize
         }
+
+    internal fun isVirtualThreadExecutor(executor: Executor?): Boolean = when (executor) {
+        null -> false
+        is VirtualThreadTaskExecutor -> true
+        is SimpleAsyncTaskExecutor -> {
+            val hasDelegate = runCatching {
+                DirectFieldAccessor(executor).getPropertyValue("virtualThreadDelegate") != null
+            }.getOrDefault(false)
+            val hasVirtualFactory = executor.threadFactory?.newThread { }?.isVirtual == true
+            hasDelegate || hasVirtualFactory
+        }
+        else -> false
+    }
 
     private fun countBeansOfClass(context: ConfigurableApplicationContext, className: String): Int =
         try {
@@ -691,6 +823,8 @@ private object KafkaLiveCheckHelper {
         checkId: String,
         severity: RuleSeverity,
         context: ConfigurableApplicationContext,
+        expectedConcurrency: Int?,
+        checkVirtualThreads: Boolean,
     ): List<LiveVerificationViolation> {
         val beanName = "kafkaListenerContainerFactory"
         if (!context.containsBean(beanName)) return emptyList()
@@ -700,22 +834,221 @@ private object KafkaLiveCheckHelper {
             return emptyList()
         }
 
-        val executor = factory.containerProperties.listenerTaskExecutor
-        if (executor is SimpleAsyncTaskExecutor) return emptyList()
+        val violations = mutableListOf<LiveVerificationViolation>()
 
-        return listOf(
-            LiveVerificationViolation(
-                checkId = checkId,
-                propertyKey = "spring.threads.virtual.enabled",
-                expectedValue = SimpleAsyncTaskExecutor::class.java.name,
-                actualValue = executor?.javaClass?.name ?: "null (platform default)",
-                beanName = beanName,
-                description = "spring.threads.virtual.enabled=true is set, but live Kafka '$beanName' listenerTaskExecutor is ${executor?.javaClass?.simpleName ?: "null"} instead of SimpleAsyncTaskExecutor.",
-                remediation = "Inject ConcurrentKafkaListenerContainerFactoryConfigurer and call configurer.configure(factory, consumerFactory), or use a ContainerCustomizer.",
-                severity = severity,
-            ),
-        )
+        if (expectedConcurrency != null && factory.consumerFactory != null) {
+            val actualConcurrency = factory.createContainer("__boot-truth-concurrency-probe__").concurrency
+            if (actualConcurrency != expectedConcurrency) {
+                violations += LiveVerificationViolation(
+                    checkId = checkId,
+                    propertyKey = "spring.kafka.listener.concurrency",
+                    expectedValue = expectedConcurrency.toString(),
+                    actualValue = actualConcurrency.toString(),
+                    beanName = beanName,
+                    description = "Live Kafka '$beanName' creates containers with concurrency=$actualConcurrency instead of configured spring.kafka.listener.concurrency=$expectedConcurrency.",
+                    remediation = "Inject ConcurrentKafkaListenerContainerFactoryConfigurer and call configurer.configure(factory, consumerFactory), or use a ContainerCustomizer.",
+                    severity = severity,
+                )
+            }
+        }
+
+        if (checkVirtualThreads) {
+            val executor = factory.containerProperties.listenerTaskExecutor
+            if (!BuiltInLiveChecks.isVirtualThreadExecutor(executor)) {
+                violations += LiveVerificationViolation(
+                    checkId = checkId,
+                    propertyKey = "spring.threads.virtual.enabled",
+                    expectedValue = "Virtual-thread TaskExecutor (SimpleAsyncTaskExecutor with virtual threads / VirtualThreadTaskExecutor)",
+                    actualValue = executor?.javaClass?.name ?: "null (platform default)",
+                    beanName = beanName,
+                    description = "spring.threads.virtual.enabled=true is set, but live Kafka '$beanName' listenerTaskExecutor is ${executor?.javaClass?.simpleName ?: "null"} (platform threads) instead of a virtual-thread executor.",
+                    remediation = "Inject ConcurrentKafkaListenerContainerFactoryConfigurer and call configurer.configure(factory, consumerFactory), or use a ContainerCustomizer.",
+                    severity = severity,
+                )
+            }
+        }
+
+        return violations
     }
+}
+
+private object AmqpLiveCheckHelper {
+    private const val REMEDIATION =
+        "Inject SimpleRabbitListenerContainerFactoryConfigurer (or DirectRabbitListenerContainerFactoryConfigurer) " +
+            "and call configurer.configure(factory, connectionFactory), or register a ContainerCustomizer bean."
+
+    fun verify(
+        checkId: String,
+        severity: RuleSeverity,
+        context: ConfigurableApplicationContext,
+        expectedSimpleConcurrency: Int?,
+        expectedSimpleMaxConcurrency: Int?,
+        expectedSimplePrefetch: Int?,
+        expectedDirectConsumersPerQueue: Int?,
+        expectedDirectPrefetch: Int?,
+        checkVirtualThreads: Boolean,
+    ): List<LiveVerificationViolation> {
+        val beanName = "rabbitListenerContainerFactory"
+        if (!context.containsBean(beanName)) return emptyList()
+        val factory = try {
+            context.getBean(beanName, AbstractRabbitListenerContainerFactory::class.java)
+        } catch (_: BeansException) {
+            return emptyList()
+        }
+
+        val container = try {
+            factory.createListenerContainer(null)
+        } catch (_: Exception) {
+            return emptyList()
+        }
+        val accessor = DirectFieldAccessor(container)
+        val violations = mutableListOf<LiveVerificationViolation>()
+
+        when (container) {
+            is SimpleMessageListenerContainer -> {
+                if (expectedSimpleConcurrency != null) {
+                    val actual = accessor.getPropertyValue("concurrentConsumers") as? Int
+                    if (actual != expectedSimpleConcurrency) {
+                        violations += mismatch(
+                            checkId = checkId,
+                            severity = severity,
+                            beanName = beanName,
+                            propertyKey = "spring.rabbitmq.listener.simple.concurrency",
+                            expected = expectedSimpleConcurrency.toString(),
+                            actual = actual?.toString() ?: "null",
+                            description = "Live RabbitMQ '$beanName' SimpleMessageListenerContainer concurrentConsumers=$actual does not match configured spring.rabbitmq.listener.simple.concurrency=$expectedSimpleConcurrency.",
+                        )
+                    }
+                }
+                if (expectedSimpleMaxConcurrency != null) {
+                    val actual = accessor.getPropertyValue("maxConcurrentConsumers") as? Int
+                    if (actual != expectedSimpleMaxConcurrency) {
+                        violations += mismatch(
+                            checkId = checkId,
+                            severity = severity,
+                            beanName = beanName,
+                            propertyKey = "spring.rabbitmq.listener.simple.max-concurrency",
+                            expected = expectedSimpleMaxConcurrency.toString(),
+                            actual = actual?.toString() ?: "null (unbounded / defaults to concurrentConsumers)",
+                            description = "Live RabbitMQ '$beanName' SimpleMessageListenerContainer maxConcurrentConsumers=$actual does not match configured spring.rabbitmq.listener.simple.max-concurrency=$expectedSimpleMaxConcurrency.",
+                        )
+                    }
+                }
+                if (expectedSimplePrefetch != null) {
+                    val actual = accessor.getPropertyValue("prefetchCount") as? Int
+                    if (actual != expectedSimplePrefetch) {
+                        violations += mismatch(
+                            checkId = checkId,
+                            severity = severity,
+                            beanName = beanName,
+                            propertyKey = "spring.rabbitmq.listener.simple.prefetch",
+                            expected = expectedSimplePrefetch.toString(),
+                            actual = actual?.toString() ?: "null",
+                            description = "Live RabbitMQ '$beanName' SimpleMessageListenerContainer prefetchCount=$actual does not match configured spring.rabbitmq.listener.simple.prefetch=$expectedSimplePrefetch.",
+                        )
+                    }
+                }
+                if (expectedDirectConsumersPerQueue != null || expectedDirectPrefetch != null) {
+                    val key = if (expectedDirectConsumersPerQueue != null) {
+                        "spring.rabbitmq.listener.direct.consumers-per-queue"
+                    } else {
+                        "spring.rabbitmq.listener.direct.prefetch"
+                    }
+                    violations += mismatch(
+                        checkId = checkId,
+                        severity = severity,
+                        beanName = beanName,
+                        propertyKey = key,
+                        expected = DirectMessageListenerContainer::class.java.simpleName,
+                        actual = SimpleMessageListenerContainer::class.java.simpleName,
+                        description = "spring.rabbitmq.listener.direct.* is configured, but live '$beanName' produces SimpleMessageListenerContainer instead of DirectMessageListenerContainer.",
+                    )
+                }
+            }
+            is DirectMessageListenerContainer -> {
+                if (expectedDirectConsumersPerQueue != null) {
+                    val actual = accessor.getPropertyValue("consumersPerQueue") as? Int
+                    if (actual != expectedDirectConsumersPerQueue) {
+                        violations += mismatch(
+                            checkId = checkId,
+                            severity = severity,
+                            beanName = beanName,
+                            propertyKey = "spring.rabbitmq.listener.direct.consumers-per-queue",
+                            expected = expectedDirectConsumersPerQueue.toString(),
+                            actual = actual?.toString() ?: "null",
+                            description = "Live RabbitMQ '$beanName' DirectMessageListenerContainer consumersPerQueue=$actual does not match configured spring.rabbitmq.listener.direct.consumers-per-queue=$expectedDirectConsumersPerQueue.",
+                        )
+                    }
+                }
+                if (expectedDirectPrefetch != null) {
+                    val actual = accessor.getPropertyValue("prefetchCount") as? Int
+                    if (actual != expectedDirectPrefetch) {
+                        violations += mismatch(
+                            checkId = checkId,
+                            severity = severity,
+                            beanName = beanName,
+                            propertyKey = "spring.rabbitmq.listener.direct.prefetch",
+                            expected = expectedDirectPrefetch.toString(),
+                            actual = actual?.toString() ?: "null",
+                            description = "Live RabbitMQ '$beanName' DirectMessageListenerContainer prefetchCount=$actual does not match configured spring.rabbitmq.listener.direct.prefetch=$expectedDirectPrefetch.",
+                        )
+                    }
+                }
+                if (expectedSimpleConcurrency != null || expectedSimpleMaxConcurrency != null || expectedSimplePrefetch != null) {
+                    val key = when {
+                        expectedSimpleConcurrency != null -> "spring.rabbitmq.listener.simple.concurrency"
+                        expectedSimpleMaxConcurrency != null -> "spring.rabbitmq.listener.simple.max-concurrency"
+                        else -> "spring.rabbitmq.listener.simple.prefetch"
+                    }
+                    violations += mismatch(
+                        checkId = checkId,
+                        severity = severity,
+                        beanName = beanName,
+                        propertyKey = key,
+                        expected = SimpleMessageListenerContainer::class.java.simpleName,
+                        actual = DirectMessageListenerContainer::class.java.simpleName,
+                        description = "spring.rabbitmq.listener.simple.* is configured, but live '$beanName' produces DirectMessageListenerContainer instead of SimpleMessageListenerContainer.",
+                    )
+                }
+            }
+        }
+
+        if (checkVirtualThreads) {
+            val taskExecutor = accessor.getPropertyValue("taskExecutor") as? Executor
+            if (!BuiltInLiveChecks.isVirtualThreadExecutor(taskExecutor)) {
+                violations += mismatch(
+                    checkId = checkId,
+                    severity = severity,
+                    beanName = beanName,
+                    propertyKey = "spring.threads.virtual.enabled",
+                    expected = "VirtualThreadTaskExecutor (or SimpleAsyncTaskExecutor with virtual threads)",
+                    actual = taskExecutor?.javaClass?.name ?: "null (platform default)",
+                    description = "spring.threads.virtual.enabled=true is set, but live RabbitMQ '$beanName' taskExecutor is ${taskExecutor?.javaClass?.simpleName ?: "null"} (platform threads) instead of a virtual-thread executor.",
+                )
+            }
+        }
+
+        return violations
+    }
+
+    private fun mismatch(
+        checkId: String,
+        severity: RuleSeverity,
+        beanName: String,
+        propertyKey: String,
+        expected: String,
+        actual: String,
+        description: String,
+    ): LiveVerificationViolation = LiveVerificationViolation(
+        checkId = checkId,
+        propertyKey = propertyKey,
+        expectedValue = expected,
+        actualValue = actual,
+        beanName = beanName,
+        description = description,
+        remediation = REMEDIATION,
+        severity = severity,
+    )
 }
 
 private object R2dbcLiveCheckHelper {

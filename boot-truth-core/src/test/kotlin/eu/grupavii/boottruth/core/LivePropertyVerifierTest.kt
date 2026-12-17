@@ -4,10 +4,17 @@ import com.fasterxml.jackson.annotation.JsonInclude
 import com.zaxxer.hikari.HikariDataSource
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.springframework.amqp.rabbit.config.DirectRabbitListenerContainerFactory
+import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory
+import org.springframework.boot.rsocket.server.RSocketServerCustomizer
+import org.springframework.boot.rsocket.server.RSocketServerFactory
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager
 import org.springframework.context.support.GenericApplicationContext
 import org.springframework.core.env.MapPropertySource
 import org.springframework.core.task.SimpleAsyncTaskExecutor
+import org.springframework.core.task.VirtualThreadTaskExecutor
+import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory
+import org.springframework.kafka.core.DefaultKafkaConsumerFactory
 import org.springframework.scheduling.concurrent.SimpleAsyncTaskScheduler
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler
@@ -407,6 +414,200 @@ class LivePropertyVerifierTest {
                 "spring.jackson.property-naming-strategy",
                 "spring.jackson.serialization.indent-output",
             )
+        }
+    }
+
+    @Test
+    fun `LIVE-AMQP-001 verifies RabbitMQ Simple and Direct listener factory concurrency, prefetch, and Virtual Threads with zero false positives`() {
+        val simpleProps = mapOf(
+            "spring.rabbitmq.listener.simple.concurrency" to "4",
+            "spring.rabbitmq.listener.simple.max-concurrency" to "10",
+            "spring.rabbitmq.listener.simple.prefetch" to "25",
+            "spring.threads.virtual.enabled" to "true",
+        )
+
+        // Zero false positive: bare factory with no spring.rabbitmq.listener.* configured
+        GenericApplicationContext().use { context ->
+            context.beanFactory.registerSingleton("rabbitListenerContainerFactory", SimpleRabbitListenerContainerFactory())
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Bare SimpleRabbitListenerContainerFactory misses concurrency, max-concurrency, prefetch, and virtual threads
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", simpleProps))
+            context.beanFactory.registerSingleton("rabbitListenerContainerFactory", SimpleRabbitListenerContainerFactory())
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations).hasSize(4)
+            assertThat(report.violations.map { it.checkId }).containsOnly("LIVE-AMQP-001")
+            assertThat(report.violations.map { it.propertyKey }).containsExactlyInAnyOrder(
+                "spring.rabbitmq.listener.simple.concurrency",
+                "spring.rabbitmq.listener.simple.max-concurrency",
+                "spring.rabbitmq.listener.simple.prefetch",
+                "spring.threads.virtual.enabled",
+            )
+        }
+
+        // Properly configured SimpleRabbitListenerContainerFactory passes cleanly
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", simpleProps))
+            context.beanFactory.registerSingleton(
+                "rabbitListenerContainerFactory",
+                SimpleRabbitListenerContainerFactory().apply {
+                    setConcurrentConsumers(4)
+                    setMaxConcurrentConsumers(10)
+                    setPrefetchCount(25)
+                    setTaskExecutor(VirtualThreadTaskExecutor("rabbit-simple-"))
+                },
+            )
+            context.refresh()
+
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // DirectRabbitListenerContainerFactory catches consumers-per-queue, prefetch, and Virtual Threads mismatches
+        val directProps = mapOf(
+            "spring.rabbitmq.listener.type" to "direct",
+            "spring.rabbitmq.listener.direct.consumers-per-queue" to "3",
+            "spring.rabbitmq.listener.direct.prefetch" to "15",
+            "spring.threads.virtual.enabled" to "true",
+        )
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", directProps))
+            context.beanFactory.registerSingleton("rabbitListenerContainerFactory", DirectRabbitListenerContainerFactory())
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations).hasSize(3)
+            assertThat(report.violations.map { it.checkId }).containsOnly("LIVE-AMQP-001")
+            assertThat(report.violations.map { it.propertyKey }).containsExactlyInAnyOrder(
+                "spring.rabbitmq.listener.direct.consumers-per-queue",
+                "spring.rabbitmq.listener.direct.prefetch",
+                "spring.threads.virtual.enabled",
+            )
+        }
+
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", directProps))
+            context.beanFactory.registerSingleton(
+                "rabbitListenerContainerFactory",
+                DirectRabbitListenerContainerFactory().apply {
+                    setConsumersPerQueue(3)
+                    setPrefetchCount(15)
+                    setTaskExecutor(SimpleAsyncTaskExecutor("rabbit-direct-").apply { setVirtualThreads(true) })
+                },
+            )
+            context.refresh()
+
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+    }
+
+    @Test
+    fun `LIVE-RSOCKET-001 catches missing RSocketServerCustomizer when fragment-size is set without embedded RSocketServerFactory`() {
+        // Zero false positive: no spring.rsocket.server.fragment-size configured
+        GenericApplicationContext().use { context ->
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Missing both RSocketServerFactory and RSocketServerCustomizer -> LIVE-RSOCKET-001 fires
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.rsocket.server.fragment-size" to "1MB"),
+                ),
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations).hasSize(1)
+            assertThat(report.violations.single().checkId).isEqualTo("LIVE-RSOCKET-001")
+            assertThat(report.violations.single().propertyKey).isEqualTo("spring.rsocket.server.fragment-size")
+        }
+
+        // Programmatic RSocketServerCustomizer registered -> passes cleanly
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.rsocket.server.fragment-size" to "1MB"),
+                ),
+            )
+            context.beanFactory.registerSingleton(
+                "rSocketServerCustomizer",
+                RSocketServerCustomizer { server -> server.fragment(1024 * 1024) },
+            )
+            context.refresh()
+
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Embedded RSocketServerFactory present -> passes cleanly even without a customizer bean
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.rsocket.server.fragment-size" to "1MB"),
+                ),
+            )
+            context.beanFactory.registerSingleton(
+                "rSocketServerFactory",
+                RSocketServerFactory { throw UnsupportedOperationException("unused in unit test") },
+            )
+            context.refresh()
+
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+    }
+
+    @Test
+    fun `LIVE-KAFKA-001 verifies Kafka listener concurrency via public createContainer API alongside Virtual Threads`() {
+        val props = mapOf(
+            "spring.kafka.listener.concurrency" to "4",
+            "spring.threads.virtual.enabled" to "true",
+        )
+        val consumerFactory = DefaultKafkaConsumerFactory<Any, Any>(emptyMap())
+
+        // Bare factory: concurrency=1 (default) != 4 and null listenerTaskExecutor
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", props))
+            context.beanFactory.registerSingleton(
+                "kafkaListenerContainerFactory",
+                ConcurrentKafkaListenerContainerFactory<Any, Any>().apply {
+                    setConsumerFactory(consumerFactory)
+                },
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations).hasSize(2)
+            assertThat(report.violations.map { it.checkId }).containsOnly("LIVE-KAFKA-001")
+            assertThat(report.violations.map { it.propertyKey }).containsExactlyInAnyOrder(
+                "spring.kafka.listener.concurrency",
+                "spring.threads.virtual.enabled",
+            )
+        }
+
+        // Configured factory: concurrency=4 and virtual-thread SimpleAsyncTaskExecutor passes cleanly
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", props))
+            context.beanFactory.registerSingleton(
+                "kafkaListenerContainerFactory",
+                ConcurrentKafkaListenerContainerFactory<Any, Any>().apply {
+                    setConsumerFactory(consumerFactory)
+                    setConcurrency(4)
+                    containerProperties.listenerTaskExecutor = SimpleAsyncTaskExecutor("kafka-vt-").apply {
+                        setVirtualThreads(true)
+                    }
+                },
+            )
+            context.refresh()
+
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
         }
     }
 }
