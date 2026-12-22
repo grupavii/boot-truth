@@ -18,9 +18,23 @@ import org.springframework.kafka.core.DefaultKafkaConsumerFactory
 import org.springframework.scheduling.concurrent.SimpleAsyncTaskScheduler
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler
+import jakarta.servlet.Filter
+import jakarta.servlet.http.HttpServletRequest
 import org.springframework.scheduling.config.FixedDelayTask
 import org.springframework.scheduling.config.FixedRateTask
 import org.springframework.scheduling.config.ScheduledTaskRegistrar
+import org.springframework.security.authentication.AuthenticationManager
+import org.springframework.security.oauth2.client.registration.ClientRegistration
+import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository
+import org.springframework.security.oauth2.client.registration.InMemoryReactiveClientRegistrationRepository
+import org.springframework.security.oauth2.core.AuthorizationGrantType
+import org.springframework.security.oauth2.jwt.JwtDecoder
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter
+import org.springframework.security.oauth2.server.resource.introspection.OpaqueTokenIntrospector
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter
+import org.springframework.security.web.DefaultSecurityFilterChain
+import org.springframework.security.web.SecurityFilterChain
 import tools.jackson.databind.DeserializationFeature
 import tools.jackson.databind.ObjectMapper
 import tools.jackson.databind.PropertyNamingStrategies
@@ -604,6 +618,223 @@ class LivePropertyVerifierTest {
                         setVirtualThreads(true)
                     }
                 },
+            )
+            context.refresh()
+
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+    }
+
+    @Test
+    fun `LIVE-OAUTH2-001 verifies JWT decoder, converter claims, opaque token introspector, and BearerTokenAuthenticationFilter wiring with zero false positives`() {
+        val dummySecurityChainWithoutBearer: SecurityFilterChain = DefaultSecurityFilterChain(
+            { _: HttpServletRequest -> true },
+            emptyList<Filter>(),
+        )
+        val bearerFilter = BearerTokenAuthenticationFilter(AuthenticationManager { it })
+        val securityChainWithBearer: SecurityFilterChain = DefaultSecurityFilterChain(
+            { _: HttpServletRequest -> true },
+            listOf(bearerFilter),
+        )
+        val dummyDecoder = JwtDecoder { throw UnsupportedOperationException("unused") }
+        val dummyIntrospector = OpaqueTokenIntrospector { throw UnsupportedOperationException("unused") }
+
+        // Zero-false-positive when spring.security.oauth2.resourceserver.* is not configured
+        GenericApplicationContext().use { context ->
+            context.beanFactory.registerSingleton("securityFilterChain", dummySecurityChainWithoutBearer)
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Missing JwtDecoder AND SecurityFilterChain without BearerTokenAuthenticationFilter
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.security.oauth2.resourceserver.jwt.audiences" to "billing-api"),
+                ),
+            )
+            context.beanFactory.registerSingleton("securityFilterChain", dummySecurityChainWithoutBearer)
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsOnly("LIVE-OAUTH2-001")
+            assertThat(report.violations).hasSize(2)
+            assertThat(report.violations.map { it.description }).anySatisfy {
+                assertThat(it).contains("JwtDecoder")
+            }.anySatisfy {
+                assertThat(it).contains("BearerTokenAuthenticationFilter")
+            }
+        }
+
+        // Bare custom JwtAuthenticationConverter ignoring principal-claim-name, authorities-claim-name, authority-prefix, and delimiter
+        val converterProps = mapOf(
+            "spring.security.oauth2.resourceserver.jwt.jwk-set-uri" to "https://idp.example.com/jwks",
+            "spring.security.oauth2.resourceserver.jwt.principal-claim-name" to "email",
+            "spring.security.oauth2.resourceserver.jwt.authorities-claim-name" to "roles",
+            "spring.security.oauth2.resourceserver.jwt.authority-prefix" to "ROLE_",
+            "spring.security.oauth2.resourceserver.jwt.authorities-claim-delimiter" to ",",
+        )
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", converterProps))
+            context.beanFactory.registerSingleton("jwtDecoder", dummyDecoder)
+            context.beanFactory.registerSingleton("securityFilterChain", securityChainWithBearer)
+            context.beanFactory.registerSingleton("jwtAuthenticationConverter", JwtAuthenticationConverter())
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsOnly("LIVE-OAUTH2-001")
+            assertThat(report.violations).hasSize(2)
+            assertThat(report.violations.map { it.propertyKey }).containsExactlyInAnyOrder(
+                "spring.security.oauth2.resourceserver.jwt.principal-claim-name",
+                "spring.security.oauth2.resourceserver.jwt.authorities-claim-name",
+            )
+        }
+
+        // Properly configured JwtDecoder + JwtAuthenticationConverter + SecurityFilterChain passes cleanly
+        val configuredConverter = JwtAuthenticationConverter().apply {
+            setPrincipalClaimName("email")
+            setJwtGrantedAuthoritiesConverter(
+                JwtGrantedAuthoritiesConverter().apply {
+                    setAuthoritiesClaimName("roles")
+                    setAuthorityPrefix("ROLE_")
+                    setAuthoritiesClaimDelimiter(",")
+                },
+            )
+        }
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", converterProps))
+            context.beanFactory.registerSingleton("jwtDecoder", dummyDecoder)
+            context.beanFactory.registerSingleton("securityFilterChain", securityChainWithBearer)
+            context.beanFactory.registerSingleton("jwtAuthenticationConverter", configuredConverter)
+            context.refresh()
+
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Opaque token missing introspector vs present introspector
+        val opaqueProps = mapOf(
+            "spring.security.oauth2.resourceserver.opaquetoken.client-id" to "api-client",
+            "spring.security.oauth2.resourceserver.opaquetoken.introspection-uri" to "https://idp.example.com/introspect",
+        )
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", opaqueProps))
+            context.beanFactory.registerSingleton("securityFilterChain", securityChainWithBearer)
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations).hasSize(1)
+            assertThat(report.violations.single().checkId).isEqualTo("LIVE-OAUTH2-001")
+            assertThat(report.violations.single().description).contains("OpaqueTokenIntrospector")
+        }
+
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", opaqueProps))
+            context.beanFactory.registerSingleton("opaqueTokenIntrospector", dummyIntrospector)
+            context.beanFactory.registerSingleton("securityFilterChain", securityChainWithBearer)
+            context.refresh()
+
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+    }
+
+    @Test
+    fun `LIVE-OAUTH2-002 verifies live ClientRegistrationRepository and ReactiveClientRegistrationRepository against configured YAML registrations`() {
+        val props = mapOf(
+            "spring.security.oauth2.client.registration.okta.client-id" to "expected-client-id",
+            "spring.security.oauth2.client.registration.okta.authorization-grant-type" to "client_credentials",
+            "spring.security.oauth2.client.registration.okta.redirect-uri" to "https://app.example.com/callback",
+            "spring.security.oauth2.client.registration.github.client-id" to "gh-client-id",
+        )
+
+        // Zero-false-positive when spring.security.oauth2.client.* is not configured
+        GenericApplicationContext().use { context ->
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Missing repository bean completely
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", props))
+            context.beanFactory.registerSingleton(
+                "securityFilterChain",
+                DefaultSecurityFilterChain({ _: HttpServletRequest -> true }, emptyList<Filter>()),
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations).hasSize(1)
+            assertThat(report.violations.single().checkId).isEqualTo("LIVE-OAUTH2-002")
+            assertThat(report.violations.single().description).contains("ClientRegistrationRepository")
+        }
+
+        // Custom repository missing 'github' and having drifted client-id / grant-type / redirect-uri for 'okta'
+        val driftedOkta = ClientRegistration.withRegistrationId("okta")
+            .clientId("stale-hardcoded-id")
+            .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+            .redirectUri("https://old.example.com/callback")
+            .authorizationUri("https://okta.example.com/authorize")
+            .tokenUri("https://okta.example.com/token")
+            .build()
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", props))
+            context.beanFactory.registerSingleton(
+                "securityFilterChain",
+                DefaultSecurityFilterChain({ _: HttpServletRequest -> true }, emptyList<Filter>()),
+            )
+            context.beanFactory.registerSingleton(
+                "clientRegistrationRepository",
+                InMemoryClientRegistrationRepository(driftedOkta),
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsOnly("LIVE-OAUTH2-002")
+            assertThat(report.violations.map { it.propertyKey }).containsExactlyInAnyOrder(
+                "spring.security.oauth2.client.registration.okta.client-id",
+                "spring.security.oauth2.client.registration.okta.authorization-grant-type",
+                "spring.security.oauth2.client.registration.okta.redirect-uri",
+                "spring.security.oauth2.client.registration.github",
+            )
+        }
+
+        // Properly matching Servlet and Reactive repositories pass cleanly
+        val matchingOkta = ClientRegistration.withRegistrationId("okta")
+            .clientId("expected-client-id")
+            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
+            .redirectUri("https://app.example.com/callback")
+            .tokenUri("https://okta.example.com/token")
+            .build()
+        val matchingGithub = ClientRegistration.withRegistrationId("github")
+            .clientId("gh-client-id")
+            .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
+            .tokenUri("https://github.com/login/oauth/access_token")
+            .build()
+
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", props))
+            context.beanFactory.registerSingleton(
+                "securityFilterChain",
+                DefaultSecurityFilterChain({ _: HttpServletRequest -> true }, emptyList<Filter>()),
+            )
+            context.beanFactory.registerSingleton(
+                "clientRegistrationRepository",
+                InMemoryClientRegistrationRepository(matchingOkta, matchingGithub),
+            )
+            context.refresh()
+
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", props))
+            context.beanFactory.registerSingleton(
+                "securityFilterChain",
+                DefaultSecurityFilterChain({ _: HttpServletRequest -> true }, emptyList<Filter>()),
+            )
+            context.beanFactory.registerSingleton(
+                "reactiveClientRegistrationRepository",
+                InMemoryReactiveClientRegistrationRepository(matchingOkta, matchingGithub),
             )
             context.refresh()
 

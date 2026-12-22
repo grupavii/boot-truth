@@ -12,6 +12,9 @@ dependencies {
     compileOnly(libs.spring.boot.starter.actuator)
     compileOnly(libs.r2dbc.pool)
     compileOnly(libs.jackson.databind)
+    compileOnly(libs.spring.boot.starter.webmvc)
+    compileOnly(libs.spring.boot.starter.security.oauth2.resource.server)
+    compileOnly(libs.spring.boot.starter.security.oauth2.client)
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.hikaricp)
     testImplementation(libs.spring.boot.starter.cache)
@@ -19,4 +22,7 @@ dependencies {
     testImplementation(libs.spring.boot.starter.rabbitmq)
     testImplementation(libs.spring.boot.starter.rsocket)
     testImplementation(libs.jackson.databind)
+    testImplementation(libs.spring.boot.starter.webmvc)
+    testImplementation(libs.spring.boot.starter.security.oauth2.resource.server)
+    testImplementation(libs.spring.boot.starter.security.oauth2.client)
 }

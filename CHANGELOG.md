@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **OAuth2 Resource Server / JWT guard & live verification (`BT-OAUTH2-001`, `LIVE-OAUTH2-001`):** Catches missing `spring-boot-starter-security-oauth2-resource-server`, custom `@Bean JwtDecoder` / `ReactiveJwtDecoder` / `OpaqueTokenIntrospector` back-offs, orphaned `jwt.audiences` / `jws-algorithms` without `jwk-set-uri` / `issuer-uri` / `public-key-location`, `opaquetoken.client-id` without `introspection-uri`, custom `@Bean JwtAuthenticationConverter` / `ReactiveJwtAuthenticationConverter` ignoring YAML claim/prefix/delimiter settings (verified via public `Jwt` conversion API), and custom `@Bean SecurityFilterChain` beans forgetting `.oauth2ResourceServer(...)` (`BearerTokenAuthenticationFilter` wiring check), with paired unit + real Spring Boot `4.2.0` Servlet and Reactive proof tests (`OAuth2ResourceServerTrapTest`).
+- **OAuth2 Client guard & live verification (`BT-OAUTH2-002`, `LIVE-OAUTH2-002`):** Catches missing `spring-boot-starter-security-oauth2-client`, custom `@Bean ClientRegistrationRepository` / `ReactiveClientRegistrationRepository` shadowing or drifting configured `spring.security.oauth2.client.registration.<id>.*` (`client-id`, `authorization-grant-type`, `redirect-uri`), and `provider.*` configured without a valid `registration.*` entry (e.g., YAML typo `registrations`), with paired unit + real Spring Boot `4.2.0` Servlet and Reactive proof tests (`OAuth2ClientTrapTest`).
+
+### Fixed
+- **`Boot3To4PackageMap` OAuth2 package relocations:** Updated Spring Boot 3 → 4 OAuth2 Resource Server relocations to the authentic Boot 4 package `org.springframework.boot.security.oauth2.server.resource.autoconfigure.` (including dropping the legacy `.servlet.` subpackage) and mapped `OAuth2ClientAutoConfiguration` from `.client.servlet.` to `.client.autoconfigure.`.
+
 ---
 
 ## [0.5.0] — 2026-12-17

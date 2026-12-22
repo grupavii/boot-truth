@@ -62,8 +62,10 @@ object Boot3To4PackageMap {
         PackageRelocation("org.springframework.boot.autoconfigure.integration.", "org.springframework.boot.integration.autoconfigure.", "spring-boot-starter-integration"),
 
         // Security & OAuth2
+        PackageRelocation("org.springframework.boot.autoconfigure.security.oauth2.client.servlet.OAuth2ClientAutoConfiguration", "org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientAutoConfiguration", "spring-boot-starter-security-oauth2-client"),
         PackageRelocation("org.springframework.boot.autoconfigure.security.oauth2.client.", "org.springframework.boot.security.oauth2.client.autoconfigure.", "spring-boot-starter-security-oauth2-client"),
-        PackageRelocation("org.springframework.boot.autoconfigure.security.oauth2.resource.", "org.springframework.boot.security.oauth2.resource.autoconfigure.", "spring-boot-starter-security-oauth2-resource-server"),
+        PackageRelocation("org.springframework.boot.autoconfigure.security.oauth2.resource.servlet.", "org.springframework.boot.security.oauth2.server.resource.autoconfigure.", "spring-boot-starter-security-oauth2-resource-server"),
+        PackageRelocation("org.springframework.boot.autoconfigure.security.oauth2.resource.", "org.springframework.boot.security.oauth2.server.resource.autoconfigure.", "spring-boot-starter-security-oauth2-resource-server"),
         PackageRelocation("org.springframework.boot.autoconfigure.security.oauth2.server.", "org.springframework.boot.security.oauth2.authorization.server.autoconfigure.", "spring-boot-starter-security-oauth2-authorization-server"),
         PackageRelocation("org.springframework.boot.autoconfigure.security.saml2.", "org.springframework.boot.security.saml2.autoconfigure.", "spring-boot-starter-security-saml2"),
         PackageRelocation("org.springframework.boot.autoconfigure.security.", "org.springframework.boot.security.autoconfigure.", "spring-boot-starter-security"),

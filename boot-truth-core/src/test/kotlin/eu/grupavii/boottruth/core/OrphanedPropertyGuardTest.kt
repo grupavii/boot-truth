@@ -934,4 +934,209 @@ class OrphanedPropertyGuardTest {
         }
         assertThat(OrphanedPropertyGuard().inspect(liquibaseEnv, matchedBoot3Report).hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-OAUTH2-001 catches orphaned OAuth2 Resource Server JWT and opaque-token config across Boot 4 Servlet, Reactive, and Boot 3 with zero false positives`() {
+        val jwtEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.security.oauth2.resourceserver.jwt.jwk-set-uri" to "https://idp.example.com/.well-known/jwks.json",
+                        "spring.security.oauth2.resourceserver.jwt.audiences" to "payments-api",
+                    ),
+                ),
+            )
+        }
+        val opaqueEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.security.oauth2.resourceserver.opaquetoken.introspection-uri" to "https://idp.example.com/oauth2/introspect",
+                        "spring.security.oauth2.resourceserver.opaquetoken.client-id" to "svc-client",
+                    ),
+                ),
+            )
+        }
+
+        fun reportWithWebSecurity(): ConditionEvaluationReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+
+        // Zero-false-positive: nothing configured under spring.security.oauth2.resourceserver.*
+        val customDecoderBackOffReport = reportWithWebSecurity().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.security.oauth2.server.resource.autoconfigure.JwtDecoderConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean customJwtDecoder"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(StandardEnvironment(), customDecoderBackOffReport).hasViolations).isFalse()
+
+        // Zero-false-positive: only converter claim properties configured (consumed by JwtConverterConfiguration, not JwtDecoderConfiguration)
+        val converterOnlyEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.security.oauth2.resourceserver.jwt.authorities-claim-name" to "roles"),
+                ),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(converterOnlyEnv, customDecoderBackOffReport).hasViolations).isFalse()
+
+        // Boot 4 enclosing class back-off (custom @Bean JwtDecoder kills jwk-set-uri / audiences)
+        val backOff = OrphanedPropertyGuard().inspect(jwtEnv, customDecoderBackOffReport)
+        assertThat(backOff.violations).hasSize(1)
+        assertThat(backOff.violations.single().rule.id).isEqualTo("BT-OAUTH2-001")
+        assertThat(backOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        assertThat(backOff.violations.single().unmetReasons.single()).contains("customJwtDecoder")
+
+        // Missing spring-boot-starter-security-oauth2-resource-server
+        val absent = OrphanedPropertyGuard().inspect(jwtEnv, reportWithWebSecurity())
+        assertThat(absent.violations).hasSize(1)
+        assertThat(absent.violations.single().rule.id).isEqualTo("BT-OAUTH2-001")
+        assertThat(absent.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+
+        // Passes cleanly when Boot 4 Servlet JWT decoder matches
+        val matchedServletJwt = reportWithWebSecurity().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.security.oauth2.server.resource.autoconfigure.JwtDecoderConfiguration#jwtDecoderByJwkKeySetUri",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(jwtEnv, matchedServletJwt).hasViolations).isFalse()
+
+        // Passes cleanly when Boot 4 Reactive JWT decoder matches
+        val matchedReactiveJwt = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.security.autoconfigure.web.reactive.ReactiveWebSecurityAutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "org.springframework.boot.security.oauth2.server.resource.autoconfigure.reactive.ReactiveJwtDecoderConfiguration#reactiveJwtDecoderByJwkKeySetUri",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(jwtEnv, matchedReactiveJwt).hasViolations).isFalse()
+
+        // Passes cleanly when Boot 4 Opaque Token introspector matches
+        val matchedOpaque = reportWithWebSecurity().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.security.oauth2.server.resource.autoconfigure.OpaqueTokenIntrospectionConfiguration#opaqueTokenIntrospector",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(opaqueEnv, matchedOpaque).hasViolations).isFalse()
+
+        // Compatible with Boot 3 nested OAuth2ResourceServerJwtConfiguration$JwtDecoderConfiguration
+        val matchedBoot3Jwt = reportWithWebSecurity().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.autoconfigure.security.oauth2.resource.servlet.OAuth2ResourceServerJwtConfiguration\$JwtDecoderConfiguration#jwtDecoderByJwkKeySetUri",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(jwtEnv, matchedBoot3Jwt).hasViolations).isFalse()
+    }
+
+    @Test
+    fun `BT-OAUTH2-002 catches orphaned OAuth2 Client properties across Boot 4 Servlet, Reactive, and Boot 3 with zero false positives`() {
+        val clientEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.security.oauth2.client.registration.okta.client-id" to "my-client",
+                        "spring.security.oauth2.client.provider.okta.issuer-uri" to "https://okta.example.com",
+                    ),
+                ),
+            )
+        }
+
+        fun reportWithWebSecurity(): ConditionEvaluationReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+
+        // Zero-false-positive when spring.security.oauth2.client.* is not configured
+        val customRepoBackOffReport = reportWithWebSecurity().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientConfigurations\$ClientRegistrationRepositoryConfiguration#clientRegistrationRepository",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean customClientRegistrationRepository"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(StandardEnvironment(), customRepoBackOffReport).hasViolations).isFalse()
+
+        // Boot 4 method back-off (custom ClientRegistrationRepository bean)
+        val backOff = OrphanedPropertyGuard().inspect(clientEnv, customRepoBackOffReport)
+        assertThat(backOff.violations).hasSize(1)
+        assertThat(backOff.violations.single().rule.id).isEqualTo("BT-OAUTH2-002")
+        assertThat(backOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        assertThat(backOff.violations.single().unmetReasons.single()).contains("customClientRegistrationRepository")
+
+        // Enclosing class back-off (provider.* set without registration.*)
+        val providerOnlyEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.security.oauth2.client.provider.keycloak.issuer-uri" to "https://kc.example.com"),
+                ),
+            )
+        }
+        val providerOnlyReport = reportWithWebSecurity().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientConfigurations\$ClientRegistrationRepositoryConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("ClientsConfiguredCondition did not find registered clients"),
+            )
+        }
+        val providerBackOff = OrphanedPropertyGuard().inspect(providerOnlyEnv, providerOnlyReport)
+        assertThat(providerBackOff.violations).hasSize(1)
+        assertThat(providerBackOff.violations.single().rule.id).isEqualTo("BT-OAUTH2-002")
+        assertThat(providerBackOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+
+        // Missing Boot 4 starter
+        val absent = OrphanedPropertyGuard().inspect(clientEnv, reportWithWebSecurity())
+        assertThat(absent.violations).hasSize(1)
+        assertThat(absent.violations.single().rule.id).isEqualTo("BT-OAUTH2-002")
+        assertThat(absent.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+
+        // Passes cleanly when Boot 4 Servlet ClientRegistrationRepositoryConfiguration matches
+        val matchedServlet = reportWithWebSecurity().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientConfigurations\$ClientRegistrationRepositoryConfiguration#clientRegistrationRepository",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(clientEnv, matchedServlet).hasViolations).isFalse()
+
+        // Passes cleanly when Boot 4 Reactive ReactiveClientRegistrationRepositoryConfiguration matches
+        val matchedReactive = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.security.autoconfigure.web.reactive.ReactiveWebSecurityAutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "org.springframework.boot.security.oauth2.client.autoconfigure.reactive.ReactiveOAuth2ClientConfigurations\$ReactiveClientRegistrationRepositoryConfiguration",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(clientEnv, matchedReactive).hasViolations).isFalse()
+    }
 }

@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration
 import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
 import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration
+import org.springframework.boot.test.context.FilteredClassLoader
 import org.springframework.boot.test.context.runner.ReactiveWebApplicationContextRunner
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner
 import org.springframework.context.annotation.Bean
@@ -86,6 +87,7 @@ class SecurityServletVsReactiveTrapTest {
     @Test
     fun `Boot 3-to-4 migration trap 1 — excluding only SecurityAutoConfiguration breaks UserDetailsServiceAutoConfiguration with missing SecurityProperties`() {
         WebApplicationContextRunner()
+            .withClassLoader(FilteredClassLoader("org.springframework.security.oauth2"))
             .withConfiguration(
                 AutoConfigurations.of(
                     UserDetailsServiceAutoConfiguration::class.java,

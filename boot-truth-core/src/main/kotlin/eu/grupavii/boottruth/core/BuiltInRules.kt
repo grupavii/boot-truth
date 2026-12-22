@@ -189,6 +189,50 @@ object BuiltInRules {
         disabledWhenPropertyValues = mapOf("spring.liquibase.enabled" to "false"),
     )
 
+    val OAUTH2_RESOURCE_SERVER_BACKOFF = PropertyConsumerRule(
+        id = "BT-OAUTH2-001",
+        propertyPrefixes = listOf(
+            "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+            "spring.security.oauth2.resourceserver.jwt.issuer-uri",
+            "spring.security.oauth2.resourceserver.jwt.public-key-location",
+            "spring.security.oauth2.resourceserver.jwt.jws-algorithms",
+            "spring.security.oauth2.resourceserver.jwt.jws-algorithm",
+            "spring.security.oauth2.resourceserver.jwt.audiences",
+            "spring.security.oauth2.resourceserver.opaquetoken",
+        ),
+        expectedConsumers = listOf(
+            "JwtDecoderConfiguration#jwtDecoderByJwkKeySetUri",
+            "JwtDecoderConfiguration#jwtDecoderByPublicKeyValue",
+            "JwtDecoderConfiguration#jwtDecoderByIssuerUri",
+            "OpaqueTokenIntrospectionConfiguration#opaqueTokenIntrospector",
+            "OpaqueTokenIntrospectionClientConfiguration#opaqueTokenIntrospector",
+            "ReactiveJwtDecoderConfiguration#reactiveJwtDecoderByJwkKeySetUri",
+            "ReactiveJwtDecoderConfiguration#reactiveJwtDecoderByPublicKeyValue",
+            "ReactiveJwtDecoderConfiguration#reactiveJwtDecoderByIssuerUri",
+            "ReactiveOAuth2ResourceServerJwkConfiguration\$JwtConfiguration#jwtDecoderByJwkKeySetUri",
+            "ReactiveOAuth2ResourceServerJwkConfiguration\$JwtConfiguration#jwtDecoderByPublicKeyValue",
+            "ReactiveOAuth2ResourceServerJwkConfiguration\$JwtConfiguration#jwtDecoderByIssuerUri",
+            "ReactiveOpaqueTokenIntrospectionClientConfiguration#reactiveOpaqueTokenIntrospector",
+            "ReactiveOAuth2ResourceServerOpaqueTokenConfiguration\$OpaqueTokenIntrospectionClientConfiguration#opaqueTokenIntrospector",
+        ),
+        description = "spring.security.oauth2.resourceserver.* decoder or opaque-token properties are configured, but Spring Boot's OAuth2 Resource Server decoder/introspector auto-configuration did not match (commonly triggered in Spring Boot 4 by omitting spring-boot-starter-security-oauth2-resource-server, defining a custom @Bean JwtDecoder / ReactiveJwtDecoder / OpaqueTokenIntrospector that silently drops YAML audiences/issuer/JWS settings, configuring jwt.audiences/jws-algorithms without jwk-set-uri/issuer-uri/public-key-location, or configuring opaquetoken.client-id without introspection-uri).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-security-oauth2-resource-server, customize decoders via JwkSetUriJwtDecoderBuilderCustomizer / OAuth2TokenValidator<Jwt> / SpringOpaqueTokenIntrospectorBuilderCustomizer instead of replacing the bean (or mark auxiliary beans with @Bean(defaultCandidate = false)), and ensure jwk-set-uri/issuer-uri/public-key-location (or opaquetoken.introspection-uri) is set.",
+        severity = RuleSeverity.ERROR,
+    )
+
+    val OAUTH2_CLIENT_BACKOFF = PropertyConsumerRule(
+        id = "BT-OAUTH2-002",
+        propertyPrefixes = listOf("spring.security.oauth2.client"),
+        expectedConsumers = listOf(
+            "OAuth2ClientConfigurations\$ClientRegistrationRepositoryConfiguration#clientRegistrationRepository",
+            "ReactiveOAuth2ClientConfigurations\$ReactiveClientRegistrationRepositoryConfiguration",
+            "OAuth2ClientRegistrationRepositoryConfiguration#clientRegistrationRepository",
+        ),
+        description = "spring.security.oauth2.client.* properties are configured, but Spring Boot's ClientRegistrationRepository auto-configuration did not match (commonly triggered in Spring Boot 4 by omitting spring-boot-starter-security-oauth2-client, defining a custom @Bean ClientRegistrationRepository / ReactiveClientRegistrationRepository that silently ignores YAML registrations, or configuring provider.* without a matching registration.* entry).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-security-oauth2-client, verify at least one spring.security.oauth2.client.registration.<id>.* entry is defined (not misspelled as registrations), and remove or mark auxiliary ClientRegistrationRepository beans with @Bean(defaultCandidate = false) unless intentionally replacing YAML registrations.",
+        severity = RuleSeverity.ERROR,
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -208,5 +252,7 @@ object BuiltInRules {
         JACKSON2_BRIDGE_BACKOFF,
         FLYWAY_BACKOFF,
         LIQUIBASE_BACKOFF,
+        OAUTH2_RESOURCE_SERVER_BACKOFF,
+        OAUTH2_CLIENT_BACKOFF,
     )
 }

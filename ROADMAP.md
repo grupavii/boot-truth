@@ -90,8 +90,8 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 ## v0.6.0 — Enterprise Pack, Fleet Diff & Runtime Visibility 🚧
 
 ### Enterprise & Regulated Workload Rules
-- [ ] OAuth2 Resource Server / JWT (`spring.security.oauth2.resourceserver.*`) rule & live check
-- [ ] OAuth2 Client (`spring.security.oauth2.client.*`) rule & live check
+- [x] OAuth2 Resource Server / JWT (`spring.security.oauth2.resourceserver.*`) rule & live check (`BT-OAUTH2-001`, `LIVE-OAUTH2-001`)
+- [x] OAuth2 Client (`spring.security.oauth2.client.*`) rule & live check (`BT-OAUTH2-002`, `LIVE-OAUTH2-002`)
 - [ ] TLS / mTLS SSL Bundles (`spring.ssl.bundle.*`, `server.ssl.bundle`) rule & live check
 - [ ] OpenTelemetry Tracing & Logging (`management.otlp.tracing.*`, `management.otlp.logging.*`) rules & live checks
 - [ ] HTTP Clients (`RestClient` / `WebClient` customizer & SSL/timeout back-off) rules

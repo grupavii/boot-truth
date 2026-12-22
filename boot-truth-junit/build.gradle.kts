@@ -21,6 +21,8 @@ dependencies {
     testImplementation(libs.spring.boot.starter.webflux)
     testImplementation(libs.spring.boot.starter.rsocket)
     testImplementation(libs.spring.boot.starter.security)
+    testImplementation(libs.spring.boot.starter.security.oauth2.resource.server)
+    testImplementation(libs.spring.boot.starter.security.oauth2.client)
     testImplementation(libs.spring.boot.starter.kafka)
     testImplementation(libs.spring.boot.starter.rabbitmq)
     testImplementation(libs.spring.boot.starter.r2dbc)

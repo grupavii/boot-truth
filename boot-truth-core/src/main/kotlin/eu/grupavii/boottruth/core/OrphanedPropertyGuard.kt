@@ -184,8 +184,7 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
         }
 
         if (backedOffReasons.isNotEmpty()) {
-            val hasAncestorBackOff = backedOffReasons.any { "Ancestor " in it && " did not match" in it }
-            val reasons = if (hasAncestorBackOff && enclosingClassPatterns.isNotEmpty()) {
+            val reasons = if (enclosingClassPatterns.isNotEmpty()) {
                 (collectEnclosingBackOffReasons(enclosingClassPatterns, outcomesBySource) + backedOffReasons).distinct()
             } else {
                 backedOffReasons

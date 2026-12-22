@@ -105,7 +105,19 @@ class ConditionsDiffEngineTest {
             Boot3To4PackageMap.canonicalize(
                 "org.springframework.boot.autoconfigure.security.oauth2.resource.servlet.OAuth2ResourceServerAutoConfiguration",
             ),
-        ).isEqualTo("org.springframework.boot.security.oauth2.resource.autoconfigure.servlet.OAuth2ResourceServerAutoConfiguration")
+        ).isEqualTo("org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerAutoConfiguration")
+
+        assertThat(
+            Boot3To4PackageMap.canonicalize(
+                "org.springframework.boot.autoconfigure.security.oauth2.resource.reactive.ReactiveOAuth2ResourceServerAutoConfiguration",
+            ),
+        ).isEqualTo("org.springframework.boot.security.oauth2.server.resource.autoconfigure.reactive.ReactiveOAuth2ResourceServerAutoConfiguration")
+
+        assertThat(
+            Boot3To4PackageMap.canonicalize(
+                "org.springframework.boot.autoconfigure.security.oauth2.client.servlet.OAuth2ClientAutoConfiguration",
+            ),
+        ).isEqualTo("org.springframework.boot.security.oauth2.client.autoconfigure.OAuth2ClientAutoConfiguration")
 
         assertThat(Boot3To4PackageMap.relocations.size).isGreaterThanOrEqualTo(50)
     }
