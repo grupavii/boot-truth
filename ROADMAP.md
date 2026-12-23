@@ -93,7 +93,7 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 - [x] OAuth2 Resource Server / JWT (`spring.security.oauth2.resourceserver.*`) rule & live check (`BT-OAUTH2-001`, `LIVE-OAUTH2-001`)
 - [x] OAuth2 Client (`spring.security.oauth2.client.*`) rule & live check (`BT-OAUTH2-002`, `LIVE-OAUTH2-002`)
 - [x] TLS / mTLS SSL Bundles (`spring.ssl.bundle.*`, `server.ssl.bundle`) rule & live check (`BT-SSL-001`, `LIVE-SSL-001`)
-- [ ] OpenTelemetry Tracing & Logging (`management.otlp.tracing.*`, `management.otlp.logging.*`) rules & live checks
+- [x] OpenTelemetry Tracing & Logging (`management.otlp.tracing.*` / `management.opentelemetry.tracing.export.otlp.*`, `management.otlp.logging.*` / `management.opentelemetry.logging.export.otlp.*`) rules & live checks (`BT-OBS-003`, `BT-OBS-004`, `LIVE-OBS-002`, `LIVE-OBS-003`)
 - [ ] HTTP Clients (`RestClient` / `WebClient` customizer & SSL/timeout back-off) rules
 - [ ] Resilience4j auto-configuration back-off rule
 

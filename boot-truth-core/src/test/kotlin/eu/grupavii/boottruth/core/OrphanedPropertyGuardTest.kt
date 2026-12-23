@@ -1211,4 +1211,127 @@ class OrphanedPropertyGuardTest {
         assertThat(OrphanedPropertyGuard().inspect(springBundleEnv, matchedReport).hasViolations).isFalse()
         assertThat(OrphanedPropertyGuard().inspect(serverBundleEnv, matchedReport).hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-OBS-003 and BT-OBS-004 catch orphaned OTLP tracing and logging config across Boot 4_1+ and legacy keys with zero false positives`() {
+        val tracingBoot41Env = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("management.opentelemetry.tracing.export.otlp.endpoint" to "http://otel:4318/v1/traces"),
+                ),
+            )
+        }
+        val tracingLegacyEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("management.otlp.tracing.endpoint" to "http://otel:4318/v1/traces"),
+                ),
+            )
+        }
+        val loggingBoot41Env = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("management.opentelemetry.logging.export.otlp.endpoint" to "http://otel:4318/v1/logs"),
+                ),
+            )
+        }
+        val loggingLegacyEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("management.otlp.logging.endpoint" to "http://otel:4318/v1/logs"),
+                ),
+            )
+        }
+
+        val backedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.micrometer.tracing.opentelemetry.autoconfigure.otlp.OtlpTracingConfigurations\$Exporters",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnBean did not find OtlpTracingConnectionDetails"),
+            )
+            recordConditionEvaluation(
+                "org.springframework.boot.opentelemetry.autoconfigure.logging.otlp.OtlpLoggingConfigurations\$Exporters",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnBean did not find OtlpLoggingConnectionDetails"),
+            )
+        }
+
+        // Zero-false-positive when nothing configured
+        assertThat(OrphanedPropertyGuard().inspect(StandardEnvironment(), backedOffReport).hasViolations).isFalse()
+
+        // Tracing back-off on both Boot 4.1+ and legacy Boot 3/4.0 keys
+        for (env in listOf(tracingBoot41Env, tracingLegacyEnv)) {
+            val result = OrphanedPropertyGuard().inspect(env, backedOffReport)
+            assertThat(result.violations).hasSize(1)
+            assertThat(result.violations.single().rule.id).isEqualTo("BT-OBS-003")
+            assertThat(result.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        }
+
+        // Logging back-off on both Boot 4.1+ and legacy Boot 3/4.0 keys
+        for (env in listOf(loggingBoot41Env, loggingLegacyEnv)) {
+            val result = OrphanedPropertyGuard().inspect(env, backedOffReport)
+            assertThat(result.violations).hasSize(1)
+            assertThat(result.violations.single().rule.id).isEqualTo("BT-OBS-004")
+            assertThat(result.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        }
+
+        // Zero-false-positive when explicitly disabled via any Spring Boot toggle
+        val disabledTracingEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "management.opentelemetry.tracing.export.otlp.endpoint" to "http://otel:4318/v1/traces",
+                        "management.tracing.export.otlp.enabled" to "false",
+                    ),
+                ),
+            )
+        }
+        val disabledLoggingEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "management.opentelemetry.logging.export.otlp.endpoint" to "http://otel:4318/v1/logs",
+                        "management.logging.export.otlp.enabled" to "false",
+                    ),
+                ),
+            )
+        }
+        val disabledOtelGlobalEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "management.opentelemetry.tracing.export.otlp.endpoint" to "http://otel:4318/v1/traces",
+                        "management.opentelemetry.logging.export.otlp.endpoint" to "http://otel:4318/v1/logs",
+                        "management.opentelemetry.enabled" to "false",
+                    ),
+                ),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(disabledTracingEnv, backedOffReport).hasViolations).isFalse()
+        assertThat(OrphanedPropertyGuard().inspect(disabledLoggingEnv, backedOffReport).hasViolations).isFalse()
+        assertThat(OrphanedPropertyGuard().inspect(disabledOtelGlobalEnv, backedOffReport).hasViolations).isFalse()
+
+        // Passes cleanly when Boot 4 exporters match
+        val matchedReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.micrometer.tracing.opentelemetry.autoconfigure.otlp.OtlpTracingConfigurations\$Exporters#otlpHttpSpanExporter",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "org.springframework.boot.opentelemetry.autoconfigure.logging.otlp.OtlpLoggingConfigurations\$Exporters#otlpGrpcLogRecordExporter",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(tracingBoot41Env, matchedReport).hasViolations).isFalse()
+        assertThat(OrphanedPropertyGuard().inspect(loggingBoot41Env, matchedReport).hasViolations).isFalse()
+    }
 }

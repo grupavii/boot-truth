@@ -244,6 +244,53 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
+    val OBSERVABILITY_OTLP_TRACING_BACKOFF = PropertyConsumerRule(
+        id = "BT-OBS-003",
+        propertyPrefixes = listOf(
+            "management.otlp.tracing",
+            "management.opentelemetry.tracing.export.otlp",
+        ),
+        expectedConsumers = listOf(
+            "OtlpTracingConfigurations\$Exporters#otlpHttpSpanExporter",
+            "OtlpTracingConfigurations\$Exporters#otlpGrpcSpanExporter",
+            "OtlpAutoConfiguration#otlpHttpSpanExporter",
+            "OtlpAutoConfiguration#otlpGrpcSpanExporter",
+        ),
+        description = "OTLP tracing export properties are configured, but Spring Boot's OTLP SpanExporter auto-configuration did not match (commonly triggered in Spring Boot 4.1+ by keeping legacy management.otlp.tracing.* keys instead of management.opentelemetry.tracing.export.otlp.*, omitting spring-boot-starter-opentelemetry / opentelemetry-exporter-otlp, configuring headers/timeout/transport without an endpoint, or defining a custom @Bean OtlpHttpSpanExporter / OtlpGrpcSpanExporter).",
+        remediation = "In Spring Boot 4.1+, migrate legacy management.otlp.tracing.* properties to management.opentelemetry.tracing.export.otlp.* (and management.tracing.export.otlp.enabled), ensure org.springframework.boot:spring-boot-starter-opentelemetry is on the classpath, configure management.opentelemetry.tracing.export.otlp.endpoint (or shared management.opentelemetry.otlp.endpoint), and customize exporters via OtlpHttpSpanExporterBuilderCustomizer / OtlpGrpcSpanExporterBuilderCustomizer instead of defining a custom exporter bean.",
+        severity = RuleSeverity.ERROR,
+        disabledWhenPropertyValues = mapOf(
+            "management.opentelemetry.enabled" to "false",
+            "management.tracing.enabled" to "false",
+            "management.tracing.export.enabled" to "false",
+            "management.tracing.export.otlp.enabled" to "false",
+            "management.otlp.tracing.export.enabled" to "false",
+        ),
+    )
+
+    val OBSERVABILITY_OTLP_LOGGING_BACKOFF = PropertyConsumerRule(
+        id = "BT-OBS-004",
+        propertyPrefixes = listOf(
+            "management.otlp.logging",
+            "management.opentelemetry.logging.export.otlp",
+        ),
+        expectedConsumers = listOf(
+            "OtlpLoggingConfigurations\$Exporters#otlpHttpLogRecordExporter",
+            "OtlpLoggingConfigurations\$Exporters#otlpGrpcLogRecordExporter",
+            "OtlpLoggingAutoConfiguration#otlpHttpLogRecordExporter",
+            "OtlpLoggingAutoConfiguration#otlpGrpcLogRecordExporter",
+        ),
+        description = "OTLP logging export properties are configured, but Spring Boot's OTLP LogRecordExporter auto-configuration did not match (commonly triggered in Spring Boot 4.1+ by keeping legacy management.otlp.logging.* keys instead of management.opentelemetry.logging.export.otlp.*, omitting spring-boot-starter-opentelemetry / opentelemetry-exporter-otlp, configuring headers/timeout/transport without an endpoint, or defining a custom @Bean OtlpHttpLogRecordExporter / OtlpGrpcLogRecordExporter).",
+        remediation = "In Spring Boot 4.1+, migrate legacy management.otlp.logging.* properties to management.opentelemetry.logging.export.otlp.* (and management.logging.export.otlp.enabled), ensure org.springframework.boot:spring-boot-starter-opentelemetry is on the classpath, configure management.opentelemetry.logging.export.otlp.endpoint (or shared management.opentelemetry.otlp.endpoint), and customize exporters via OtlpHttpLogRecordExporterBuilderCustomizer / OtlpGrpcLogRecordExporterBuilderCustomizer instead of defining a custom exporter bean.",
+        severity = RuleSeverity.ERROR,
+        disabledWhenPropertyValues = mapOf(
+            "management.opentelemetry.enabled" to "false",
+            "management.logging.export.enabled" to "false",
+            "management.logging.export.otlp.enabled" to "false",
+            "management.otlp.logging.export.enabled" to "false",
+        ),
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -266,5 +313,7 @@ object BuiltInRules {
         OAUTH2_RESOURCE_SERVER_BACKOFF,
         OAUTH2_CLIENT_BACKOFF,
         SSL_BUNDLES_BACKOFF,
+        OBSERVABILITY_OTLP_TRACING_BACKOFF,
+        OBSERVABILITY_OTLP_LOGGING_BACKOFF,
     )
 }

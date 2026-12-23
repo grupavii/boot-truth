@@ -32,6 +32,7 @@ dependencies {
     testImplementation(libs.jackson2.databind)
     testImplementation(libs.micrometer.registry.prometheus)
     testImplementation(libs.micrometer.registry.otlp)
+    testImplementation(libs.opentelemetry.exporter.otlp)
     testImplementation(libs.r2dbc.h2)
     testImplementation(libs.r2dbc.pool)
     testImplementation(libs.caffeine)

@@ -2,6 +2,10 @@ package eu.grupavii.boottruth.core
 
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.zaxxer.hikari.HikariDataSource
+import io.opentelemetry.exporter.otlp.http.logs.OtlpHttpLogRecordExporter
+import io.opentelemetry.exporter.otlp.http.trace.OtlpHttpSpanExporter
+import io.opentelemetry.exporter.otlp.logs.OtlpGrpcLogRecordExporter
+import io.opentelemetry.exporter.otlp.trace.OtlpGrpcSpanExporter
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.amqp.rabbit.config.DirectRabbitListenerContainerFactory
@@ -963,6 +967,109 @@ class LivePropertyVerifierTest {
             context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", validProps))
             context.beanFactory.registerSingleton("sslBundleRegistry", validRegistry)
             context.beanFactory.registerSingleton("webServerFactory", validFactory)
+            context.refresh()
+
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+    }
+
+    @Test
+    fun `LIVE-OBS-002 and LIVE-OBS-003 verify live OTLP SpanExporter and LogRecordExporter presence, transport parity, SSL bundle, and disable toggles`() {
+        // Zero-false-positive when nothing configured
+        GenericApplicationContext().use { context ->
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Legacy Boot 3/4.0 keys with zero live exporters emit helpful Boot 4.1+ rename hint
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "management.otlp.tracing.endpoint" to "http://otel:4318/v1/traces",
+                        "management.otlp.logging.endpoint" to "http://otel:4318/v1/logs",
+                    ),
+                ),
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsExactlyInAnyOrder("LIVE-OBS-002", "LIVE-OBS-003")
+            assertThat(report.violations).allSatisfy { v ->
+                assertThat(v.description).contains("management.opentelemetry.")
+            }
+        }
+
+        // Transport mismatch (grpc configured, HTTP exporter registered) + missing SSL bundle
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "management.opentelemetry.tracing.export.otlp.endpoint" to "http://otel:4317",
+                        "management.opentelemetry.tracing.export.otlp.transport" to "grpc",
+                        "management.opentelemetry.tracing.export.otlp.ssl.bundle" to "missing-otlp-bundle",
+                        "management.opentelemetry.logging.export.otlp.endpoint" to "http://otel:4317",
+                        "management.opentelemetry.logging.export.otlp.transport" to "grpc",
+                        "management.opentelemetry.logging.export.otlp.ssl.bundle" to "missing-otlp-bundle",
+                    ),
+                ),
+            )
+            context.beanFactory.registerSingleton("sslBundleRegistry", DefaultSslBundleRegistry())
+            context.beanFactory.registerSingleton("otlpHttpSpanExporter", OtlpHttpSpanExporter.builder().build())
+            context.beanFactory.registerSingleton("otlpHttpLogRecordExporter", OtlpHttpLogRecordExporter.builder().build())
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsOnly("LIVE-OBS-002", "LIVE-OBS-003")
+            assertThat(report.violations.map { it.propertyKey }).containsExactlyInAnyOrder(
+                "management.opentelemetry.tracing.export.otlp.transport",
+                "management.opentelemetry.tracing.export.otlp.ssl.bundle",
+                "management.opentelemetry.logging.export.otlp.transport",
+                "management.opentelemetry.logging.export.otlp.ssl.bundle",
+            )
+        }
+
+        // Matching gRPC exporters + valid SSL bundle pass cleanly
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "management.opentelemetry.tracing.export.otlp.endpoint" to "http://otel:4317",
+                        "management.opentelemetry.tracing.export.otlp.transport" to "grpc",
+                        "management.opentelemetry.tracing.export.otlp.ssl.bundle" to "otel-mtls",
+                        "management.opentelemetry.logging.export.otlp.endpoint" to "http://otel:4317",
+                        "management.opentelemetry.logging.export.otlp.transport" to "grpc",
+                        "management.opentelemetry.logging.export.otlp.ssl.bundle" to "otel-mtls",
+                    ),
+                ),
+            )
+            context.beanFactory.registerSingleton(
+                "sslBundleRegistry",
+                DefaultSslBundleRegistry("otel-mtls", SslBundle.of(SslStoreBundle.NONE)),
+            )
+            context.beanFactory.registerSingleton("otlpGrpcSpanExporter", OtlpGrpcSpanExporter.builder().build())
+            context.beanFactory.registerSingleton("otlpGrpcLogRecordExporter", OtlpGrpcLogRecordExporter.builder().build())
+            context.refresh()
+
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Disabled toggles produce zero false positives even with zero exporters
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "management.opentelemetry.tracing.export.otlp.endpoint" to "http://otel:4318/v1/traces",
+                        "management.tracing.export.otlp.enabled" to "false",
+                        "management.opentelemetry.logging.export.otlp.endpoint" to "http://otel:4318/v1/logs",
+                        "management.logging.export.otlp.enabled" to "false",
+                    ),
+                ),
+            )
             context.refresh()
 
             assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
