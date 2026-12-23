@@ -8,6 +8,14 @@ import org.springframework.amqp.rabbit.config.DirectRabbitListenerContainerFacto
 import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory
 import org.springframework.boot.rsocket.server.RSocketServerCustomizer
 import org.springframework.boot.rsocket.server.RSocketServerFactory
+import org.springframework.boot.ssl.DefaultSslBundleRegistry
+import org.springframework.boot.ssl.SslBundle
+import org.springframework.boot.ssl.SslBundleKey
+import org.springframework.boot.ssl.SslOptions
+import org.springframework.boot.ssl.SslStoreBundle
+import org.springframework.boot.web.server.AbstractConfigurableWebServerFactory
+import org.springframework.boot.web.server.Ssl
+import java.security.KeyStore
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager
 import org.springframework.context.support.GenericApplicationContext
 import org.springframework.core.env.MapPropertySource
@@ -836,6 +844,125 @@ class LivePropertyVerifierTest {
                 "reactiveClientRegistrationRepository",
                 InMemoryReactiveClientRegistrationRepository(matchingOkta, matchingGithub),
             )
+            context.refresh()
+
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+    }
+
+    @Test
+    fun `LIVE-SSL-001 verifies SslBundles presence, YAML bundle options, keystore or truststore, server ssl bundle, SNI, and WebServerFactory mTLS wiring with zero false positives`() {
+        val emptyKeyStore = KeyStore.getInstance(KeyStore.getDefaultType()).apply { load(null, null) }
+        val emptyTrustStore = KeyStore.getInstance(KeyStore.getDefaultType()).apply { load(null, null) }
+
+        class StubWebServerFactory : AbstractConfigurableWebServerFactory()
+
+        // Zero-false-positive when no SSL bundle properties are configured
+        GenericApplicationContext().use { context ->
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Zero-false-positive when only server.ssl.bundle is configured with server.ssl.enabled=false (e.g. local dev)
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "server.ssl.bundle" to "missing-in-dev",
+                        "server.ssl.enabled" to "false",
+                    ),
+                ),
+            )
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Missing SslBundles bean completely
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.ssl.bundle.pem.mtls.keystore.certificate" to "classpath:client.crt"),
+                ),
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations).hasSize(1)
+            assertThat(report.violations.single().checkId).isEqualTo("LIVE-SSL-001")
+            assertThat(report.violations.single().description).contains("SslBundles")
+        }
+
+        // Custom SslBundles missing 'missing-bundle', drifting protocol/enabled-protocols/ciphers & missing keystore/truststore on 'mtls',
+        // dangling server.ssl.bundle + SNI bundle, and WebServerFactory dropping server.ssl.bundle & client-auth
+        val driftedProps = mapOf(
+            "spring.ssl.bundle.pem.mtls.protocol" to "TLSv1.3",
+            "spring.ssl.bundle.pem.mtls.options.enabled-protocols" to "TLSv1.3",
+            "spring.ssl.bundle.pem.mtls.options.ciphers" to "TLS_AES_256_GCM_SHA384",
+            "spring.ssl.bundle.pem.mtls.keystore.certificate" to "classpath:client.crt",
+            "spring.ssl.bundle.pem.mtls.truststore.certificate" to "classpath:ca.crt",
+            "spring.ssl.bundle.jks.missing-bundle.keystore.location" to "classpath:missing.p12",
+            "server.ssl.bundle" to "dangling-web-bundle",
+            "server.ssl.client-auth" to "need",
+            "server.ssl.server-name-bundles[0].server-name" to "api.example.com",
+            "server.ssl.server-name-bundles[0].bundle" to "dangling-sni-bundle",
+        )
+        val driftedRegistry = DefaultSslBundleRegistry(
+            "mtls",
+            SslBundle.of(SslStoreBundle.NONE, SslBundleKey.NONE, SslOptions.NONE, "TLSv1.2"),
+        )
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", driftedProps))
+            context.beanFactory.registerSingleton("customSslBundles", driftedRegistry)
+            context.beanFactory.registerSingleton("webServerFactory", StubWebServerFactory())
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsOnly("LIVE-SSL-001")
+            assertThat(report.violations.map { it.propertyKey }).containsExactlyInAnyOrder(
+                "spring.ssl.bundle.pem.mtls.protocol",
+                "spring.ssl.bundle.pem.mtls.options.enabled-protocols",
+                "spring.ssl.bundle.pem.mtls.options.ciphers",
+                "spring.ssl.bundle.pem.mtls.keystore",
+                "spring.ssl.bundle.pem.mtls.truststore",
+                "spring.ssl.bundle.jks.missing-bundle",
+                "server.ssl.bundle", // missing from SslBundles
+                "server.ssl.bundle", // not applied on WebServerFactory
+                "server.ssl.client-auth",
+                "server.ssl.server-name-bundles[0].bundle",
+            )
+        }
+
+        // Properly configured SslBundles + WebServerFactory passes cleanly
+        val validProps = mapOf(
+            "spring.ssl.bundle.pem.mtls.protocol" to "TLSv1.3",
+            "spring.ssl.bundle.pem.mtls.options.enabled-protocols" to "TLSv1.3",
+            "spring.ssl.bundle.pem.mtls.options.ciphers" to "TLS_AES_256_GCM_SHA384",
+            "spring.ssl.bundle.pem.mtls.keystore.certificate" to "classpath:client.crt",
+            "spring.ssl.bundle.pem.mtls.truststore.certificate" to "classpath:ca.crt",
+            "server.ssl.bundle" to "mtls",
+            "server.ssl.client-auth" to "need",
+            "server.ssl.server-name-bundles[0].server-name" to "api.example.com",
+            "server.ssl.server-name-bundles[0].bundle" to "mtls",
+        )
+        val validBundle = SslBundle.of(
+            SslStoreBundle.of(emptyKeyStore, null, emptyTrustStore),
+            SslBundleKey.NONE,
+            SslOptions.of(arrayOf("TLS_AES_256_GCM_SHA384"), arrayOf("TLSv1.3")),
+            "TLSv1.3",
+        )
+        val validRegistry = DefaultSslBundleRegistry("mtls", validBundle)
+        val validFactory = StubWebServerFactory().apply {
+            ssl = Ssl.forBundle("mtls").apply {
+                clientAuth = Ssl.ClientAuth.NEED
+            }
+            sslBundles = validRegistry
+        }
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", validProps))
+            context.beanFactory.registerSingleton("sslBundleRegistry", validRegistry)
+            context.beanFactory.registerSingleton("webServerFactory", validFactory)
             context.refresh()
 
             assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()

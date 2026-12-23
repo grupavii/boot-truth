@@ -106,6 +106,7 @@
         { "value": "BT-LIQUIBASE-001", "description": "spring.liquibase.* orphaned (missing spring-boot-starter-liquibase, custom SpringLiquibase bean, or missing JDBC DataSource)." },
         { "value": "BT-OAUTH2-001", "description": "spring.security.oauth2.resourceserver.* decoder/opaque-token config orphaned (missing starter, custom JwtDecoder/OpaqueTokenIntrospector, or missing jwk-set-uri/introspection-uri)." },
         { "value": "BT-OAUTH2-002", "description": "spring.security.oauth2.client.* orphaned (missing spring-boot-starter-security-oauth2-client, custom ClientRegistrationRepository, or provider without registration)." },
+        { "value": "BT-SSL-001", "description": "TLS/mTLS SSL bundle properties (spring.ssl.bundle.*, server.ssl.bundle) orphaned due to custom SslBundles/SslBundleRegistry bean or excluded SslAutoConfiguration." },
         { "value": "BT-CLASSIC-001", "description": "Spring Boot 4 classic migration bridge JARs detected on classpath." }
       ]
     },
@@ -126,7 +127,8 @@
         { "value": "LIVE-OBS-001", "description": "Verify live OtlpMeterRegistry / PrometheusMeterRegistry instead of SimpleMeterRegistry fallback." },
         { "value": "LIVE-JACKSON-001", "description": "Verify live Jackson 3 JsonMapper / ObjectMapper reflects configured spring.jackson.* settings." },
         { "value": "LIVE-OAUTH2-001", "description": "Verify live OAuth2 Resource Server JwtDecoder/OpaqueTokenIntrospector, JWT converter claim mapping, and BearerTokenAuthenticationFilter wiring." },
-        { "value": "LIVE-OAUTH2-002", "description": "Verify live ClientRegistrationRepository / ReactiveClientRegistrationRepository contains all configured spring.security.oauth2.client.registration.* entries." }
+        { "value": "LIVE-OAUTH2-002", "description": "Verify live ClientRegistrationRepository / ReactiveClientRegistrationRepository contains all configured spring.security.oauth2.client.registration.* entries." },
+        { "value": "LIVE-SSL-001", "description": "Verify live SslBundles registrations, protocol/cipher options, keystore/truststore presence, certificate validity via SslInfo, server.ssl.bundle/SNI resolution, and WebServerFactory mTLS wiring." }
       ]
     }
   ]

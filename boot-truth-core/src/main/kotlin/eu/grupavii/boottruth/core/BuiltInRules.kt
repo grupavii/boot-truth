@@ -233,6 +233,17 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
+    val SSL_BUNDLES_BACKOFF = PropertyConsumerRule(
+        id = "BT-SSL-001",
+        propertyPrefixes = listOf("spring.ssl.bundle", "server.ssl.bundle"),
+        expectedConsumers = listOf(
+            "SslAutoConfiguration#sslBundleRegistry",
+        ),
+        description = "TLS/mTLS SSL bundle properties (spring.ssl.bundle.* or server.ssl.bundle) are configured, but Spring Boot's SslAutoConfiguration#sslBundleRegistry did not match (commonly triggered by a custom @Bean SslBundles or SslBundleRegistry bean silently shadowing all YAML PEM/JKS bundle definitions, or by excluding SslAutoConfiguration).",
+        remediation = "Register programmatic SSL bundles via an SslBundleRegistrar bean instead of defining a custom SslBundles / SslBundleRegistry bean (or mark auxiliary beans with @Bean(defaultCandidate = false)), and ensure SslAutoConfiguration is not excluded.",
+        severity = RuleSeverity.ERROR,
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -254,5 +265,6 @@ object BuiltInRules {
         LIQUIBASE_BACKOFF,
         OAUTH2_RESOURCE_SERVER_BACKOFF,
         OAUTH2_CLIENT_BACKOFF,
+        SSL_BUNDLES_BACKOFF,
     )
 }

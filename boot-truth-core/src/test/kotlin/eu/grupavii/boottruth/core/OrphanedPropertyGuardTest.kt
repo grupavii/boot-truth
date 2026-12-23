@@ -1139,4 +1139,76 @@ class OrphanedPropertyGuardTest {
         }
         assertThat(OrphanedPropertyGuard().inspect(clientEnv, matchedReactive).hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-SSL-001 catches orphaned spring ssl bundle and server ssl bundle config with zero false positives`() {
+        val springBundleEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.ssl.bundle.pem.payments-mtls.keystore.certificate" to "classpath:certs/client.crt",
+                        "spring.ssl.bundle.pem.payments-mtls.truststore.certificate" to "classpath:certs/ca.crt",
+                    ),
+                ),
+            )
+        }
+        val serverBundleEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("server.ssl.bundle" to "web-tls"),
+                ),
+            )
+        }
+
+        val customRegistryBackOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.autoconfigure.ssl.SslAutoConfiguration#sslBundleRegistry",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean customSslBundles"),
+            )
+        }
+
+        // Zero-false-positive when no SSL bundle properties are configured
+        assertThat(OrphanedPropertyGuard().inspect(StandardEnvironment(), customRegistryBackOffReport).hasViolations).isFalse()
+
+        // Custom @Bean SslBundles / SslBundleRegistry causes SslAutoConfiguration#sslBundleRegistry to back off
+        val springBackOff = OrphanedPropertyGuard().inspect(springBundleEnv, customRegistryBackOffReport)
+        assertThat(springBackOff.violations).hasSize(1)
+        assertThat(springBackOff.violations.single().rule.id).isEqualTo("BT-SSL-001")
+        assertThat(springBackOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        assertThat(springBackOff.violations.single().unmetReasons.single()).contains("customSslBundles")
+
+        val serverBackOff = OrphanedPropertyGuard().inspect(serverBundleEnv, customRegistryBackOffReport)
+        assertThat(serverBackOff.violations).hasSize(1)
+        assertThat(serverBackOff.violations.single().rule.id).isEqualTo("BT-SSL-001")
+        assertThat(serverBackOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+
+        // Explicit exclusion of SslAutoConfiguration
+        val excludedReport = newReport().apply {
+            recordExclusions(listOf("org.springframework.boot.autoconfigure.ssl.SslAutoConfiguration"))
+        }
+        val excluded = OrphanedPropertyGuard().inspect(springBundleEnv, excludedReport)
+        assertThat(excluded.violations).hasSize(1)
+        assertThat(excluded.violations.single().rule.id).isEqualTo("BT-SSL-001")
+        assertThat(excluded.violations.single().consumerStatus).isEqualTo(ConsumerStatus.EXCLUDED)
+
+        // Missing from report
+        val absent = OrphanedPropertyGuard().inspect(springBundleEnv, newReport())
+        assertThat(absent.violations).hasSize(1)
+        assertThat(absent.violations.single().rule.id).isEqualTo("BT-SSL-001")
+        assertThat(absent.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+
+        // Passes cleanly when SslAutoConfiguration#sslBundleRegistry matched
+        val matchedReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.autoconfigure.ssl.SslAutoConfiguration#sslBundleRegistry",
+                DummyCondition(),
+                ConditionOutcome.match("@ConditionalOnMissingBean did not find any beans"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(springBundleEnv, matchedReport).hasViolations).isFalse()
+        assertThat(OrphanedPropertyGuard().inspect(serverBundleEnv, matchedReport).hasViolations).isFalse()
+    }
 }
