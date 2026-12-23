@@ -1334,4 +1334,115 @@ class OrphanedPropertyGuardTest {
         assertThat(OrphanedPropertyGuard().inspect(tracingBoot41Env, matchedReport).hasViolations).isFalse()
         assertThat(OrphanedPropertyGuard().inspect(loggingBoot41Env, matchedReport).hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-HTTP-001, BT-HTTP-002, and BT-HTTP-003 catch orphaned HTTP client settings, imperative factory, and reactive connector config with zero false positives`() {
+        val clientsEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.http.clients.connect-timeout" to "2s",
+                        "spring.http.clients.read-timeout" to "5s",
+                        "spring.http.clients.ssl.bundle" to "partner-mtls",
+                    ),
+                ),
+            )
+        }
+        val imperativeEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.http.clients.imperative.factory" to "jdk"),
+                ),
+            )
+        }
+        val reactiveEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.http.clients.reactive.connector" to "reactor"),
+                ),
+            )
+        }
+
+        val backedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.http.client.autoconfigure.HttpClientAutoConfiguration#httpClientSettings",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean customHttpClientSettings"),
+            )
+            recordConditionEvaluation(
+                "org.springframework.boot.http.client.autoconfigure.imperative.ImperativeHttpClientAutoConfiguration#clientHttpRequestFactoryBuilder",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean customRequestFactoryBuilder"),
+            )
+            recordConditionEvaluation(
+                "org.springframework.boot.http.client.autoconfigure.reactive.ReactiveHttpClientAutoConfiguration#clientHttpConnectorBuilder",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean customConnectorBuilder"),
+            )
+        }
+
+        // Zero-false-positive when no HTTP client properties are configured
+        assertThat(OrphanedPropertyGuard().inspect(StandardEnvironment(), backedOffReport).hasViolations).isFalse()
+
+        // BT-HTTP-001 catches backed-off HttpClientSettings and absent Boot 4 starter
+        val settingsBackOff = OrphanedPropertyGuard().inspect(clientsEnv, backedOffReport)
+        assertThat(settingsBackOff.violations.map { it.rule.id }).containsExactly("BT-HTTP-001")
+        assertThat(settingsBackOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+
+        val settingsAbsent = OrphanedPropertyGuard().inspect(clientsEnv, newReport())
+        assertThat(settingsAbsent.violations.map { it.rule.id }).containsExactly("BT-HTTP-001")
+        assertThat(settingsAbsent.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+
+        // BT-HTTP-002 catches imperative factory back-off even when HttpClientSettings matched
+        val settingsOnlyMatchedReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.http.client.autoconfigure.HttpClientAutoConfiguration#httpClientSettings",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "org.springframework.boot.http.client.autoconfigure.imperative.ImperativeHttpClientAutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("NotReactiveWebApplicationCondition found reactive web application"),
+            )
+            recordConditionEvaluation(
+                "org.springframework.boot.http.client.autoconfigure.reactive.ReactiveHttpClientAutoConfiguration#clientHttpConnectorBuilder",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean customConnectorBuilder"),
+            )
+        }
+        val impBackOff = OrphanedPropertyGuard().inspect(imperativeEnv, settingsOnlyMatchedReport)
+        assertThat(impBackOff.violations.map { it.rule.id }).containsExactly("BT-HTTP-002")
+        assertThat(impBackOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+
+        // BT-HTTP-003 catches reactive connector back-off even when HttpClientSettings matched
+        val reactBackOff = OrphanedPropertyGuard().inspect(reactiveEnv, settingsOnlyMatchedReport)
+        assertThat(reactBackOff.violations.map { it.rule.id }).containsExactly("BT-HTTP-003")
+        assertThat(reactBackOff.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+
+        // Passes cleanly when all three consumers match
+        val allMatchedReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.http.client.autoconfigure.HttpClientAutoConfiguration#httpClientSettings",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "org.springframework.boot.http.client.autoconfigure.imperative.ImperativeHttpClientAutoConfiguration#clientHttpRequestFactoryBuilder",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "org.springframework.boot.http.client.autoconfigure.reactive.ReactiveHttpClientAutoConfiguration#clientHttpConnectorBuilder",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(clientsEnv, allMatchedReport).hasViolations).isFalse()
+        assertThat(OrphanedPropertyGuard().inspect(imperativeEnv, allMatchedReport).hasViolations).isFalse()
+        assertThat(OrphanedPropertyGuard().inspect(reactiveEnv, allMatchedReport).hasViolations).isFalse()
+    }
 }

@@ -19,6 +19,8 @@ dependencies {
     testImplementation(libs.spring.boot.starter.liquibase)
     testImplementation(libs.spring.boot.starter.webmvc)
     testImplementation(libs.spring.boot.starter.webflux)
+    testImplementation(libs.spring.boot.starter.restclient)
+    testImplementation(libs.spring.boot.starter.webclient)
     testImplementation(libs.spring.boot.starter.rsocket)
     testImplementation(libs.spring.boot.starter.security)
     testImplementation(libs.spring.boot.starter.security.oauth2.resource.server)

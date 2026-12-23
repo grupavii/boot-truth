@@ -72,7 +72,7 @@ object Boot3To4PackageMap {
 
         // Web, Clients & Servers
         PackageRelocation("org.springframework.boot.autoconfigure.web.servlet.", "org.springframework.boot.webmvc.autoconfigure.", "spring-boot-starter-webmvc"),
-        PackageRelocation("org.springframework.boot.autoconfigure.web.reactive.function.client.", "org.springframework.boot.webclient.autoconfigure.", "spring-boot-starter-webflux"),
+        PackageRelocation("org.springframework.boot.autoconfigure.web.reactive.function.client.", "org.springframework.boot.webclient.autoconfigure.", "spring-boot-starter-webclient"),
         PackageRelocation("org.springframework.boot.autoconfigure.web.reactive.", "org.springframework.boot.webflux.autoconfigure.", "spring-boot-starter-webflux"),
         PackageRelocation("org.springframework.boot.autoconfigure.web.client.", "org.springframework.boot.restclient.autoconfigure.", "spring-boot-starter-restclient"),
         PackageRelocation("org.springframework.boot.autoconfigure.web.embedded.", "org.springframework.boot.web.server.autoconfigure.", "spring-boot-starter-webmvc / webflux"),

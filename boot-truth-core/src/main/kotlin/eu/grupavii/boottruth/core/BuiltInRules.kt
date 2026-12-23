@@ -291,6 +291,54 @@ object BuiltInRules {
         ),
     )
 
+    val HTTP_CLIENT_SETTINGS_BACKOFF = PropertyConsumerRule(
+        id = "BT-HTTP-001",
+        propertyPrefixes = listOf(
+            "spring.http.clients",
+            "spring.http.client",
+            "spring.http.reactiveclient",
+        ),
+        expectedConsumers = listOf(
+            "HttpClientAutoConfiguration#httpClientSettings",
+            "ClientHttpConnectorAutoConfiguration#clientHttpConnectorSettings",
+            "ClientHttpRequestFactoryAutoConfiguration#clientHttpRequestFactorySettings",
+            "HttpClientAutoConfiguration#clientHttpRequestFactorySettings",
+        ),
+        description = "HTTP client settings (spring.http.clients.*, spring.http.client.*, or spring.http.reactiveclient.*) are configured, but Spring Boot's HttpClientSettings auto-configuration did not match (commonly triggered in Spring Boot 4 by omitting modular spring-boot-starter-restclient / spring-boot-starter-webclient since spring-boot-starter-webmvc and webflux no longer include them, or by defining a custom @Bean HttpClientSettings).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-restclient (for RestClient / RestTemplate) or org.springframework.boot:spring-boot-starter-webclient (for WebClient), migrate Boot 3 spring.http.client.* / spring.http.reactiveclient.* keys to spring.http.clients.*, and customize clients via RestClientCustomizer / WebClientCustomizer instead of overriding HttpClientSettings.",
+        severity = RuleSeverity.ERROR,
+    )
+
+    val HTTP_CLIENT_IMPERATIVE_BACKOFF = PropertyConsumerRule(
+        id = "BT-HTTP-002",
+        propertyPrefixes = listOf(
+            "spring.http.clients.imperative",
+            "spring.http.client.factory",
+        ),
+        expectedConsumers = listOf(
+            "ImperativeHttpClientAutoConfiguration#clientHttpRequestFactoryBuilder",
+            "HttpClientAutoConfiguration#clientHttpRequestFactoryBuilder",
+        ),
+        description = "Imperative HTTP client factory properties (spring.http.clients.imperative.* or spring.http.client.factory) are configured, but ImperativeHttpClientAutoConfiguration#clientHttpRequestFactoryBuilder did not match (commonly triggered in a reactive WebFlux app via NotReactiveWebApplicationCondition, by a custom @Bean ClientHttpRequestFactoryBuilder, or by missing spring-boot-starter-restclient).",
+        remediation = "In reactive WebFlux apps, configure spring.http.clients.reactive.connector instead of imperative factory settings; in servlet/non-reactive apps, add spring-boot-starter-restclient and customize via ClientHttpRequestFactoryBuilderCustomizer instead of defining a custom ClientHttpRequestFactoryBuilder bean.",
+        severity = RuleSeverity.ERROR,
+    )
+
+    val HTTP_CLIENT_REACTIVE_BACKOFF = PropertyConsumerRule(
+        id = "BT-HTTP-003",
+        propertyPrefixes = listOf(
+            "spring.http.clients.reactive",
+            "spring.http.reactiveclient.connector",
+        ),
+        expectedConsumers = listOf(
+            "ReactiveHttpClientAutoConfiguration#clientHttpConnectorBuilder",
+            "ClientHttpConnectorAutoConfiguration#clientHttpConnectorBuilder",
+        ),
+        description = "Reactive HTTP client connector properties (spring.http.clients.reactive.* or spring.http.reactiveclient.connector) are configured, but ReactiveHttpClientAutoConfiguration#clientHttpConnectorBuilder did not match (commonly triggered by missing spring-boot-starter-webclient or a reactive connector library, or by a custom @Bean ClientHttpConnectorBuilder).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-webclient alongside a supported reactive HTTP client (Reactor Netty, Jetty, Apache HttpComponents, or JDK HttpClient), and customize via ClientHttpConnectorBuilderCustomizer instead of defining a custom ClientHttpConnectorBuilder bean.",
+        severity = RuleSeverity.ERROR,
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -315,5 +363,8 @@ object BuiltInRules {
         SSL_BUNDLES_BACKOFF,
         OBSERVABILITY_OTLP_TRACING_BACKOFF,
         OBSERVABILITY_OTLP_LOGGING_BACKOFF,
+        HTTP_CLIENT_SETTINGS_BACKOFF,
+        HTTP_CLIENT_IMPERATIVE_BACKOFF,
+        HTTP_CLIENT_REACTIVE_BACKOFF,
     )
 }

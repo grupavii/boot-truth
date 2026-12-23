@@ -10,6 +10,9 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.amqp.rabbit.config.DirectRabbitListenerContainerFactory
 import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory
+import org.springframework.boot.http.client.HttpClientSettings
+import org.springframework.boot.http.client.HttpCookieHandling
+import org.springframework.boot.http.client.HttpRedirects
 import org.springframework.boot.rsocket.server.RSocketServerCustomizer
 import org.springframework.boot.rsocket.server.RSocketServerFactory
 import org.springframework.boot.ssl.DefaultSslBundleRegistry
@@ -1070,6 +1073,68 @@ class LivePropertyVerifierTest {
                     ),
                 ),
             )
+            context.refresh()
+
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+    }
+
+    @Test
+    fun `LIVE-HTTP-001 verifies HttpClientSettings timeouts, redirects, cookie-handling, ssl bundle, and legacy Boot 3 key drift with zero false positives`() {
+        val props = mapOf(
+            "spring.http.clients.connect-timeout" to "2s",
+            "spring.http.clients.read-timeout" to "5s",
+            "spring.http.clients.redirects" to "dont-follow",
+            "spring.http.clients.cookie-handling" to "disable",
+            "spring.http.clients.ssl.bundle" to "partner-mtls",
+        )
+
+        // Zero-false-positive when no HTTP client properties are configured
+        GenericApplicationContext().use { context ->
+            context.beanFactory.registerSingleton("httpClientSettings", HttpClientSettings.defaults())
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Missing HttpClientSettings bean completely
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", props))
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations).hasSize(1)
+            assertThat(report.violations.single().checkId).isEqualTo("LIVE-HTTP-001")
+            assertThat(report.violations.single().description).contains("HttpClientSettings")
+        }
+
+        // Bare default HttpClientSettings ignoring all configured properties
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", props))
+            context.beanFactory.registerSingleton("customHttpClientSettings", HttpClientSettings.defaults())
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsOnly("LIVE-HTTP-001")
+            assertThat(report.violations.map { it.propertyKey }).containsExactlyInAnyOrder(
+                "spring.http.clients.connect-timeout",
+                "spring.http.clients.read-timeout",
+                "spring.http.clients.redirects",
+                "spring.http.clients.cookie-handling",
+                "spring.http.clients.ssl.bundle",
+            )
+        }
+
+        // Properly applied HttpClientSettings passes cleanly
+        val configuredSettings = HttpClientSettings.defaults()
+            .withConnectTimeout(Duration.ofSeconds(2))
+            .withReadTimeout(Duration.ofSeconds(5))
+            .withRedirects(HttpRedirects.DONT_FOLLOW)
+            .withCookieHandling(HttpCookieHandling.DISABLE)
+            .withSslBundle(SslBundle.of(SslStoreBundle.NONE))
+
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", props))
+            context.beanFactory.registerSingleton("httpClientSettings", configuredSettings)
             context.refresh()
 
             assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
