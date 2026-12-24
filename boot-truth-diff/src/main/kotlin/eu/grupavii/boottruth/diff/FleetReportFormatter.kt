@@ -9,10 +9,14 @@ object FleetReportFormatter {
         "markdown", "md" -> formatMarkdown(report)
         "json" -> formatJson(report)
         "attestation" -> formatAttestationJson(report)
+        "sarif" -> formatSarif(report)
         else -> throw IllegalArgumentException(
-            "Unsupported BootTruth fleet diff format '$format'. Supported values: text, markdown (md), json, attestation.",
+            "Unsupported BootTruth fleet diff format '$format'. Supported values: text, markdown (md), json, attestation, sarif.",
         )
     }
+
+    fun formatSarif(report: FleetDiffReport, objectMapper: ObjectMapper = ObjectMapper()): String =
+        SarifReportFormatter.formatFleet(report, objectMapper)
 
     fun formatText(report: FleetDiffReport): String = buildString {
         appendLine("BootTruth Fleet Conditions Diff Report - ${report.verdict}")

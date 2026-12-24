@@ -121,8 +121,9 @@ class BootTruthDiffMojo : AbstractMojo() {
         )
         val report = engine.diff(baselineSnapshot, targetSnapshot)
 
+        val targetUri = targetFile.name.ifBlank { "target-conditions.json" }
         val rendered = try {
-            DiffReportFormatter.format(report, format)
+            DiffReportFormatter.format(report, format, targetArtifactUri = targetUri)
         } catch (ex: IllegalArgumentException) {
             throw MojoExecutionException(ex.message ?: "Invalid BootTruth diff format.", ex)
         }

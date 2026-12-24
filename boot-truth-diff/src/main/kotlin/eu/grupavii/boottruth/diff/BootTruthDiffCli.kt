@@ -7,7 +7,7 @@ import kotlin.system.exitProcess
 
 internal const val CLI_USAGE =
     "Usage: boot-truth-diff <baseline-conditions.json> <target-conditions.json> " +
-        "[--format text|markdown|json] [--fail-on-regression] [--no-boot4-normalize] " +
+        "[--format text|markdown|json|sarif] [--fail-on-regression] [--no-boot4-normalize] " +
         "[--ignore <pattern>]... [--ignore-file <path>] [--help] [--version]\n" +
         "   or: boot-truth-diff fleet <baseline-dir> <target-dir> [fleet-options]\n" +
         "   or: boot-truth-diff fleet --manifest <fleet.json> [fleet-options]"
@@ -20,7 +20,7 @@ internal const val FLEET_CLI_USAGE =
         "  --fleet-name <name>           Fleet identifier for reports & attestation\n" +
         "  --baseline-label <label>      Baseline environment/version label\n" +
         "  --target-label <label>        Target environment/version label\n" +
-        "  --format text|markdown|json|attestation\n" +
+        "  --format text|markdown|json|attestation|sarif\n" +
         "  --attestation-out <path>      Export JSON attestation document to file\n" +
         "  --fail-on-regression          Exit with code 2 on any drift, missing target, or error\n" +
         "  --no-boot4-normalize          Disable Spring Boot 3 -> 4 package normalization\n" +
@@ -421,8 +421,9 @@ internal fun runCli(
         ignoreRules = combinedIgnoreRules,
     ).diff(baseline, target)
 
+    val targetUri = SarifReportFormatter.relativeArtifactUri(options.targetPath, workingDirectory)
     val output = try {
-        DiffReportFormatter.format(report, options.format)
+        DiffReportFormatter.format(report, options.format, targetArtifactUri = targetUri)
     } catch (ex: IllegalArgumentException) {
         err.println(ex.message)
         return 1

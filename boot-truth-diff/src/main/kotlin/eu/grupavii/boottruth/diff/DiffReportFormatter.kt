@@ -4,14 +4,27 @@ import tools.jackson.databind.ObjectMapper
 
 object DiffReportFormatter {
 
-    fun format(report: ConditionsDiffReport, format: String): String = when (format.trim().lowercase()) {
+    @JvmOverloads
+    fun format(
+        report: ConditionsDiffReport,
+        format: String,
+        targetArtifactUri: String = "target-conditions.json",
+    ): String = when (format.trim().lowercase()) {
         "text", "txt" -> formatText(report)
         "markdown", "md" -> formatMarkdown(report)
         "json" -> formatJson(report)
+        "sarif" -> formatSarif(report, targetArtifactUri)
         else -> throw IllegalArgumentException(
-            "Unsupported BootTruth diff format '$format'. Supported values: text, markdown (md), json.",
+            "Unsupported BootTruth diff format '$format'. Supported values: text, markdown (md), json, sarif.",
         )
     }
+
+    @JvmOverloads
+    fun formatSarif(
+        report: ConditionsDiffReport,
+        targetArtifactUri: String = "target-conditions.json",
+        objectMapper: ObjectMapper = ObjectMapper(),
+    ): String = SarifReportFormatter.formatSingle(report, targetArtifactUri, objectMapper)
 
     fun formatFailureSummary(report: ConditionsDiffReport): String =
         "BootTruth detected Spring Boot auto-configuration drift: " +

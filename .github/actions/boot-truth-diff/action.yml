@@ -13,7 +13,7 @@ inputs:
     required: false
     default: "0.5.0"
   format:
-    description: "Output report format: markdown, text, or json."
+    description: "Output report format: markdown, text, json, or sarif."
     required: false
     default: "markdown"
   normalize-boot4:
@@ -112,7 +112,13 @@ runs:
         IGNORE_FILE: ${{ inputs.ignore-file }}
       run: |
         set -euo pipefail
-        REPORT_FILE="${RUNNER_TEMP}/boot-truth-diff-report.md"
+        case "${REPORT_FORMAT}" in
+          sarif) REPORT_EXT="sarif" ;;
+          json) REPORT_EXT="json" ;;
+          text|txt) REPORT_EXT="txt" ;;
+          *) REPORT_EXT="md" ;;
+        esac
+        REPORT_FILE="${RUNNER_TEMP}/boot-truth-diff-report.${REPORT_EXT}"
 
         ARGS=("${BASELINE_PATH}" "${TARGET_PATH}" "--format" "${REPORT_FORMAT}")
         if [ "${FAIL_ON_REGRESSION}" = "true" ]; then

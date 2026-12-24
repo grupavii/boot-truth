@@ -84,8 +84,9 @@ abstract class BootTruthDiffTask : DefaultTask() {
         )
         val report = engine.diff(baselineSnapshot, targetSnapshot)
 
+        val targetUri = targetPath.fileName?.toString() ?: "target-conditions.json"
         val rendered = try {
-            DiffReportFormatter.format(report, format.get())
+            DiffReportFormatter.format(report, format.get(), targetArtifactUri = targetUri)
         } catch (ex: IllegalArgumentException) {
             throw GradleException(ex.message ?: "Invalid BootTruth diff format.", ex)
         }
