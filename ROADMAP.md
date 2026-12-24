@@ -98,7 +98,7 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 - [x] Resilience4j auto-configuration back-off rules & live check (`BT-R4J-001`..`BT-R4J-006`, `LIVE-R4J-001`)
 
 ### Platform Visibility & Reporting
-- [ ] Multi-service fleet diff aggregation (`boot-truth-diff fleet`) & attestation report export for platform teams (staging → prod drift & Boot 3 → 4 cutover gates)
+- [x] Multi-service fleet diff aggregation (`boot-truth-diff fleet`) & attestation report export for platform teams (staging → prod drift & Boot 3 → 4 cutover gates)
 - [ ] SARIF output format (`--format sarif`) for GitHub Code Scanning
 - [ ] Expand Boot 4 `ClassSplitWarning` catalog in `Boot3To4PackageMap`
 - [ ] Optional zero-bloat Actuator endpoint (`/actuator/boottruth`, `@ConditionalOnClass`) exposing startup guard & live verification diagnostics
