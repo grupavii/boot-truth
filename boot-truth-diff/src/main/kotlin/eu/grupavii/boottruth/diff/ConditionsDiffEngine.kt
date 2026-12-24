@@ -53,38 +53,73 @@ class ConditionsDiffEngine @JvmOverloads constructor(
         val splitHandledSources = mutableSetOf<String>()
         if (normalizeBoot3ToBoot4Packages) {
             for (split in Boot3To4PackageMap.classSplitWarnings) {
-                val boot3Canonical = Boot3To4PackageMap.canonicalize(split.boot3Class)
-                val activeReplacements = split.boot4Replacements.filter { it in target.positiveMatches }
-                val baselineMatchedSplit = split.boot3Class in baseline.positiveMatches
-                val baselineExcludedSplit = split.boot3Class in baseline.exclusions
-                val targetExcludedCore = split.boot3Class in target.exclusions ||
-                    split.boot4Replacements.firstOrNull()?.let { it in target.exclusions } == true
+                val boot3Sources = listOf(split.boot3Class) + split.boot3Aliases
+                val matchedBoot3Sources = boot3Sources.filter { it in baseline.positiveMatches }
+                val baselineMatchedSplit = matchedBoot3Sources.isNotEmpty()
+                val baselineExcludedSplit = boot3Sources.any { it in baseline.exclusions }
+                val targetExcludedCore = boot3Sources.any { it in target.exclusions } ||
+                    (split.coreReplacement != null && split.coreReplacement in target.exclusions)
 
-                if (baselineMatchedSplit && activeReplacements.isNotEmpty()) {
-                    // Recognized Boot 4 class split: avoid false-positive DISAPPEARED when replacements matched.
-                    splitHandledSources += boot3Canonical
-                    val missingReplacements = split.boot4Replacements.filterNot { it in target.positiveMatches }
-                    if (missingReplacements.any { it.contains("ServletWebSecurityAutoConfiguration") }) {
-                        splitWarnings += ConditionDrift(
-                            source = split.boot3Class,
-                            kind = DriftKind.SPLIT_CLASS_WARNING,
-                            details = listOf(
-                                "${split.note} Active Boot 4 replacements: ${activeReplacements.joinToString()}; " +
-                                    "missing: ${missingReplacements.joinToString()}.",
-                            ),
-                        )
-                    }
-                }
+                val activeReplacements = split.boot4Replacements.filter { it in target.positiveMatches }
+                val backedOffReplacements = split.boot4Replacements.filter { it in target.negativeMatches }
+                val displayBoot3Class = matchedBoot3Sources.firstOrNull()
+                    ?: boot3Sources.firstOrNull { it in baseline.exclusions || it in target.exclusions }
+                    ?: split.boot3Class
+
+                var emittedSplitWarning = false
 
                 if ((baselineExcludedSplit || targetExcludedCore) && activeReplacements.isNotEmpty()) {
+                    for (matched in matchedBoot3Sources) {
+                        splitHandledSources += Boot3To4PackageMap.canonicalize(matched)
+                    }
                     splitWarnings += ConditionDrift(
-                        source = split.boot3Class,
+                        source = displayBoot3Class,
                         kind = DriftKind.SPLIT_CLASS_WARNING,
                         details = listOf(
                             "${split.note} Exclusion detected while Boot 4 replacement(s) remained active: " +
                                 activeReplacements.joinToString(),
                         ),
                     )
+                    emittedSplitWarning = true
+                }
+
+                if (baselineMatchedSplit) {
+                    if (activeReplacements.isNotEmpty()) {
+                        // Recognized Boot 4 class split: avoid false-positive DISAPPEARED when replacements matched.
+                        for (matched in matchedBoot3Sources) {
+                            splitHandledSources += Boot3To4PackageMap.canonicalize(matched)
+                        }
+                        val missingRequired = split.requiredReplacements.filterNot { it in target.positiveMatches }
+                        if (missingRequired.isNotEmpty() && !emittedSplitWarning) {
+                            splitWarnings += ConditionDrift(
+                                source = displayBoot3Class,
+                                kind = DriftKind.SPLIT_CLASS_WARNING,
+                                details = listOf(
+                                    "${split.note} Active Boot 4 replacements: ${activeReplacements.joinToString()}; " +
+                                        "missing: ${missingRequired.joinToString()}.",
+                                ),
+                            )
+                        }
+                    } else if (backedOffReplacements.isNotEmpty()) {
+                        // Boot 4 split replacement(s) are on the classpath but backed off — classify as regression, not missing starter.
+                        for (matched in matchedBoot3Sources) {
+                            splitHandledSources += Boot3To4PackageMap.canonicalize(matched)
+                        }
+                        val combinedReasons = backedOffReplacements.flatMap { replacement ->
+                            val simple = replacement.substringAfterLast('.')
+                            val reasons = target.negativeMatches[replacement].orEmpty()
+                            if (reasons.isEmpty()) {
+                                listOf("$simple: backed off in target")
+                            } else {
+                                reasons.map { "$simple: $it" }
+                            }
+                        }
+                        regressions += ConditionDrift(
+                            source = displayBoot3Class,
+                            kind = DriftKind.REGRESSION_POSITIVE_TO_NEGATIVE,
+                            details = listOf(split.note) + combinedReasons,
+                        )
+                    }
                 }
             }
         }

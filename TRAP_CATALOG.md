@@ -66,9 +66,31 @@ All behaviors, package names, exceptions, and fixes below are verified against *
 
 ---
 
-## Part 3: Full Spring Boot 3.x → 4.x Auto-Configuration Package Relocation Map (61 Entries)
+## Part 3: Full Spring Boot 3.x → 4.x Auto-Configuration Package Relocation & Class-Split Catalog (76 Relocations + 17 Splits)
 
-Implemented in [`Boot3To4PackageMap.kt`](boot-truth-diff/src/main/kotlin/eu/grupavii/boottruth/diff/Boot3To4PackageMap.kt) and used by `boot-truth-diff` to distinguish harmless Boot 4 package moves from genuinely lost auto-configurations.
+Implemented in [`Boot3To4PackageMap.kt`](boot-truth-diff/src/main/kotlin/eu/grupavii/boottruth/diff/Boot3To4PackageMap.kt) and used by `boot-truth-diff` to distinguish harmless Boot 4 package moves and clean class splits from genuinely lost auto-configurations or stale exclusions.
+
+### Verified Boot 3 → Boot 4 Class Splits (`ClassSplitWarning`, 17 Entries)
+
+| Boot 3 Auto-Configuration | Boot 4 Replacement(s) | Migration Trap Caught |
+|---|---|---|
+| `SecurityAutoConfiguration` (Servlet) | `SecurityAutoConfiguration`, `ServletWebSecurityAutoConfiguration`, `UserDetailsServiceAutoConfiguration` | Excluding only `SecurityAutoConfiguration` leaves `ServletWebSecurityAutoConfiguration` / `UserDetailsServiceAutoConfiguration` active (or crashes on missing `SecurityProperties`). |
+| `ReactiveSecurityAutoConfiguration` | `SecurityAutoConfiguration`, `ReactiveWebSecurityAutoConfiguration`, `ReactiveUserDetailsServiceAutoConfiguration` | Partial split or stale exclusion leaves WebFlux security auto-configuration active or missing. |
+| `OAuth2ResourceServerAutoConfiguration` | `OAuth2ResourceServerAutoConfiguration`, `OAuth2ResourceServerWebSecurityAutoConfiguration` | Excluding core class leaves default servlet resource-server security wiring active. |
+| `ReactiveOAuth2ResourceServerAutoConfiguration` | `ReactiveOAuth2ResourceServerAutoConfiguration`, `ReactiveOAuth2ResourceServerWebSecurityAutoConfiguration` | Excluding core class leaves reactive resource-server security wiring active. |
+| `OAuth2ClientAutoConfiguration` *(3.0–3.4 & 3.5)* | `OAuth2ClientAutoConfiguration`, `OAuth2ClientWebSecurityAutoConfiguration` | Excluding core client config does not exclude servlet OAuth2 client web security. |
+| `ReactiveOAuth2ClientAutoConfiguration` | `ReactiveOAuth2ClientAutoConfiguration`, `ReactiveOAuth2ClientWebSecurityAutoConfiguration` | Excluding core reactive client config does not exclude reactive web security. |
+| `ServletWebServerFactoryAutoConfiguration` | `TomcatServletWebServerAutoConfiguration`, `JettyServletWebServerAutoConfiguration` | Container-specific Boot 4 split (Undertow removed in Boot 4.0); prevents false-positive `DISAPPEARED` and catches stale exclusions. |
+| `ReactiveWebServerFactoryAutoConfiguration` | `NettyReactiveWebServerAutoConfiguration`, `TomcatReactiveWebServerAutoConfiguration`, `JettyReactiveWebServerAutoConfiguration` | Container-specific reactive server split; classifies backed-off container as regression instead of missing starter. |
+| `EmbeddedWebServerFactoryCustomizerAutoConfiguration` | Tomcat / Jetty / Reactor Netty web server auto-configurations | Customizers folded into container-specific auto-configurations in Boot 4. |
+| `HttpClientAutoConfiguration` | `HttpClientAutoConfiguration`, `ImperativeHttpClientAutoConfiguration`, `ReactiveHttpClientAutoConfiguration` | Excluding shared `HttpClientAutoConfiguration` leaves imperative/reactive HTTP client auto-configs active. |
+| `JacksonAutoConfiguration` | `JacksonAutoConfiguration` *(Jackson 3)*, `Jackson2AutoConfiguration` *(Jackson 2 bridge)* | Excluding `JacksonAutoConfiguration` leaves deprecated `Jackson2AutoConfiguration` (`spring.jackson2.*`) active. |
+| `SqlInitializationAutoConfiguration` | `DataSourceInitializationAutoConfiguration`, `R2dbcInitializationAutoConfiguration` | Stale `exclude = SqlInitializationAutoConfiguration.class` fails to disable JDBC/R2DBC schema/data script initialization. |
+| `HealthContributorAutoConfiguration` | `HealthContributorAutoConfiguration`, `HealthContributorRegistryAutoConfiguration` | Split under `org.springframework.boot.health.autoconfigure.*`. |
+| `HealthEndpointAutoConfiguration` | `HealthEndpointAutoConfiguration`, `WebMvcHealthEndpointExtensionAutoConfiguration`, `WebFluxHealthEndpointExtensionAutoConfiguration` | WebMvc/WebFlux health endpoint extensions split out of core `HealthEndpointAutoConfiguration`. |
+| `OpenTelemetryAutoConfiguration` | `OpenTelemetrySdkAutoConfiguration`, `OpenTelemetryLoggingAutoConfiguration`, `OpenTelemetryTracingAutoConfiguration` | OpenTelemetry SDK, logging, and tracing split across `spring-boot-starter-opentelemetry` and Micrometer tracing modules. |
+| `ServletManagementContextAutoConfiguration` | `ServletManagementContextAutoConfiguration`, `TomcatServletManagementContextAutoConfiguration`, `JettyServletManagementContextAutoConfiguration` | Split into core servlet management context + container-specific management contexts. |
+| `ReactiveManagementContextAutoConfiguration` | `NettyReactiveManagementContextAutoConfiguration`, `TomcatReactiveManagementContextAutoConfiguration`, `JettyReactiveManagementContextAutoConfiguration` | Replaced with container-specific reactive management contexts. |
 
 ### Data & Persistence
 
