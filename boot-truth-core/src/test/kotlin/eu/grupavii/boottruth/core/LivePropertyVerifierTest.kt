@@ -2,6 +2,16 @@ package eu.grupavii.boottruth.core
 
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.zaxxer.hikari.HikariDataSource
+import io.github.resilience4j.bulkhead.BulkheadConfig
+import io.github.resilience4j.bulkhead.BulkheadRegistry
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry
+import io.github.resilience4j.ratelimiter.RateLimiterConfig
+import io.github.resilience4j.ratelimiter.RateLimiterRegistry
+import io.github.resilience4j.retry.RetryConfig
+import io.github.resilience4j.retry.RetryRegistry
+import io.github.resilience4j.timelimiter.TimeLimiterConfig
+import io.github.resilience4j.timelimiter.TimeLimiterRegistry
 import io.opentelemetry.exporter.otlp.http.logs.OtlpHttpLogRecordExporter
 import io.opentelemetry.exporter.otlp.http.trace.OtlpHttpSpanExporter
 import io.opentelemetry.exporter.otlp.logs.OtlpGrpcLogRecordExporter
@@ -1135,6 +1145,91 @@ class LivePropertyVerifierTest {
         GenericApplicationContext().use { context ->
             context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", props))
             context.beanFactory.registerSingleton("httpClientSettings", configuredSettings)
+            context.refresh()
+
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+    }
+
+    @Test
+    fun `LIVE-R4J-001 verifies live Resilience4j registries and instance thresholds with zero false positives`() {
+        val props = mapOf(
+            "resilience4j.circuitbreaker.instances.payments.failure-rate-threshold" to "25",
+            "resilience4j.circuitbreaker.instances.payments.sliding-window-size" to "20",
+            "resilience4j.circuitbreaker.instances.payments.minimum-number-of-calls" to "5",
+            "resilience4j.retry.instances.payments.max-attempts" to "5",
+            "resilience4j.ratelimiter.instances.payments.limit-for-period" to "10",
+            "resilience4j.bulkhead.instances.payments.max-concurrent-calls" to "5",
+            "resilience4j.timelimiter.instances.payments.timeout-duration" to "500ms",
+        )
+
+        // Zero-false-positive when no resilience4j.* properties are configured
+        GenericApplicationContext().use { context ->
+            context.beanFactory.registerSingleton("circuitBreakerRegistry", CircuitBreakerRegistry.ofDefaults())
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Default registries with drifted default instances catch every threshold mismatch
+        val driftedCbReg = CircuitBreakerRegistry.ofDefaults().apply { circuitBreaker("payments") }
+        val driftedRetryReg = RetryRegistry.ofDefaults().apply { retry("payments") }
+        val driftedRlReg = RateLimiterRegistry.ofDefaults().apply { rateLimiter("payments") }
+        val driftedBhReg = BulkheadRegistry.ofDefaults().apply { bulkhead("payments") }
+        val driftedTlReg = TimeLimiterRegistry.ofDefaults().apply { timeLimiter("payments") }
+
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", props))
+            context.beanFactory.registerSingleton("circuitBreakerRegistry", driftedCbReg)
+            context.beanFactory.registerSingleton("retryRegistry", driftedRetryReg)
+            context.beanFactory.registerSingleton("rateLimiterRegistry", driftedRlReg)
+            context.beanFactory.registerSingleton("bulkheadRegistry", driftedBhReg)
+            context.beanFactory.registerSingleton("timeLimiterRegistry", driftedTlReg)
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsOnly("LIVE-R4J-001")
+            assertThat(report.violations.map { it.propertyKey }).containsExactlyInAnyOrder(
+                "resilience4j.circuitbreaker.instances.payments.failure-rate-threshold",
+                "resilience4j.circuitbreaker.instances.payments.sliding-window-size",
+                "resilience4j.circuitbreaker.instances.payments.minimum-number-of-calls",
+                "resilience4j.retry.instances.payments.max-attempts",
+                "resilience4j.ratelimiter.instances.payments.limit-for-period",
+                "resilience4j.bulkhead.instances.payments.max-concurrent-calls",
+                "resilience4j.timelimiter.instances.payments.timeout-duration",
+            )
+        }
+
+        // Properly configured registries pass cleanly
+        val matchingCbReg = CircuitBreakerRegistry.ofDefaults().apply {
+            circuitBreaker(
+                "payments",
+                CircuitBreakerConfig.custom()
+                    .failureRateThreshold(25f)
+                    .slidingWindowSize(20)
+                    .minimumNumberOfCalls(5)
+                    .build(),
+            )
+        }
+        val matchingRetryReg = RetryRegistry.ofDefaults().apply {
+            retry("payments", RetryConfig.custom<Any>().maxAttempts(5).build())
+        }
+        val matchingRlReg = RateLimiterRegistry.ofDefaults().apply {
+            rateLimiter("payments", RateLimiterConfig.custom().limitForPeriod(10).build())
+        }
+        val matchingBhReg = BulkheadRegistry.ofDefaults().apply {
+            bulkhead("payments", BulkheadConfig.custom().maxConcurrentCalls(5).build())
+        }
+        val matchingTlReg = TimeLimiterRegistry.ofDefaults().apply {
+            timeLimiter("payments", TimeLimiterConfig.custom().timeoutDuration(Duration.ofMillis(500)).build())
+        }
+
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(MapPropertySource("applicationConfig", props))
+            context.beanFactory.registerSingleton("circuitBreakerRegistry", matchingCbReg)
+            context.beanFactory.registerSingleton("retryRegistry", matchingRetryReg)
+            context.beanFactory.registerSingleton("rateLimiterRegistry", matchingRlReg)
+            context.beanFactory.registerSingleton("bulkheadRegistry", matchingBhReg)
+            context.beanFactory.registerSingleton("timeLimiterRegistry", matchingTlReg)
             context.refresh()
 
             assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()

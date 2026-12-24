@@ -19,6 +19,7 @@ dependencies {
     compileOnly(libs.spring.boot.starter.security.oauth2.client)
     compileOnly(libs.spring.boot.starter.opentelemetry)
     compileOnly(libs.opentelemetry.exporter.otlp)
+    compileOnly(libs.resilience4j.spring.boot4)
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.hikaricp)
     testImplementation(libs.spring.boot.starter.cache)
@@ -33,4 +34,5 @@ dependencies {
     testImplementation(libs.spring.boot.starter.security.oauth2.client)
     testImplementation(libs.spring.boot.starter.opentelemetry)
     testImplementation(libs.opentelemetry.exporter.otlp)
+    testImplementation(libs.resilience4j.spring.boot4)
 }

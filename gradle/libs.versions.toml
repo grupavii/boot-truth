@@ -2,6 +2,7 @@
 kotlin = "2.4.21"
 spring-boot = "4.2.0"
 caffeine = "3.2.0"
+resilience4j = "2.4.0"
 maven = "3.9.9"
 maven-plugin-tools = "3.15.1"
 
@@ -45,6 +46,7 @@ r2dbc-pool = { module = "io.r2dbc:r2dbc-pool" }
 micrometer-registry-prometheus = { module = "io.micrometer:micrometer-registry-prometheus" }
 micrometer-registry-otlp = { module = "io.micrometer:micrometer-registry-otlp" }
 opentelemetry-exporter-otlp = { module = "io.opentelemetry:opentelemetry-exporter-otlp" }
+resilience4j-spring-boot4 = { module = "io.github.resilience4j:resilience4j-spring-boot4", version.ref = "resilience4j" }
 jackson-databind = { module = "tools.jackson.core:jackson-databind" }
 jackson2-databind = { module = "com.fasterxml.jackson.core:jackson-databind" }
 maven-plugin-api = { module = "org.apache.maven:maven-plugin-api", version.ref = "maven" }

@@ -112,6 +112,12 @@
         { "value": "BT-HTTP-001", "description": "HTTP client settings (spring.http.clients.*, spring.http.client.*, spring.http.reactiveclient.*) orphaned due to missing spring-boot-starter-restclient/webclient or custom HttpClientSettings bean." },
         { "value": "BT-HTTP-002", "description": "Imperative HTTP client factory (spring.http.clients.imperative.*) orphaned in WebFlux or due to custom ClientHttpRequestFactoryBuilder bean." },
         { "value": "BT-HTTP-003", "description": "Reactive HTTP client connector (spring.http.clients.reactive.*) orphaned due to missing starter/connector or custom ClientHttpConnectorBuilder bean." },
+        { "value": "BT-R4J-001", "description": "resilience4j.circuitbreaker.* orphaned (missing resilience4j-spring-boot4 or custom CircuitBreakerRegistry bean)." },
+        { "value": "BT-R4J-002", "description": "resilience4j.retry.* orphaned (missing resilience4j-spring-boot4 or custom RetryRegistry bean)." },
+        { "value": "BT-R4J-003", "description": "resilience4j.ratelimiter.* orphaned (missing resilience4j-spring-boot4 or custom RateLimiterRegistry bean)." },
+        { "value": "BT-R4J-004", "description": "resilience4j.bulkhead.* orphaned (missing resilience4j-spring-boot4 or custom BulkheadRegistry bean)." },
+        { "value": "BT-R4J-005", "description": "resilience4j.timelimiter.* orphaned (missing resilience4j-spring-boot4 or custom TimeLimiterRegistry bean)." },
+        { "value": "BT-R4J-006", "description": "resilience4j.thread-pool-bulkhead.* orphaned (missing resilience4j-spring-boot4 or custom ThreadPoolBulkheadRegistry bean)." },
         { "value": "BT-CLASSIC-001", "description": "Spring Boot 4 classic migration bridge JARs detected on classpath." }
       ]
     },
@@ -136,7 +142,8 @@
         { "value": "LIVE-OAUTH2-001", "description": "Verify live OAuth2 Resource Server JwtDecoder/OpaqueTokenIntrospector, JWT converter claim mapping, and BearerTokenAuthenticationFilter wiring." },
         { "value": "LIVE-OAUTH2-002", "description": "Verify live ClientRegistrationRepository / ReactiveClientRegistrationRepository contains all configured spring.security.oauth2.client.registration.* entries." },
         { "value": "LIVE-SSL-001", "description": "Verify live SslBundles registrations, protocol/cipher options, keystore/truststore presence, certificate validity via SslInfo, server.ssl.bundle/SNI resolution, and WebServerFactory mTLS wiring." },
-        { "value": "LIVE-HTTP-001", "description": "Verify live HttpClientSettings timeouts, redirects, cookie-handling, SSL bundle, and detect custom RestClient.Builder / WebClient.Builder / ClientHttpRequestFactory / ClientHttpConnector back-offs." }
+        { "value": "LIVE-HTTP-001", "description": "Verify live HttpClientSettings timeouts, redirects, cookie-handling, SSL bundle, and detect custom RestClient.Builder / WebClient.Builder / ClientHttpRequestFactory / ClientHttpConnector back-offs." },
+        { "value": "LIVE-R4J-001", "description": "Verify live Resilience4j CircuitBreaker, Retry, RateLimiter, Bulkhead, and TimeLimiter registries reflect configured instance thresholds." }
       ]
     }
   ]

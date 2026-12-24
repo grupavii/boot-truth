@@ -1445,4 +1445,157 @@ class OrphanedPropertyGuardTest {
         assertThat(OrphanedPropertyGuard().inspect(imperativeEnv, allMatchedReport).hasViolations).isFalse()
         assertThat(OrphanedPropertyGuard().inspect(reactiveEnv, allMatchedReport).hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-R4J-001 through BT-R4J-005 catch orphaned Resilience4j circuitbreaker, retry, ratelimiter, bulkhead, and timelimiter config with zero false positives`() {
+        val allR4jEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "resilience4j.circuitbreaker.instances.payments.failure-rate-threshold" to "25",
+                        "resilience4j.retry.instances.payments.max-attempts" to "5",
+                        "resilience4j.ratelimiter.instances.payments.limit-for-period" to "10",
+                        "resilience4j.bulkhead.instances.payments.max-concurrent-calls" to "5",
+                        "resilience4j.thread-pool-bulkhead.instances.payments.max-thread-pool-size" to "4",
+                        "resilience4j.timelimiter.instances.payments.timeout-duration" to "500ms",
+                    ),
+                ),
+            )
+        }
+
+        val backedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot.circuitbreaker.autoconfigure.CircuitBreakerAutoConfiguration#circuitBreakerRegistry",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean customCircuitBreakerRegistry"),
+            )
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot.retry.autoconfigure.RetryAutoConfiguration#retryRegistry",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean customRetryRegistry"),
+            )
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot.ratelimiter.autoconfigure.RateLimiterAutoConfiguration#rateLimiterRegistry",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean customRateLimiterRegistry"),
+            )
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot.bulkhead.autoconfigure.BulkheadAutoConfiguration#bulkheadRegistry",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean customBulkheadRegistry"),
+            )
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot.bulkhead.autoconfigure.BulkheadAutoConfiguration#threadPoolBulkheadRegistry",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean customThreadPoolBulkheadRegistry"),
+            )
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot.timelimiter.autoconfigure.TimeLimiterAutoConfiguration#timeLimiterRegistry",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found bean customTimeLimiterRegistry"),
+            )
+        }
+
+        // Zero-false-positive when no resilience4j.* properties are configured
+        assertThat(OrphanedPropertyGuard().inspect(StandardEnvironment(), backedOffReport).hasViolations).isFalse()
+
+        // All 5 rules fire independently on back-off
+        val backedOff = OrphanedPropertyGuard().inspect(allR4jEnv, backedOffReport)
+        assertThat(backedOff.violations.map { it.rule.id }).containsExactlyInAnyOrder(
+            "BT-R4J-001",
+            "BT-R4J-002",
+            "BT-R4J-003",
+            "BT-R4J-004",
+            "BT-R4J-005",
+            "BT-R4J-006",
+        )
+        assertThat(backedOff.violations).allSatisfy { v ->
+            assertThat(v.consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+        }
+
+        // Missing resilience4j-spring-boot4
+        val absent = OrphanedPropertyGuard().inspect(allR4jEnv, newReport())
+        assertThat(absent.violations.map { it.rule.id }).containsExactlyInAnyOrder(
+            "BT-R4J-001",
+            "BT-R4J-002",
+            "BT-R4J-003",
+            "BT-R4J-004",
+            "BT-R4J-005",
+            "BT-R4J-006",
+        )
+        assertThat(absent.violations).allSatisfy { v ->
+            assertThat(v.consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+        }
+
+        // Passes cleanly when all 5 Boot 4 registries match
+        val matchedBoot4Report = newReport().apply {
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot.circuitbreaker.autoconfigure.CircuitBreakerAutoConfiguration#circuitBreakerRegistry",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot.retry.autoconfigure.RetryAutoConfiguration#retryRegistry",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot.ratelimiter.autoconfigure.RateLimiterAutoConfiguration#rateLimiterRegistry",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot.bulkhead.autoconfigure.BulkheadAutoConfiguration#bulkheadRegistry",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot.bulkhead.autoconfigure.BulkheadAutoConfiguration#threadPoolBulkheadRegistry",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot.timelimiter.autoconfigure.TimeLimiterAutoConfiguration#timeLimiterRegistry",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(allR4jEnv, matchedBoot4Report).hasViolations).isFalse()
+
+        // Also compatible with Boot 3 ConfigurationOnMissingBean consumers
+        val matchedBoot3Report = newReport().apply {
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot3.circuitbreaker.autoconfigure.CircuitBreakerConfigurationOnMissingBean#circuitBreakerRegistry",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot3.retry.autoconfigure.RetryConfigurationOnMissingBean#retryRegistry",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot3.ratelimiter.autoconfigure.RateLimiterConfigurationOnMissingBean#rateLimiterRegistry",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot3.bulkhead.autoconfigure.BulkheadConfigurationOnMissingBean#bulkheadRegistry",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot3.bulkhead.autoconfigure.BulkheadConfigurationOnMissingBean#threadPoolBulkheadRegistry",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "io.github.resilience4j.springboot3.timelimiter.autoconfigure.TimeLimiterConfigurationOnMissingBean#timeLimiterRegistry",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(allR4jEnv, matchedBoot3Report).hasViolations).isFalse()
+    }
 }

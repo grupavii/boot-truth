@@ -95,7 +95,7 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 - [x] TLS / mTLS SSL Bundles (`spring.ssl.bundle.*`, `server.ssl.bundle`) rule & live check (`BT-SSL-001`, `LIVE-SSL-001`)
 - [x] OpenTelemetry Tracing & Logging (`management.otlp.tracing.*` / `management.opentelemetry.tracing.export.otlp.*`, `management.otlp.logging.*` / `management.opentelemetry.logging.export.otlp.*`) rules & live checks (`BT-OBS-003`, `BT-OBS-004`, `LIVE-OBS-002`, `LIVE-OBS-003`)
 - [x] HTTP Clients (`RestClient` / `WebClient` customizer & SSL/timeout back-off) rules & live check (`BT-HTTP-001`, `BT-HTTP-002`, `BT-HTTP-003`, `LIVE-HTTP-001`)
-- [ ] Resilience4j auto-configuration back-off rule
+- [x] Resilience4j auto-configuration back-off rules & live check (`BT-R4J-001`..`BT-R4J-006`, `LIVE-R4J-001`)
 
 ### Platform Visibility & Reporting
 - [ ] Multi-service fleet diff aggregation (`boot-truth-diff fleet`) & attestation report export for platform teams (staging → prod drift & Boot 3 → 4 cutover gates)

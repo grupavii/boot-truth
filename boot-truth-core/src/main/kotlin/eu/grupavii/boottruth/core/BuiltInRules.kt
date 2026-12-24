@@ -339,6 +339,84 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
+    val RESILIENCE4J_CIRCUIT_BREAKER_BACKOFF = PropertyConsumerRule(
+        id = "BT-R4J-001",
+        propertyPrefixes = listOf("resilience4j.circuitbreaker"),
+        expectedConsumers = listOf(
+            "CircuitBreakerAutoConfiguration#circuitBreakerRegistry",
+            "CircuitBreakerRefreshScopedRegistryAutoConfiguration#circuitBreakerRegistry",
+            "CircuitBreakerConfigurationOnMissingBean#circuitBreakerRegistry",
+        ),
+        description = "resilience4j.circuitbreaker.* properties are configured, but Resilience4j's CircuitBreakerRegistry auto-configuration did not match (commonly triggered in Spring Boot 4 by keeping raw resilience4j-circuitbreaker or resilience4j-spring-boot3 instead of io.github.resilience4j:resilience4j-spring-boot4, or by defining a custom @Bean CircuitBreakerRegistry that silently ignores YAML thresholds).",
+        remediation = "Add io.github.resilience4j:resilience4j-spring-boot4 (on Spring Boot 4) and customize circuit breakers via CircuitBreakerConfigCustomizer beans instead of defining a custom CircuitBreakerRegistry bean (or mark auxiliary registries with @Bean(defaultCandidate = false)).",
+        severity = RuleSeverity.ERROR,
+    )
+
+    val RESILIENCE4J_RETRY_BACKOFF = PropertyConsumerRule(
+        id = "BT-R4J-002",
+        propertyPrefixes = listOf("resilience4j.retry"),
+        expectedConsumers = listOf(
+            "RetryAutoConfiguration#retryRegistry",
+            "RetryRefreshScopedRegistryAutoConfiguration#retryRegistry",
+            "RetryConfigurationOnMissingBean#retryRegistry",
+        ),
+        description = "resilience4j.retry.* properties are configured, but Resilience4j's RetryRegistry auto-configuration did not match (commonly triggered by missing resilience4j-spring-boot4 or a custom @Bean RetryRegistry silently ignoring YAML max-attempts / wait-duration settings).",
+        remediation = "Add io.github.resilience4j:resilience4j-spring-boot4 and customize retries via RetryConfigCustomizer beans instead of defining a custom RetryRegistry bean.",
+        severity = RuleSeverity.ERROR,
+    )
+
+    val RESILIENCE4J_RATE_LIMITER_BACKOFF = PropertyConsumerRule(
+        id = "BT-R4J-003",
+        propertyPrefixes = listOf("resilience4j.ratelimiter"),
+        expectedConsumers = listOf(
+            "RateLimiterAutoConfiguration#rateLimiterRegistry",
+            "RateLimiterRefreshScopedRegistryAutoConfiguration#rateLimiterRegistry",
+            "RateLimiterConfigurationOnMissingBean#rateLimiterRegistry",
+        ),
+        description = "resilience4j.ratelimiter.* properties are configured, but Resilience4j's RateLimiterRegistry auto-configuration did not match (commonly triggered by missing resilience4j-spring-boot4 or a custom @Bean RateLimiterRegistry silently ignoring YAML rate limits).",
+        remediation = "Add io.github.resilience4j:resilience4j-spring-boot4 and customize rate limiters via RateLimiterConfigCustomizer beans instead of defining a custom RateLimiterRegistry bean.",
+        severity = RuleSeverity.ERROR,
+    )
+
+    val RESILIENCE4J_BULKHEAD_BACKOFF = PropertyConsumerRule(
+        id = "BT-R4J-004",
+        propertyPrefixes = listOf("resilience4j.bulkhead"),
+        expectedConsumers = listOf(
+            "BulkheadAutoConfiguration#bulkheadRegistry",
+            "BulkheadRefreshScopedRegistryAutoConfiguration#bulkheadRegistry",
+            "BulkheadConfigurationOnMissingBean#bulkheadRegistry",
+        ),
+        description = "resilience4j.bulkhead.* properties are configured, but Resilience4j's BulkheadRegistry auto-configuration did not match (commonly triggered by missing resilience4j-spring-boot4 or a custom @Bean BulkheadRegistry silently ignoring YAML max-concurrent-calls settings).",
+        remediation = "Add io.github.resilience4j:resilience4j-spring-boot4 and customize semaphore bulkheads via BulkheadConfigCustomizer beans instead of defining a custom BulkheadRegistry bean.",
+        severity = RuleSeverity.ERROR,
+    )
+
+    val RESILIENCE4J_TIME_LIMITER_BACKOFF = PropertyConsumerRule(
+        id = "BT-R4J-005",
+        propertyPrefixes = listOf("resilience4j.timelimiter"),
+        expectedConsumers = listOf(
+            "TimeLimiterAutoConfiguration#timeLimiterRegistry",
+            "TimeLimiterRefreshScopedRegistryAutoConfiguration#timeLimiterRegistry",
+            "TimeLimiterConfigurationOnMissingBean#timeLimiterRegistry",
+        ),
+        description = "resilience4j.timelimiter.* properties are configured, but Resilience4j's TimeLimiterRegistry auto-configuration did not match (commonly triggered by missing resilience4j-spring-boot4 or a custom @Bean TimeLimiterRegistry silently ignoring YAML timeout-duration settings).",
+        remediation = "Add io.github.resilience4j:resilience4j-spring-boot4 and customize time limiters via TimeLimiterConfigCustomizer beans instead of defining a custom TimeLimiterRegistry bean.",
+        severity = RuleSeverity.ERROR,
+    )
+
+    val RESILIENCE4J_THREAD_POOL_BULKHEAD_BACKOFF = PropertyConsumerRule(
+        id = "BT-R4J-006",
+        propertyPrefixes = listOf("resilience4j.thread-pool-bulkhead"),
+        expectedConsumers = listOf(
+            "BulkheadAutoConfiguration#threadPoolBulkheadRegistry",
+            "BulkheadRefreshScopedRegistryAutoConfiguration#threadPoolBulkheadRegistry",
+            "BulkheadConfigurationOnMissingBean#threadPoolBulkheadRegistry",
+        ),
+        description = "resilience4j.thread-pool-bulkhead.* properties are configured, but Resilience4j's ThreadPoolBulkheadRegistry auto-configuration did not match (commonly triggered by missing resilience4j-spring-boot4 or a custom @Bean ThreadPoolBulkheadRegistry).",
+        remediation = "Add io.github.resilience4j:resilience4j-spring-boot4 and customize thread-pool bulkheads via ThreadPoolBulkheadConfigCustomizer beans instead of defining a custom ThreadPoolBulkheadRegistry bean.",
+        severity = RuleSeverity.ERROR,
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -366,5 +444,11 @@ object BuiltInRules {
         HTTP_CLIENT_SETTINGS_BACKOFF,
         HTTP_CLIENT_IMPERATIVE_BACKOFF,
         HTTP_CLIENT_REACTIVE_BACKOFF,
+        RESILIENCE4J_CIRCUIT_BREAKER_BACKOFF,
+        RESILIENCE4J_RETRY_BACKOFF,
+        RESILIENCE4J_RATE_LIMITER_BACKOFF,
+        RESILIENCE4J_BULKHEAD_BACKOFF,
+        RESILIENCE4J_TIME_LIMITER_BACKOFF,
+        RESILIENCE4J_THREAD_POOL_BULKHEAD_BACKOFF,
     )
 }
