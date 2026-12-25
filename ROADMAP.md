@@ -101,7 +101,7 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 - [x] Multi-service fleet diff aggregation (`boot-truth-diff fleet`) & attestation report export for platform teams (staging → prod drift & Boot 3 → 4 cutover gates)
 - [x] SARIF output format (`--format sarif`) for GitHub Code Scanning
 - [x] Expand Boot 4 `ClassSplitWarning` catalog in `Boot3To4PackageMap`
-- [ ] Optional zero-bloat Actuator endpoint (`/actuator/boottruth`, `@ConditionalOnClass`) exposing startup guard & live verification diagnostics
+- [x] Optional zero-bloat Actuator endpoint (`/actuator/boottruth`, `@ConditionalOnClass`) exposing startup guard & live verification diagnostics
 - [ ] Expand `boot-truth-examples` to showcase live property verification and multi-trap Spring Boot 4 scenarios beyond Hikari
 
 ---
