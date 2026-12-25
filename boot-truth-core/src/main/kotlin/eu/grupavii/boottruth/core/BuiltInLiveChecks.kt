@@ -769,6 +769,21 @@ object BuiltInLiveChecks {
         }
     }
 
+    val DATA_REDIS_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-REDIS-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            if (!hasAnyPrefix(configured, "spring.data.redis")) {
+                return emptyList()
+            }
+            if (!ClassUtils.isPresent("org.springframework.data.redis.connection.RedisConnectionFactory", context.classLoader)) {
+                return emptyList()
+            }
+            return DataRedisLiveCheckHelper.verify(id, severity, context, configured)
+        }
+    }
+
     @JvmStatic
     fun defaults(): List<LivePropertyCheck> = listOf(
         HIKARI_POOL_CONFIG,
@@ -792,6 +807,7 @@ object BuiltInLiveChecks {
         HTTP_CLIENT_CONFIG,
         RESILIENCE4J_CONFIG,
         JPA_HIBERNATE_CONFIG,
+        DATA_REDIS_CONFIG,
     )
 
     internal fun configuredKeys(

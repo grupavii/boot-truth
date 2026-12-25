@@ -428,6 +428,20 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
+    val DATA_REDIS_BACKOFF = PropertyConsumerRule(
+        id = "BT-REDIS-001",
+        propertyPrefixes = listOf("spring.data.redis"),
+        expectedConsumers = listOf(
+            "LettuceConnectionConfiguration#redisConnectionFactory",
+            "LettuceConnectionConfiguration#redisConnectionFactoryVirtualThreads",
+            "JedisConnectionConfiguration#redisConnectionFactory",
+            "JedisConnectionConfiguration#redisConnectionFactoryVirtualThreads",
+        ),
+        description = "spring.data.redis.* properties are configured, but Spring Boot's RedisConnectionFactory auto-configuration (LettuceConnectionConfiguration / JedisConnectionConfiguration) did not match (commonly triggered in Spring Boot 4 by omitting spring-boot-starter-data-redis, excluding DataRedisAutoConfiguration, or defining a custom @Bean RedisConnectionFactory that silently drops timeouts, SSL bundles, and pool settings).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-data-redis (and org.apache.commons:commons-pool2 when configuring spring.data.redis.lettuce.pool.*), and customize Redis via LettuceClientConfigurationBuilderCustomizer / LettuceClientOptionsBuilderCustomizer / JedisClientConfigurationBuilderCustomizer instead of defining a bare RedisConnectionFactory bean (or mark auxiliary beans with @Bean(defaultCandidate = false)).",
+        severity = RuleSeverity.ERROR,
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -462,5 +476,6 @@ object BuiltInRules {
         RESILIENCE4J_TIME_LIMITER_BACKOFF,
         RESILIENCE4J_THREAD_POOL_BULKHEAD_BACKOFF,
         JPA_HIBERNATE_BACKOFF,
+        DATA_REDIS_BACKOFF,
     )
 }

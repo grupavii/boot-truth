@@ -1262,4 +1262,28 @@ class LivePropertyVerifierTest {
             assertThat(report.violations.single().actualValue).contains("0 EntityManagerFactory beans")
         }
     }
+
+    @Test
+    fun `LIVE-REDIS-001 verifies RedisConnectionFactory presence and Lettuce settings with zero false positives`() {
+        // Zero false positives when spring.data.redis.* is not configured
+        GenericApplicationContext().use { context ->
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Configured spring.data.redis.* without any RedisConnectionFactory bean
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.data.redis.timeout" to "2s"),
+                ),
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsExactly("LIVE-REDIS-001")
+            assertThat(report.violations.single().actualValue).contains("0 RedisConnectionFactory beans")
+        }
+    }
 }

@@ -1653,4 +1653,55 @@ class OrphanedPropertyGuardTest {
         }
         assertThat(OrphanedPropertyGuard().inspect(jpaEnv, matchedBoot3Report).hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-REDIS-001 detects missing or backed-off Lettuce and Jedis connection factory with zero false positives`() {
+        val cleanEnv = StandardEnvironment()
+        val backedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.data.redis.autoconfigure.LettuceConnectionConfiguration#redisConnectionFactory",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found custom RedisConnectionFactory"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(cleanEnv, backedOffReport).hasViolations).isFalse()
+
+        val redisEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.data.redis.timeout" to "2s",
+                        "spring.data.redis.ssl.enabled" to "true",
+                    ),
+                ),
+            )
+        }
+
+        val absentResult = OrphanedPropertyGuard().inspect(redisEnv, newReport())
+        assertThat(absentResult.violations.map { it.rule.id }).containsExactly("BT-REDIS-001")
+        assertThat(absentResult.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+
+        val backedOffResult = OrphanedPropertyGuard().inspect(redisEnv, backedOffReport)
+        assertThat(backedOffResult.violations.map { it.rule.id }).containsExactly("BT-REDIS-001")
+        assertThat(backedOffResult.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+
+        val matchedLettuceVt = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.data.redis.autoconfigure.LettuceConnectionConfiguration#redisConnectionFactoryVirtualThreads",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(redisEnv, matchedLettuceVt).hasViolations).isFalse()
+
+        val matchedJedis = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.data.redis.autoconfigure.JedisConnectionConfiguration#redisConnectionFactory",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(redisEnv, matchedJedis).hasViolations).isFalse()
+    }
 }

@@ -119,6 +119,7 @@
         { "value": "BT-R4J-005", "description": "resilience4j.timelimiter.* orphaned (missing resilience4j-spring-boot4 or custom TimeLimiterRegistry bean)." },
         { "value": "BT-R4J-006", "description": "resilience4j.thread-pool-bulkhead.* orphaned (missing resilience4j-spring-boot4 or custom ThreadPoolBulkheadRegistry bean)." },
         { "value": "BT-JPA-001", "description": "spring.jpa.* orphaned (missing spring-boot-starter-data-jpa, custom EntityManagerFactory bean, or missing/ambiguous DataSource)." },
+        { "value": "BT-REDIS-001", "description": "spring.data.redis.* orphaned (missing spring-boot-starter-data-redis or custom RedisConnectionFactory bean)." },
         { "value": "BT-CLASSIC-001", "description": "Spring Boot 4 classic migration bridge JARs detected on classpath." }
       ]
     },
@@ -145,7 +146,8 @@
         { "value": "LIVE-SSL-001", "description": "Verify live SslBundles registrations, protocol/cipher options, keystore/truststore presence, certificate validity via SslInfo, server.ssl.bundle/SNI resolution, and WebServerFactory mTLS wiring." },
         { "value": "LIVE-HTTP-001", "description": "Verify live HttpClientSettings timeouts, redirects, cookie-handling, SSL bundle, and detect custom RestClient.Builder / WebClient.Builder / ClientHttpRequestFactory / ClientHttpConnector back-offs." },
         { "value": "LIVE-R4J-001", "description": "Verify live Resilience4j CircuitBreaker, Retry, RateLimiter, Bulkhead, ThreadPoolBulkhead, and TimeLimiter registries reflect configured instance thresholds." },
-        { "value": "LIVE-JPA-001", "description": "Verify live EntityManagerFactory reflects configured spring.jpa.hibernate.ddl-auto, spring.jpa.show-sql, spring.jpa.properties.*, and spring.jpa.open-in-view=false." }
+        { "value": "LIVE-JPA-001", "description": "Verify live EntityManagerFactory reflects configured spring.jpa.hibernate.ddl-auto, spring.jpa.show-sql, spring.jpa.properties.*, and spring.jpa.open-in-view=false." },
+        { "value": "LIVE-REDIS-001", "description": "Verify live LettuceConnectionFactory reflects configured spring.data.redis.* timeouts, host/port/db, TLS/SSL bundle, and Lettuce connection pool settings." }
       ]
     }
   ]

@@ -16,6 +16,7 @@ dependencies {
     testImplementation(libs.spring.boot.starter.cache)
     testImplementation(libs.spring.boot.starter.jdbc)
     testImplementation(libs.spring.boot.starter.data.jpa)
+    testImplementation(libs.spring.boot.starter.data.redis)
     testImplementation(libs.spring.boot.starter.flyway)
     testImplementation(libs.spring.boot.starter.liquibase)
     testImplementation(libs.spring.boot.starter.webmvc)
@@ -40,5 +41,6 @@ dependencies {
     testImplementation(libs.r2dbc.h2)
     testImplementation(libs.r2dbc.pool)
     testImplementation(libs.caffeine)
+    testImplementation(libs.commons.pool2)
     testImplementation(libs.h2)
 }
