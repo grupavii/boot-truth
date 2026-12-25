@@ -90,7 +90,7 @@ class VirtualThreadsContractTest {
 
 ---
 
-## 4. Enable Startup Guard & Live Verification (`application.yml`)
+## 4. Enable Startup Guard, Live Verification & `/actuator/boottruth` (`application.yml`)
 
 ```yaml
 boot-truth:
@@ -98,20 +98,30 @@ boot-truth:
   mode: WARN # Set FAIL in staging/CI profiles
   live-verification:
     enabled: true
+
+# Optional (zero-bloat): if spring-boot-starter-actuator is on the classpath,
+# expose read-only diagnostics at GET /actuator/boottruth (?includeLiveVerification=true):
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,conditions,boottruth
 ```
+
+Custom `PropertyConsumerRule` and `LivePropertyCheck` beans registered in the `ApplicationContext` are also auto-discovered by `boot-truth-starter`.
 
 ---
 
-## 5. Run `/actuator/conditions` Diff in Gradle & GitHub Actions
+## 5. Run `/actuator/conditions` Diff in Gradle, GitHub Actions & Fleet Mode
 
 ```kotlin
 // build.gradle.kts
 bootTruthDiff {
     baseline.set(file("samples/baseline-boot3.json"))
     target.set(file("samples/target-boot4.json"))
-    format.set("markdown")
+    format.set("sarif") // text | markdown | json | sarif
     failOnRegression.set(true)
-    outputFile.set(layout.buildDirectory.file("reports/boot-truth/diff.md"))
+    outputFile.set(layout.buildDirectory.file("reports/boot-truth/diff.sarif"))
 }
 ```
 
@@ -122,6 +132,16 @@ bootTruthDiff {
     baseline: samples/baseline-boot3.json
     target: samples/target-boot4.json
     version: "0.5.0"
+    format: sarif # outputs.report-path (.sarif) works directly with github/codeql-action/upload-sarif
     fail-on-regression: "true"
-    comment-on-pr: "true"
+    comment-on-pr: "true" # Automatically renders Markdown for PR comments
+```
+
+For multi-service staging → prod or Boot 3 → 4 cutover gates with SHA-256 attestation export:
+
+```bash
+boot-truth-diff fleet baseline-snapshots/ target-snapshots/ \
+  --format markdown \
+  --attestation-out fleet-attestation.json \
+  --fail-on-regression
 ```

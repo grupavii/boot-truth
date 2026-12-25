@@ -224,6 +224,46 @@ class BootTruthDiffGradlePluginTest {
             .contains("KafkaAutoConfiguration")
     }
 
+    @Test
+    fun `writes SARIF 2_1_0 report preserving project-relative target artifact URI`() {
+        writeSettings()
+        val repoRoot = Path.of("..").toAbsolutePath().normalize()
+        val snapshotsDir = projectDir.resolve("snapshots/boot4")
+        Files.createDirectories(snapshotsDir)
+        Files.copy(repoRoot.resolve("samples/baseline-boot3.json"), snapshotsDir.resolve("baseline-boot3.json"))
+        Files.copy(repoRoot.resolve("samples/target-boot4.json"), snapshotsDir.resolve("target-boot4.json"))
+
+        writeBuildFile(
+            """
+            plugins {
+                id("eu.grupavii.boottruth.diff")
+            }
+
+            bootTruthDiff {
+                baseline.set(file("snapshots/boot4/baseline-boot3.json"))
+                target.set(file("snapshots/boot4/target-boot4.json"))
+                format.set("sarif")
+                failOnRegression.set(false)
+                outputFile.set(layout.buildDirectory.file("reports/boot-truth/diff.sarif"))
+            }
+            """.trimIndent(),
+        )
+
+        val result = GradleRunner.create()
+            .withProjectDir(projectDir.toFile())
+            .withPluginClasspath()
+            .withArguments("bootTruthDiff")
+            .build()
+
+        assertThat(result.task(":bootTruthDiff")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+
+        val reportFile = projectDir.resolve("build/reports/boot-truth/diff.sarif")
+        assertThat(reportFile).exists()
+        assertThat(Files.readString(reportFile))
+            .contains("\"version\" : \"2.1.0\"")
+            .contains("\"uri\" : \"snapshots/boot4/target-boot4.json\"")
+    }
+
     private fun writeSettings() {
         Files.writeString(projectDir.resolve("settings.gradle.kts"), """rootProject.name = "sample-consumer"""")
     }

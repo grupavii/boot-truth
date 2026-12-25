@@ -3,6 +3,7 @@ package eu.grupavii.boottruth.core
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.zaxxer.hikari.HikariDataSource
 import io.github.resilience4j.bulkhead.BulkheadRegistry
+import io.github.resilience4j.bulkhead.ThreadPoolBulkheadRegistry
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry
 import io.github.resilience4j.ratelimiter.RateLimiterRegistry
 import io.github.resilience4j.retry.RetryRegistry
@@ -3341,6 +3342,12 @@ private object Resilience4jLiveCheckHelper {
             Resilience4jBulkheadHelper.verify(checkId, severity, context, violations)
         }
 
+        if (BuiltInLiveChecks.hasAnyPrefix(configured, "resilience4j.thread-pool-bulkhead") &&
+            ClassUtils.isPresent("io.github.resilience4j.bulkhead.ThreadPoolBulkheadRegistry", cl)
+        ) {
+            Resilience4jThreadPoolBulkheadHelper.verify(checkId, severity, context, violations)
+        }
+
         if (BuiltInLiveChecks.hasAnyPrefix(configured, "resilience4j.timelimiter") &&
             ClassUtils.isPresent("io.github.resilience4j.timelimiter.TimeLimiterRegistry", cl)
         ) {
@@ -3670,6 +3677,96 @@ private object Resilience4jBulkheadHelper {
                     actualValue = bh.bulkheadConfig.maxConcurrentCalls.toString(),
                     beanName = beanName,
                     description = "Live Bulkhead '$name' maxConcurrentCalls=${bh.bulkheadConfig.maxConcurrentCalls} does not match configured $expectedCalls.",
+                    remediation = Resilience4jLiveCheckHelper.REMEDIATION,
+                    severity = severity,
+                )
+            }
+        }
+    }
+}
+
+private object Resilience4jThreadPoolBulkheadHelper {
+    fun verify(
+        checkId: String,
+        severity: RuleSeverity,
+        context: ConfigurableApplicationContext,
+        violations: MutableList<LiveVerificationViolation>,
+    ) {
+        val registries = context.getBeansOfType(ThreadPoolBulkheadRegistry::class.java)
+        if (registries.isEmpty()) {
+            violations += LiveVerificationViolation(
+                checkId = checkId,
+                propertyKey = "resilience4j.thread-pool-bulkhead.*",
+                expectedValue = ">= 1 ThreadPoolBulkheadRegistry bean",
+                actualValue = "0 ThreadPoolBulkheadRegistry beans",
+                beanName = null,
+                description = "resilience4j.thread-pool-bulkhead.* properties are configured, but zero ThreadPoolBulkheadRegistry beans exist in the live ApplicationContext.",
+                remediation = Resilience4jLiveCheckHelper.REMEDIATION,
+                severity = severity,
+            )
+            return
+        }
+
+        val (beanName, registry) = Resilience4jLiveCheckHelper.selectPrimaryBean(
+            context,
+            registries,
+            ThreadPoolBulkheadRegistry::class.java,
+        )
+        val instances = Resilience4jLiveCheckHelper.bindInstances(context.environment, "resilience4j.thread-pool-bulkhead")
+        for ((name, props) in instances) {
+            val bh = registry.find(name).orElse(null)
+            if (bh == null) {
+                violations += LiveVerificationViolation(
+                    checkId = checkId,
+                    propertyKey = "resilience4j.thread-pool-bulkhead.instances.$name",
+                    expectedValue = "ThreadPoolBulkhead '$name' registered in ThreadPoolBulkheadRegistry",
+                    actualValue = "missing from '$beanName'",
+                    beanName = beanName,
+                    description = "Configured ThreadPoolBulkhead instance '$name' is missing from live ThreadPoolBulkheadRegistry '$beanName'.",
+                    remediation = Resilience4jLiveCheckHelper.REMEDIATION,
+                    severity = severity,
+                )
+                continue
+            }
+
+            val config = bh.bulkheadConfig
+            val expectedMax = Resilience4jLiveCheckHelper.findProp(props, "max-thread-pool-size")?.toIntOrNull()
+            if (expectedMax != null && config.maxThreadPoolSize != expectedMax) {
+                violations += LiveVerificationViolation(
+                    checkId = checkId,
+                    propertyKey = "resilience4j.thread-pool-bulkhead.instances.$name.max-thread-pool-size",
+                    expectedValue = expectedMax.toString(),
+                    actualValue = config.maxThreadPoolSize.toString(),
+                    beanName = beanName,
+                    description = "Live ThreadPoolBulkhead '$name' maxThreadPoolSize=${config.maxThreadPoolSize} does not match configured $expectedMax.",
+                    remediation = Resilience4jLiveCheckHelper.REMEDIATION,
+                    severity = severity,
+                )
+            }
+
+            val expectedCore = Resilience4jLiveCheckHelper.findProp(props, "core-thread-pool-size")?.toIntOrNull()
+            if (expectedCore != null && config.coreThreadPoolSize != expectedCore) {
+                violations += LiveVerificationViolation(
+                    checkId = checkId,
+                    propertyKey = "resilience4j.thread-pool-bulkhead.instances.$name.core-thread-pool-size",
+                    expectedValue = expectedCore.toString(),
+                    actualValue = config.coreThreadPoolSize.toString(),
+                    beanName = beanName,
+                    description = "Live ThreadPoolBulkhead '$name' coreThreadPoolSize=${config.coreThreadPoolSize} does not match configured $expectedCore.",
+                    remediation = Resilience4jLiveCheckHelper.REMEDIATION,
+                    severity = severity,
+                )
+            }
+
+            val expectedQueue = Resilience4jLiveCheckHelper.findProp(props, "queue-capacity")?.toIntOrNull()
+            if (expectedQueue != null && config.queueCapacity != expectedQueue) {
+                violations += LiveVerificationViolation(
+                    checkId = checkId,
+                    propertyKey = "resilience4j.thread-pool-bulkhead.instances.$name.queue-capacity",
+                    expectedValue = expectedQueue.toString(),
+                    actualValue = config.queueCapacity.toString(),
+                    beanName = beanName,
+                    description = "Live ThreadPoolBulkhead '$name' queueCapacity=${config.queueCapacity} does not match configured $expectedQueue.",
                     remediation = Resilience4jLiveCheckHelper.REMEDIATION,
                     severity = severity,
                 )

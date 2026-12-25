@@ -4,6 +4,7 @@ import eu.grupavii.boottruth.diff.ActuatorConditionsParser
 import eu.grupavii.boottruth.diff.ConditionsDiffEngine
 import eu.grupavii.boottruth.diff.DiffReportFormatter
 import eu.grupavii.boottruth.diff.DriftIgnoreRules
+import eu.grupavii.boottruth.diff.SarifReportFormatter
 import org.apache.maven.plugin.AbstractMojo
 import org.apache.maven.plugin.MojoExecutionException
 import org.apache.maven.plugin.MojoFailureException
@@ -13,6 +14,7 @@ import org.apache.maven.plugins.annotations.Parameter
 import java.io.File
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * Maven goal (`boot-truth:diff`) comparing two Spring Boot `/actuator/conditions` JSON snapshots
@@ -121,7 +123,10 @@ class BootTruthDiffMojo : AbstractMojo() {
         )
         val report = engine.diff(baselineSnapshot, targetSnapshot)
 
-        val targetUri = targetFile.name.ifBlank { "target-conditions.json" }
+        val targetUri = SarifReportFormatter.relativeArtifactUri(
+            targetFile.toPath(),
+            Path.of("").toAbsolutePath().normalize(),
+        )
         val rendered = try {
             DiffReportFormatter.format(report, format, targetArtifactUri = targetUri)
         } catch (ex: IllegalArgumentException) {

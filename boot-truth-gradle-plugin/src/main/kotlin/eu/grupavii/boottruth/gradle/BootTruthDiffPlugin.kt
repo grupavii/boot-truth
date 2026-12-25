@@ -32,6 +32,7 @@ class BootTruthDiffPlugin : Plugin<Project> {
             task.ignorePatterns.convention(extension.ignorePatterns)
             task.ignoreFile.convention(extension.ignoreFile)
             task.outputFile.convention(extension.outputFile)
+            task.projectDirectory.convention(project.layout.projectDirectory)
         }
     }
 

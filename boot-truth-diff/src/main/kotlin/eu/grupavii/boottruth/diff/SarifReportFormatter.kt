@@ -308,7 +308,8 @@ object SarifReportFormatter {
         return withoutDrive.trimStart('/').ifEmpty { "target-conditions.json" }
     }
 
-    internal fun relativeArtifactUri(targetPath: Path, workingDirectory: Path): String =
+    @JvmStatic
+    fun relativeArtifactUri(targetPath: Path, workingDirectory: Path): String =
         runCatching {
             val normalizedTarget = targetPath.toAbsolutePath().normalize()
             val normalizedWorkDir = workingDirectory.toAbsolutePath().normalize()

@@ -4,13 +4,16 @@ import eu.grupavii.boottruth.diff.ActuatorConditionsParser
 import eu.grupavii.boottruth.diff.ConditionsDiffEngine
 import eu.grupavii.boottruth.diff.DiffReportFormatter
 import eu.grupavii.boottruth.diff.DriftIgnoreRules
+import eu.grupavii.boottruth.diff.SarifReportFormatter
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
+import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
@@ -18,6 +21,7 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
+import java.nio.file.Path
 
 /**
  * Configuration-cache-friendly Gradle task comparing two `/actuator/conditions` JSON snapshots
@@ -54,6 +58,9 @@ abstract class BootTruthDiffTask : DefaultTask() {
     @get:OutputFile
     abstract val outputFile: RegularFileProperty
 
+    @get:Internal
+    abstract val projectDirectory: DirectoryProperty
+
     @TaskAction
     fun diff() {
         val baselinePath = baseline.get().asFile.toPath()
@@ -84,7 +91,12 @@ abstract class BootTruthDiffTask : DefaultTask() {
         )
         val report = engine.diff(baselineSnapshot, targetSnapshot)
 
-        val targetUri = targetPath.fileName?.toString() ?: "target-conditions.json"
+        val baseDir = if (projectDirectory.isPresent) {
+            projectDirectory.get().asFile.toPath()
+        } else {
+            Path.of("").toAbsolutePath().normalize()
+        }
+        val targetUri = SarifReportFormatter.relativeArtifactUri(targetPath, baseDir)
         val rendered = try {
             DiffReportFormatter.format(report, format.get(), targetArtifactUri = targetUri)
         } catch (ex: IllegalArgumentException) {

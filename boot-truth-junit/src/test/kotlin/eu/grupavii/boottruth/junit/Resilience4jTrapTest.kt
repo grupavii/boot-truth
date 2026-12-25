@@ -186,6 +186,7 @@ class Resilience4jTrapTest {
                     .hasMessageContaining("resilience4j.retry.instances.payments")
                     .hasMessageContaining("resilience4j.ratelimiter.instances.payments")
                     .hasMessageContaining("resilience4j.bulkhead.instances.payments")
+                    .hasMessageContaining("resilience4j.thread-pool-bulkhead.instances.payments")
                     .hasMessageContaining("resilience4j.timelimiter.instances.payments")
             }
     }

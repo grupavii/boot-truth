@@ -216,12 +216,22 @@ private object KafkaContractChecks {
         }
         if (expectVirtualThreads) {
             val executor = factory.containerProperties.listenerTaskExecutor
-            val isVirtual = executor is org.springframework.core.task.VirtualThreadTaskExecutor ||
-                executor is org.springframework.core.task.SimpleAsyncTaskExecutor
+            val isVirtual = when (executor) {
+                is org.springframework.core.task.VirtualThreadTaskExecutor -> true
+                is org.springframework.core.task.SimpleAsyncTaskExecutor -> {
+                    val hasDelegate = runCatching {
+                        org.springframework.beans.DirectFieldAccessor(executor)
+                            .getPropertyValue("virtualThreadDelegate") != null
+                    }.getOrDefault(false)
+                    val hasVirtualFactory = executor.threadFactory?.newThread { }?.isVirtual == true
+                    hasDelegate || hasVirtualFactory
+                }
+                else -> false
+            }
             if (!isVirtual) {
                 throw AssertionError(
-                    "Expected Kafka listener '$beanName' to use a virtual-thread TaskExecutor (SimpleAsyncTaskExecutor or VirtualThreadTaskExecutor), " +
-                        "but live listenerTaskExecutor was ${executor?.javaClass?.name ?: "null"}.",
+                    "Expected Kafka listener '$beanName' to use a virtual-thread TaskExecutor (SimpleAsyncTaskExecutor with virtualThreads=true or VirtualThreadTaskExecutor), " +
+                        "but live listenerTaskExecutor was ${executor?.javaClass?.name ?: "null"} (platform threads).",
                 )
             }
         }

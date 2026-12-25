@@ -62,16 +62,19 @@ class InfrastructureContractTest {
         BootTruthAssertions.verify(context)
             .assertNoOrphanedProperties()
             .assertLivePropertiesApplied()
+            .assertNoClassicBridgeJars()
             .assertNoSilentCacheFallback()
             .assertHikariPoolConfigApplied(25, 5_000L)
             .assertSecurityFilterChainPresent();
+        // Optional: export /actuator/conditions-compatible snapshot in CI without booting HTTP Actuator
+        // .exportConditionsSnapshot(Path.of("build/conditions-target.json"));
     }
 }
 ```
 
 ---
 
-## 3. Enable Startup Guard & Live Verification (`application.yml`)
+## 3. Enable Startup Guard, Live Verification & `/actuator/boottruth` (`application.yml`)
 
 ```yaml
 boot-truth:
@@ -89,6 +92,14 @@ boot-truth:
         - AcmeMailAutoConfiguration
       description: "acme.mail.* configured, but AcmeMailAutoConfiguration backed off."
       remediation: "Add acme-mail-spring-boot-starter to the classpath."
+
+# Optional (zero-bloat): if spring-boot-starter-actuator is on the classpath,
+# expose /actuator/boottruth (supports ?includeLiveVerification=true on demand):
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,conditions,boottruth
 ```
 
 ---
@@ -152,11 +163,20 @@ public class CustomLiveChecksConfig {
       <configuration>
         <baseline>${project.basedir}/samples/baseline-boot3.json</baseline>
         <target>${project.basedir}/samples/target-boot4.json</target>
-        <format>markdown</format>
+        <format>markdown</format> <!-- text | markdown | json | sarif -->
         <failOnRegression>true</failOnRegression>
         <outputFile>${project.build.directory}/reports/boot-truth/diff.md</outputFile>
       </configuration>
     </plugin>
   </plugins>
 </build>
+```
+
+For multi-service cutover gates and GitHub Code Scanning, use the standalone `boot-truth-diff` CLI with `--format sarif` or `fleet`:
+
+```bash
+boot-truth-diff fleet baseline-snapshots/ target-snapshots/ \
+  --format markdown \
+  --attestation-out fleet-attestation.json \
+  --fail-on-regression
 ```

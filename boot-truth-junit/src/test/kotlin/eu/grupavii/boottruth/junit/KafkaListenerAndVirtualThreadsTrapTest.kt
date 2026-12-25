@@ -36,6 +36,19 @@ class KafkaListenerAndVirtualThreadsTrapTest {
     }
 
     @Configuration(proxyBeanMethods = false)
+    class PlatformSimpleAsyncKafkaFactoryConfig {
+        @Bean
+        fun kafkaListenerContainerFactory(
+            consumerFactory: ConsumerFactory<Any, Any>,
+        ): ConcurrentKafkaListenerContainerFactory<Any, Any> =
+            ConcurrentKafkaListenerContainerFactory<Any, Any>().apply {
+                setConsumerFactory(consumerFactory)
+                setConcurrency(4)
+                containerProperties.listenerTaskExecutor = SimpleAsyncTaskExecutor("platform-kafka-")
+            }
+    }
+
+    @Configuration(proxyBeanMethods = false)
     class ProperlyConfiguredKafkaFactoryConfig {
         @Bean
         fun kafkaListenerContainerFactory(
@@ -125,6 +138,26 @@ class KafkaListenerAndVirtualThreadsTrapTest {
                     .assertNoOrphanedProperties()
                     .assertLivePropertiesApplied()
                     .assertKafkaListenerConfigApplied(expectedConcurrency = 4, expectVirtualThreads = true)
+            }
+    }
+
+    @Test
+    fun `rejects platform SimpleAsyncTaskExecutor when expectVirtualThreads is true`() {
+        runner
+            .withUserConfiguration(PlatformSimpleAsyncKafkaFactoryConfig::class.java)
+            .withPropertyValues(
+                "spring.kafka.bootstrap-servers=localhost:9092",
+                "spring.kafka.listener.concurrency=4",
+                "spring.threads.virtual.enabled=true",
+            )
+            .run { context ->
+                assertThatThrownBy {
+                    BootTruthAssertions.verify(context)
+                        .assertKafkaListenerConfigApplied(expectedConcurrency = 4, expectVirtualThreads = true)
+                }
+                    .isInstanceOf(AssertionError::class.java)
+                    .hasMessageContaining("virtual-thread TaskExecutor")
+                    .hasMessageContaining("platform threads")
             }
     }
 }

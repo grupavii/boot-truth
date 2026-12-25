@@ -28,13 +28,33 @@ jobs:
       - name: Run check (compile + all module tests)
         run: ./gradlew check --stacktrace
 
-      - name: Smoke-test boot-truth-diff CLI on sample Boot 3 -> Boot 4 snapshots
+      - name: Smoke-test boot-truth-diff CLI (markdown, sarif, and fleet attestation)
         run: |
           ./gradlew :boot-truth-diff:installDist --quiet
+          CLI="./boot-truth-diff/build/install/boot-truth-diff/bin/boot-truth-diff"
+
           set +e
-          ./boot-truth-diff/build/install/boot-truth-diff/bin/boot-truth-diff \
-            samples/baseline-boot3.json samples/target-boot4.json \
+          "$CLI" samples/baseline-boot3.json samples/target-boot4.json \
             --format markdown --fail-on-regression
           STATUS=$?
           set -e
           test "$STATUS" -eq 2
+
+          set +e
+          "$CLI" samples/baseline-boot3.json samples/target-boot4.json \
+            --format sarif --fail-on-regression > /tmp/boot-truth.sarif
+          SARIF_STATUS=$?
+          set -e
+          test "$SARIF_STATUS" -eq 2
+          grep -q '"version" : "2.1.0"' /tmp/boot-truth.sarif
+
+          mkdir -p /tmp/fleet-base /tmp/fleet-target
+          cp samples/baseline-boot3.json /tmp/fleet-base/payments-service.json
+          cp samples/target-boot4.json /tmp/fleet-target/payments-service.json
+          set +e
+          "$CLI" fleet /tmp/fleet-base /tmp/fleet-target \
+            --format markdown --attestation-out /tmp/fleet-attestation.json --fail-on-regression
+          FLEET_STATUS=$?
+          set -e
+          test "$FLEET_STATUS" -eq 2
+          grep -q '"attestationSha256"' /tmp/fleet-attestation.json

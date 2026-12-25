@@ -110,6 +110,7 @@ runs:
         FAIL_ON_REGRESSION: ${{ inputs.fail-on-regression }}
         IGNORE_PATTERNS: ${{ inputs.ignore }}
         IGNORE_FILE: ${{ inputs.ignore-file }}
+        COMMENT_ON_PR: ${{ inputs.comment-on-pr }}
       run: |
         set -euo pipefail
         case "${REPORT_FORMAT}" in
@@ -148,13 +149,36 @@ runs:
         echo "report_path=${REPORT_FILE}" >> "${GITHUB_OUTPUT}"
         echo "exit_code=${EXIT_CODE}" >> "${GITHUB_OUTPUT}"
 
+        if [ "${COMMENT_ON_PR}" = "true" ] && [ "${REPORT_FORMAT}" != "markdown" ] && [ "${REPORT_FORMAT}" != "md" ]; then
+          MARKDOWN_REPORT_FILE="${RUNNER_TEMP}/boot-truth-diff-comment.md"
+          MD_ARGS=("${BASELINE_PATH}" "${TARGET_PATH}" "--format" "markdown")
+          if [ "${NORMALIZE_BOOT4}" = "false" ]; then
+            MD_ARGS+=("--no-boot4-normalize")
+          fi
+          if [ -n "${IGNORE_FILE}" ]; then
+            MD_ARGS+=("--ignore-file" "${IGNORE_FILE}")
+          fi
+          if [ -n "${IGNORE_PATTERNS}" ]; then
+            while IFS= read -r line; do
+              trimmed="$(echo "${line}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+              if [ -n "${trimmed}" ] && [[ "${trimmed}" != \#* ]]; then
+                MD_ARGS+=("--ignore" "${trimmed}")
+              fi
+            done <<< "${IGNORE_PATTERNS}"
+          fi
+          "${CLI_BIN}" "${MD_ARGS[@]}" > "${MARKDOWN_REPORT_FILE}" || true
+          echo "comment_report_path=${MARKDOWN_REPORT_FILE}" >> "${GITHUB_OUTPUT}"
+        else
+          echo "comment_report_path=${REPORT_FILE}" >> "${GITHUB_OUTPUT}"
+        fi
+
     - name: Post or update sticky Pull Request comment
       if: inputs.comment-on-pr == 'true' && github.event_name == 'pull_request'
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
-        REPORT_PATH: ${{ steps.diff.outputs.report_path }}
+        REPORT_PATH: ${{ steps.diff.outputs.comment_report_path }}
       run: |
         set -euo pipefail
         MARKER="<!-- boot-truth-diff-report -->"
