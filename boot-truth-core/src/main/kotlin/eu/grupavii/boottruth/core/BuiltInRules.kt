@@ -479,6 +479,29 @@ object BuiltInRules {
         disabledWhenPropertyValues = mapOf("spring.session.store-type" to "none"),
     )
 
+    val QUARTZ_SCHEDULER_BACKOFF = PropertyConsumerRule(
+        id = "BT-QUARTZ-001",
+        propertyPrefixes = listOf("spring.quartz"),
+        expectedConsumers = listOf(
+            "QuartzAutoConfiguration#quartzScheduler",
+        ),
+        description = "spring.quartz.* properties are configured, but Spring Boot's QuartzAutoConfiguration#quartzScheduler did not match (commonly triggered in Spring Boot 4 by keeping raw org.quartz-scheduler:quartz without spring-boot-starter-quartz, excluding QuartzAutoConfiguration, or defining a custom @Bean SchedulerFactoryBean / Scheduler that silently ignores scheduler-name, auto-startup, job-store-type, and spring.quartz.properties.*).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-quartz and customize Quartz via a SchedulerFactoryBeanCustomizer bean instead of defining a bare SchedulerFactoryBean / Scheduler bean (or mark auxiliary beans with @Bean(defaultCandidate = false)).",
+        severity = RuleSeverity.ERROR,
+    )
+
+    val QUARTZ_JDBC_STORE_BACKOFF = PropertyConsumerRule(
+        id = "BT-QUARTZ-002",
+        propertyPrefixes = listOf("spring.quartz.job-store-type", "spring.quartz.jdbc"),
+        expectedConsumers = listOf(
+            "QuartzAutoConfiguration\$JdbcStoreTypeConfiguration",
+        ),
+        description = "Quartz JDBC job-store properties (spring.quartz.job-store-type=jdbc or spring.quartz.jdbc.*) are configured, but QuartzAutoConfiguration.JdbcStoreTypeConfiguration did not match — Quartz silently falls back to in-memory RAMJobStore (commonly triggered by missing or multiple ambiguous DataSource beans without @Primary / @QuartzDataSource, or configuring spring.quartz.jdbc.* without setting spring.quartz.job-store-type=jdbc).",
+        remediation = "Set spring.quartz.job-store-type=jdbc alongside spring-boot-starter-quartz and ensure a single primary JDBC DataSource (or a bean annotated @QuartzDataSource) is available.",
+        severity = RuleSeverity.ERROR,
+        disabledWhenPropertyValues = mapOf("spring.quartz.job-store-type" to "memory"),
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -516,5 +539,7 @@ object BuiltInRules {
         DATA_REDIS_BACKOFF,
         DATA_MONGODB_BACKOFF,
         SPRING_SESSION_BACKOFF,
+        QUARTZ_SCHEDULER_BACKOFF,
+        QUARTZ_JDBC_STORE_BACKOFF,
     )
 }

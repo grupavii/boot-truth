@@ -1362,4 +1362,31 @@ class LivePropertyVerifierTest {
                 .containsExactlyInAnyOrder("spring.session.jdbc.*", "spring.session.timeout")
         }
     }
+
+    @Test
+    fun `LIVE-QUARTZ-001 detects missing Scheduler bean with zero false positives`() {
+        // Zero false positives when spring.quartz.* is not configured
+        GenericApplicationContext().use { context ->
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Configured spring.quartz.* without any Scheduler bean
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.quartz.scheduler-name" to "billingScheduler",
+                        "spring.quartz.job-store-type" to "jdbc",
+                    ),
+                ),
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsExactly("LIVE-QUARTZ-001")
+            assertThat(report.violations.single().actualValue).contains("0 Scheduler beans")
+        }
+    }
 }

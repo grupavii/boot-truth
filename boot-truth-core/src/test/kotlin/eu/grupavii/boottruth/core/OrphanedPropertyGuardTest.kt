@@ -1816,4 +1816,82 @@ class OrphanedPropertyGuardTest {
         }
         assertThat(OrphanedPropertyGuard().inspect(sessionEnv, matchedRedis).hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-QUARTZ-001 and BT-QUARTZ-002 detect missing or backed-off Quartz scheduler and JDBC store with zero false positives`() {
+        val cleanEnv = StandardEnvironment()
+        val backedOffSchedulerReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.quartz.autoconfigure.QuartzAutoConfiguration#quartzScheduler",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found custom SchedulerFactoryBean"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(cleanEnv, backedOffSchedulerReport).hasViolations).isFalse()
+
+        val memoryEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.quartz.scheduler-name" to "billingScheduler",
+                        "spring.quartz.job-store-type" to "memory",
+                    ),
+                ),
+            )
+        }
+
+        // Memory job-store disables BT-QUARTZ-002; only BT-QUARTZ-001 fires when quartzScheduler is absent/backed-off
+        val absentMemoryResult = OrphanedPropertyGuard().inspect(memoryEnv, newReport())
+        assertThat(absentMemoryResult.violations.map { it.rule.id }).containsExactly("BT-QUARTZ-001")
+        assertThat(absentMemoryResult.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+
+        val matchedSchedulerReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.quartz.autoconfigure.QuartzAutoConfiguration#quartzScheduler",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(memoryEnv, matchedSchedulerReport).hasViolations).isFalse()
+
+        // JDBC job-store with JdbcStoreTypeConfiguration backed off -> BT-QUARTZ-002 fires even when quartzScheduler matched
+        val jdbcEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.quartz.job-store-type" to "jdbc"),
+                ),
+            )
+        }
+        val jdbcBackedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.quartz.autoconfigure.QuartzAutoConfiguration#quartzScheduler",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "org.springframework.boot.quartz.autoconfigure.QuartzAutoConfiguration\$JdbcStoreTypeConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnSingleCandidate did not find primary DataSource"),
+            )
+        }
+        val jdbcResult = OrphanedPropertyGuard().inspect(jdbcEnv, jdbcBackedOffReport)
+        assertThat(jdbcResult.violations.map { it.rule.id }).containsExactly("BT-QUARTZ-002")
+        assertThat(jdbcResult.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+
+        val matchedJdbcReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.quartz.autoconfigure.QuartzAutoConfiguration#quartzScheduler",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "org.springframework.boot.quartz.autoconfigure.QuartzAutoConfiguration\$JdbcStoreTypeConfiguration",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(jdbcEnv, matchedJdbcReport).hasViolations).isFalse()
+    }
 }

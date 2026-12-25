@@ -118,7 +118,7 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ## v0.8.0 — Extended Spring Boot 4 Starters Pack 🚧
 
-- [ ] Quartz Scheduler (`spring.quartz.*`) rule & live check (`BT-QUARTZ-001`, `LIVE-QUARTZ-001`) catching missing `spring-boot-starter-quartz`, custom `SchedulerFactoryBean`, or JDBC job-store back-off
+- [x] Quartz Scheduler (`spring.quartz.*`) rules & live check (`BT-QUARTZ-001`, `BT-QUARTZ-002`, `LIVE-QUARTZ-001`) catching missing `spring-boot-starter-quartz`, custom `SchedulerFactoryBean`, or JDBC job-store back-off silently reverting to `RAMJobStore`
 - [ ] JavaMail (`spring.mail.*`) rule & live check (`BT-MAIL-001`, `LIVE-MAIL-001`) catching missing `spring-boot-starter-mail` or custom `JavaMailSender` dropping host/port/TLS properties
 - [ ] Spring GraphQL (`spring.graphql.*`) rule & live check (`BT-GRAPHQL-001`, `LIVE-GRAPHQL-001`) catching missing `spring-boot-starter-graphql` or Servlet vs. WebFlux transport back-off
 - [ ] Spring Batch (`spring.batch.*`) rule (`BT-BATCH-001`) catching missing `spring-boot-starter-batch` or `@EnableBatchProcessing` unexpectedly disabling Boot's `BatchAutoConfiguration` & job execution
@@ -126,8 +126,9 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ---
 
-## v0.9.0 — CI, Platform Parity & Core Modularization 🗓️
+## v0.9.0 — CI, Platform Parity, Auto-Fix & Core Modularization 🗓️
 
+- [ ] New auto-remediation module (`boot-truth-autofix`) generating deterministic, opt-in patches (`--dry-run` / unified diff preview & apply) from detected BootTruth traps and `boot-truth-diff` reports (e.g., Boot 3 → 4 YAML key renames such as `spring.data.mongodb.*` → `spring.mongodb.*`, `spring.session.redis.*` → `spring.session.data.redis.*`, `spring.http.client.*` → `spring.http.clients.*`, `management.otlp.{tracing,logging}.*` → `management.opentelemetry.{tracing,logging}.export.otlp.*`, pinning `spring.cache.type`, and suggesting/patching missing Boot 4 modular starters)
 - [ ] Add `fleet` mode and `--attestation-out` support to the reusable composite GitHub Action, `boot-truth-gradle-plugin`, and `boot-truth-maven-plugin`
 - [ ] Modularize internal `*LiveCheckHelper` classes out of `BuiltInLiveChecks.kt` and fill remaining `boot-truth-core` unit test symmetry gaps
 

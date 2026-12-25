@@ -825,6 +825,21 @@ object BuiltInLiveChecks {
         }
     }
 
+    val QUARTZ_SCHEDULER_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-QUARTZ-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            if (!hasAnyPrefix(configured, "spring.quartz")) {
+                return emptyList()
+            }
+            if (!ClassUtils.isPresent("org.quartz.Scheduler", context.classLoader)) {
+                return emptyList()
+            }
+            return QuartzLiveCheckHelper.verify(id, severity, context, configured)
+        }
+    }
+
     @JvmStatic
     fun defaults(): List<LivePropertyCheck> = listOf(
         HIKARI_POOL_CONFIG,
@@ -851,6 +866,7 @@ object BuiltInLiveChecks {
         DATA_REDIS_CONFIG,
         DATA_MONGODB_CONFIG,
         SPRING_SESSION_CONFIG,
+        QUARTZ_SCHEDULER_CONFIG,
     )
 
     internal fun configuredKeys(
