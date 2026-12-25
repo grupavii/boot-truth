@@ -10,13 +10,37 @@ spring:
     type: caffeine
     caffeine:
       spec: maximumSize=1000,expireAfterWrite=5m
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    default-property-inclusion: non_null
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 5s
+      redirects: dont-follow
+  task:
+    execution:
+      pool:
+        core-size: 4
+        max-size: 16
+        queue-capacity: 200
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      payments:
+        failure-rate-threshold: 65
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,conditions
+        include: health,conditions,boottruth
 
 boot-truth:
   enabled: true
   mode: WARN
+  live-verification:
+    enabled: true

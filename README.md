@@ -84,7 +84,7 @@ BootTruth live verification detected 2 mismatch(es) (13 checks evaluated):
 | [`boot-truth-diff`](boot-truth-diff) | Standalone `/actuator/conditions` snapshot diff engine & CLI (`text`, `markdown`, `json`, `sarif`) plus multi-service `fleet` aggregation & SHA-256 attestation export (`--attestation-out`). |
 | [`boot-truth-gradle-plugin`](boot-truth-gradle-plugin) | Gradle plugin (`eu.grupavii.boottruth.diff`) running `bootTruthDiff` directly in Gradle verification builds. |
 | [`boot-truth-maven-plugin`](boot-truth-maven-plugin) | Maven plugin (`boot-truth:diff`, `verify` phase) for running snapshot drift checks in Maven pipelines. |
-| [`boot-truth-examples`](boot-truth-examples) | Runnable Spring Boot 4 showcase (`default` vs. `broken` profile) demonstrating silent Hikari back-off caught live. |
+| [`boot-truth-examples`](boot-truth-examples) | Runnable Spring Boot 4 showcase (`default` vs. `broken`, `broken-jackson`, `broken-httpclient`, `broken-resilience4j`, `broken-vthreads` profiles) demonstrating live verification and `/actuator/boottruth` diagnostics. |
 
 ---
 

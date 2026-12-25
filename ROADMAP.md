@@ -87,7 +87,7 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ---
 
-## v0.6.0 — Enterprise Pack, Fleet Diff & Runtime Visibility 🚧
+## v0.6.0 — Enterprise Pack, Fleet Diff & Runtime Visibility ✅
 
 ### Enterprise & Regulated Workload Rules
 - [x] OAuth2 Resource Server / JWT (`spring.security.oauth2.resourceserver.*`) rule & live check (`BT-OAUTH2-001`, `LIVE-OAUTH2-001`)
@@ -102,7 +102,7 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 - [x] SARIF output format (`--format sarif`) for GitHub Code Scanning
 - [x] Expand Boot 4 `ClassSplitWarning` catalog in `Boot3To4PackageMap`
 - [x] Optional zero-bloat Actuator endpoint (`/actuator/boottruth`, `@ConditionalOnClass`) exposing startup guard & live verification diagnostics
-- [ ] Expand `boot-truth-examples` to showcase live property verification and multi-trap Spring Boot 4 scenarios beyond Hikari
+- [x] Expand `boot-truth-examples` to showcase live property verification and multi-trap Spring Boot 4 scenarios beyond Hikari
 
 ---
 

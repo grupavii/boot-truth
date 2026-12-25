@@ -26,42 +26,54 @@ Compare the included sample snapshots ([`samples/baseline-boot3.json`](../sample
 
 ---
 
-## Scenario 2: Healthy vs. Broken Hikari Pool Profile (`boot-truth-examples`)
+## Scenario 2: Healthy vs. Multi-Trap Spring Boot 4 Profiles (`boot-truth-examples`)
 
-The [`boot-truth-examples`](../boot-truth-examples) Spring Boot 4 application configures `spring.datasource.hikari.maximum-pool-size=25` and `connection-timeout=5000`.
+The [`boot-truth-examples`](../boot-truth-examples) Spring Boot 4 application configures healthy Hikari (`maximum-pool-size=25`, `connection-timeout=5000`), Caffeine Cache, Jackson 3 (`SNAKE_CASE`, `non_null`), HTTP Clients (`connect-timeout=2s`, `read-timeout=5s`, `redirects=dont-follow`), Task Execution Pool (`core-size=4`, `max-size=16`, `queue-capacity=200`), Resilience4j (`payments` circuit breaker), live verification (`boot-truth.live-verification.enabled=true`), and `/actuator/boottruth`.
 
-### Run the automated contract tests (both profiles)
+### Run the automated contract tests (all healthy & broken profiles)
 
 ```bash
 ./gradlew :boot-truth-examples:test
 ```
 
-### Live startup demo — Default healthy profile (`mode=FAIL`, `live-verification.enabled=true`)
+### Live startup demo — Default healthy profile (`mode=FAIL`)
 
 ```bash
 ./gradlew :boot-truth-examples:bootRun \
-  --args="--boot-truth.mode=FAIL --boot-truth.live-verification.enabled=true"
+  --args="--boot-truth.mode=FAIL"
 ```
 
-The application boots cleanly because `DataSourceConfiguration$Hikari` matched and the live `HikariDataSource` has `maximumPoolSize=25` and `connectionTimeout=5000ms`.
+The application boots cleanly and `GET http://localhost:8080/actuator/boottruth` returns `"status": "CLEAN"`.
 
-### Live startup demo — Broken profile (custom `reportingDataSource` bean)
+### Live startup demo — Broken profiles (run individually or combined)
+
+| Profile | Simulated Trap | Caught Rules & Live Checks |
+|---|---|---|
+| `broken` | Custom `@Bean DataSource` (`reportingDataSource`) | `BT-JDBC-001`, `LIVE-JDBC-001` (`maximumPoolSize=10` vs `25`) |
+| `broken-jackson` | Bare `@Bean JsonMapper` | `BT-JACKSON-001`, `LIVE-JACKSON-001` (`SNAKE_CASE` & `non_null` wiped) |
+| `broken-httpclient` | Bare `@Bean HttpClientSettings` | `BT-HTTP-001`, `LIVE-HTTP-001` (timeouts & redirects dropped) |
+| `broken-resilience4j` | Bare `@Bean CircuitBreakerRegistry` | `BT-R4J-001`, `LIVE-R4J-001` (`payments` breaker reverted to defaults) |
+| `broken-vthreads` | `spring.threads.virtual.enabled=true` + legacy task pool + 2 `@Scheduled(fixedDelay)` jobs | `BT-TASK-001`, `LIVE-TASK-001`, `LIVE-SCHED-002` (`spring-framework#31900`) |
+
+Run a single broken profile in `FAIL` mode to abort startup immediately:
 
 ```bash
 ./gradlew :boot-truth-examples:bootRun \
-  --args="--spring.profiles.active=broken --boot-truth.mode=FAIL --boot-truth.live-verification.enabled=true"
+  --args="--spring.profiles.active=broken --boot-truth.mode=FAIL"
 ```
 
-**What you will see:**
-Startup aborts immediately with `BootTruthStartupFailureException` reporting **both**:
-- `BT-JDBC-001` (`OrphanedPropertyGuard`): `DataSourceConfiguration$Hikari` backed off because of `reportingDataSource`.
-- `LIVE-JDBC-001` (`LivePropertyVerifier`): live `HikariDataSource` has `maximumPoolSize=10` (expected `25`) and `connectionTimeout=30000ms` (expected `5000ms`).
+Or combine all 5 broken profiles in `WARN` mode and inspect `GET http://localhost:8080/actuator/boottruth`:
+
+```bash
+./gradlew :boot-truth-examples:bootRun \
+  --args="--spring.profiles.active=broken,broken-jackson,broken-httpclient,broken-resilience4j,broken-vthreads --boot-truth.mode=WARN"
+```
 
 ---
 
-## Scenario 3: All 16 Trap Categories (17 Built-In Rules + 13 Live Checks)
+## Scenario 3: Full Trap Proof Suite (31 Built-In Rules + 20 Live Checks)
 
-Run the full proof suite across Caffeine/Redis cache fallback, Hikari pool back-off, RSocket WebFlux fragmentation, Kafka concurrency & Virtual Threads, Servlet vs. Reactive Security + Boot 4 split, OTLP/Prometheus Micrometer fallback, R2DBC pooling, RabbitMQ listener factory, Virtual Threads task execution & scheduling (`fixedDelay`), custom Jackson mapper back-off, legacy Jackson 2 bridge / Jackson 2 vs. Jackson 3 mixups, Flyway / Liquibase auto-configuration back-off & missing Boot 4 starters, and `spring-boot-autoconfigure-classic` bridge JAR detection (`BT-CLASSIC-001`):
+Run the full executable proof suite across all Spring Boot 4 rules and live checks (`CACHE`, `JDBC`, `RSOCKET`, `KAFKA`, `SEC`, `OAUTH2`, `SSL`, `OBS` / OpenTelemetry, `HTTP`, `R4J`, `R2DBC`, `AMQP`, `VTHREADS`, `TASK`, `SCHED`, `JACKSON`, `FLYWAY`, `LIQUIBASE`, and `BT-CLASSIC-001`):
 
 ```bash
 ./gradlew :boot-truth-junit:test
