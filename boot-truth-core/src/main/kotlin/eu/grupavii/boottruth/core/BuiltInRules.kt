@@ -514,6 +514,17 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
+    val GRAPHQL_AUTO_CONFIG_BACKOFF = PropertyConsumerRule(
+        id = "BT-GRAPHQL-001",
+        propertyPrefixes = listOf("spring.graphql"),
+        expectedConsumers = listOf(
+            "GraphQlAutoConfiguration#graphQlSource",
+        ),
+        description = "spring.graphql.* properties are configured, but Spring Boot's GraphQlAutoConfiguration#graphQlSource did not match (commonly triggered in Spring Boot 4 by omitting spring-boot-starter-graphql, missing or misconfigured .graphqls schema files under spring.graphql.schema.locations, or defining a bare custom @Bean GraphQlSource that silently ignores spring.graphql.schema.introspection.enabled=false and schema inspection settings).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-graphql, verify schema files exist under spring.graphql.schema.locations (default classpath:graphql/**/), migrate Boot 3 spring.graphql.path to spring.graphql.http.path, and customize GraphQlSource via GraphQlSourceBuilderCustomizer / RuntimeWiringConfigurer instead of replacing the GraphQlSource bean.",
+        severity = RuleSeverity.ERROR,
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -554,5 +565,6 @@ object BuiltInRules {
         QUARTZ_SCHEDULER_BACKOFF,
         QUARTZ_JDBC_STORE_BACKOFF,
         MAIL_SENDER_BACKOFF,
+        GRAPHQL_AUTO_CONFIG_BACKOFF,
     )
 }

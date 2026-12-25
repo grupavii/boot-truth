@@ -855,6 +855,21 @@ object BuiltInLiveChecks {
         }
     }
 
+    val GRAPHQL_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-GRAPHQL-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            if (!hasAnyPrefix(configured, "spring.graphql")) {
+                return emptyList()
+            }
+            if (!ClassUtils.isPresent("org.springframework.graphql.execution.GraphQlSource", context.classLoader)) {
+                return emptyList()
+            }
+            return GraphQlLiveCheckHelper.verify(id, severity, context, configured)
+        }
+    }
+
     @JvmStatic
     fun defaults(): List<LivePropertyCheck> = listOf(
         HIKARI_POOL_CONFIG,
@@ -883,6 +898,7 @@ object BuiltInLiveChecks {
         SPRING_SESSION_CONFIG,
         QUARTZ_SCHEDULER_CONFIG,
         MAIL_SENDER_CONFIG,
+        GRAPHQL_CONFIG,
     )
 
     internal fun configuredKeys(

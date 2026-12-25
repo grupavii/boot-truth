@@ -1945,4 +1945,43 @@ class OrphanedPropertyGuardTest {
         }
         assertThat(OrphanedPropertyGuard().inspect(mailEnv, matchedJndi).hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-GRAPHQL-001 detects missing or backed-off GraphQlSource auto-configuration with zero false positives`() {
+        val cleanEnv = StandardEnvironment()
+        val backedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.graphql.autoconfigure.GraphQlAutoConfiguration#graphQlSource",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnGraphQlSchema did not find schema files"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(cleanEnv, backedOffReport).hasViolations).isFalse()
+
+        val graphqlEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.graphql.http.path" to "/api/graphql"),
+                ),
+            )
+        }
+
+        val absentResult = OrphanedPropertyGuard().inspect(graphqlEnv, newReport())
+        assertThat(absentResult.violations.map { it.rule.id }).containsExactly("BT-GRAPHQL-001")
+        assertThat(absentResult.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+
+        val backedOffResult = OrphanedPropertyGuard().inspect(graphqlEnv, backedOffReport)
+        assertThat(backedOffResult.violations.map { it.rule.id }).containsExactly("BT-GRAPHQL-001")
+        assertThat(backedOffResult.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+
+        val matchedReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.graphql.autoconfigure.GraphQlAutoConfiguration#graphQlSource",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(graphqlEnv, matchedReport).hasViolations).isFalse()
+    }
 }

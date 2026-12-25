@@ -22,6 +22,7 @@ dependencies {
     testImplementation(libs.spring.boot.starter.session.data.redis)
     testImplementation(libs.spring.boot.starter.quartz)
     testImplementation(libs.spring.boot.starter.mail)
+    testImplementation(libs.spring.boot.starter.graphql)
     testImplementation(libs.spring.boot.starter.flyway)
     testImplementation(libs.spring.boot.starter.liquibase)
     testImplementation(libs.spring.boot.starter.webmvc)

@@ -1442,4 +1442,29 @@ class LivePropertyVerifierTest {
             )
         }
     }
+
+    @Test
+    fun `LIVE-GRAPHQL-001 detects missing GraphQlSource and legacy Boot 3 spring graphql path with zero false positives`() {
+        // Zero false positives when spring.graphql.* is not configured
+        GenericApplicationContext().use { context ->
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Legacy Boot 3 spring.graphql.path + missing GraphQlSource
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.graphql.path" to "/api/graphql"),
+                ),
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsOnly("LIVE-GRAPHQL-001")
+            assertThat(report.violations.map { it.propertyKey })
+                .containsExactlyInAnyOrder("spring.graphql.path", "spring.graphql.*")
+        }
+    }
 }
