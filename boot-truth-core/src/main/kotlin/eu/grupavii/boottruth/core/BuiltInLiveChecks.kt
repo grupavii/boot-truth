@@ -784,6 +784,24 @@ object BuiltInLiveChecks {
         }
     }
 
+    val DATA_MONGODB_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-MONGO-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            if (!hasAnyPrefix(configured, "spring.mongodb", "spring.data.mongodb")) {
+                return emptyList()
+            }
+            val cl = context.classLoader
+            val hasDriver = ClassUtils.isPresent("com.mongodb.client.MongoClient", cl) ||
+                ClassUtils.isPresent("com.mongodb.reactivestreams.client.MongoClient", cl)
+            if (!hasDriver) {
+                return emptyList()
+            }
+            return DataMongoLiveCheckHelper.verify(id, severity, context, configured)
+        }
+    }
+
     @JvmStatic
     fun defaults(): List<LivePropertyCheck> = listOf(
         HIKARI_POOL_CONFIG,
@@ -808,6 +826,7 @@ object BuiltInLiveChecks {
         RESILIENCE4J_CONFIG,
         JPA_HIBERNATE_CONFIG,
         DATA_REDIS_CONFIG,
+        DATA_MONGODB_CONFIG,
     )
 
     internal fun configuredKeys(

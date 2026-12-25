@@ -78,7 +78,7 @@ BootTruth live verification detected 2 mismatch(es) (13 checks evaluated):
 
 | Module | Purpose |
 |---|---|
-| [`boot-truth-core`](boot-truth-core) | `OrphanedPropertyGuard`, `LivePropertyVerifier`, `ClassicBridgeDetector` (`BT-CLASSIC-001`), `ConditionReportAssert`, and 33 built-in Spring Boot rules (`CACHE`, `JDBC`, `JPA`, `REDIS`, `RSOCKET`, `KAFKA`, `SEC`, `OAUTH2`, `SSL`, `HTTP`, `R4J`, `OBS`, `R2DBC`, `AMQP`, `VTHREADS`, `TASK`, `SCHED`, `JACKSON`, `FLYWAY`, `LIQUIBASE`) + 22 live bean checks (+ opt-in `LIVE-JPA-002`). |
+| [`boot-truth-core`](boot-truth-core) | `OrphanedPropertyGuard`, `LivePropertyVerifier`, `ClassicBridgeDetector` (`BT-CLASSIC-001`), `ConditionReportAssert`, and 34 built-in Spring Boot rules (`CACHE`, `JDBC`, `JPA`, `REDIS`, `MONGO`, `RSOCKET`, `KAFKA`, `SEC`, `OAUTH2`, `SSL`, `HTTP`, `R4J`, `OBS`, `R2DBC`, `AMQP`, `VTHREADS`, `TASK`, `SCHED`, `JACKSON`, `FLYWAY`, `LIQUIBASE`) + 23 live bean checks (+ opt-in `LIVE-JPA-002`). |
 | [`boot-truth-junit`](boot-truth-junit) | Fluent contract assertions for `@SpringBootTest` and `ApplicationContextRunner`. |
 | [`boot-truth-starter`](boot-truth-starter) | Opt-in Spring Boot 4 `@AutoConfiguration` (`boot-truth.mode=WARN\|FAIL`), live bean verification, custom YAML/SPI rules, and optional zero-bloat `/actuator/boottruth` diagnostics endpoint. |
 | [`boot-truth-diff`](boot-truth-diff) | Standalone `/actuator/conditions` snapshot diff engine & CLI (`text`, `markdown`, `json`, `sarif`) plus multi-service `fleet` aggregation & SHA-256 attestation export (`--attestation-out`). |
@@ -182,7 +182,7 @@ bootTruthDiff {
 
 ---
 
-## Built-In Rule Catalog (33 Rules + `BT-CLASSIC-001` + 22 Live Checks)
+## Built-In Rule Catalog (34 Rules + `BT-CLASSIC-001` + 23 Live Checks)
 
 | Rule ID | Watched Property Prefix | Expected Consumer | Silent Production Trap Prevented |
 |---|---|---|---|
@@ -191,6 +191,7 @@ bootTruthDiff {
 | `BT-JDBC-001` | `spring.datasource.hikari` | `DataSourceConfiguration$Hikari` | Custom `DataSource` bean silently reverting Hikari pool to 10 connections (paired with `LIVE-JDBC-001`) |
 | `BT-JPA-001` | `spring.jpa` | `JpaBaseConfiguration#entityManagerFactory` | Missing Boot 4 `spring-boot-starter-data-jpa`, custom `EntityManagerFactory` dropping `spring.jpa.properties.*` / `hibernate.ddl-auto`, or manual OSIV bypassing `open-in-view=false` (paired with `LIVE-JPA-001` & opt-in `LIVE-JPA-002`) |
 | `BT-REDIS-001` | `spring.data.redis` | `LettuceConnectionConfiguration#redisConnectionFactory*` / `JedisConnectionConfiguration#redisConnectionFactory*` | Missing Boot 4 `spring-boot-starter-data-redis`, custom `RedisConnectionFactory` dropping timeouts/TLS/pool settings, or missing `commons-pool2` silently running unpooled (paired with `LIVE-REDIS-001`) |
+| `BT-MONGO-001` | `spring.mongodb`, `spring.data.mongodb` | `MongoAutoConfiguration#mongo` / `MongoReactiveAutoConfiguration#reactiveStreamsMongoClient` | Missing Boot 4 `spring-boot-starter-data-mongodb`, legacy Boot 3 `spring.data.mongodb.*` connection keys silently ignored on Boot 4 (`spring.mongodb.*`), or custom `MongoClient` dropping URI/database/TLS (paired with `LIVE-MONGO-001`) |
 | `BT-RSOCKET-001` | `spring.rsocket.server.fragment-size` | `RSocketServerAutoConfiguration$EmbeddedServerConfiguration` | WebFlux WebSocket RSocket ignoring `fragment-size` (`16MB` frame crash; paired with `LIVE-RSOCKET-001`) |
 | `BT-KAFKA-001` | `spring.kafka.listener` | `KafkaAnnotationDrivenConfiguration#kafkaListenerContainerFactory` | Custom listener factory dropping YAML concurrency & Virtual Threads (paired with `LIVE-KAFKA-001`) |
 | `BT-SEC-001` | `spring.security` | `ServletWebSecurityAutoConfiguration` / `ReactiveWebSecurityAutoConfiguration` | Servlet security chain silently skipped in reactive WebFlux context (paired with `LIVE-SEC-001`) |

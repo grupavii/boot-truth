@@ -1704,4 +1704,52 @@ class OrphanedPropertyGuardTest {
         }
         assertThat(OrphanedPropertyGuard().inspect(redisEnv, matchedJedis).hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-MONGO-001 detects missing or backed-off MongoClient auto-configuration with zero false positives`() {
+        val cleanEnv = StandardEnvironment()
+        val backedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.mongodb.autoconfigure.MongoAutoConfiguration#mongo",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found custom MongoClient"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(cleanEnv, backedOffReport).hasViolations).isFalse()
+
+        val mongoEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.mongodb.uri" to "mongodb://mongo.internal:27017/orders"),
+                ),
+            )
+        }
+
+        val absentResult = OrphanedPropertyGuard().inspect(mongoEnv, newReport())
+        assertThat(absentResult.violations.map { it.rule.id }).containsExactly("BT-MONGO-001")
+        assertThat(absentResult.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+
+        val backedOffResult = OrphanedPropertyGuard().inspect(mongoEnv, backedOffReport)
+        assertThat(backedOffResult.violations.map { it.rule.id }).containsExactly("BT-MONGO-001")
+        assertThat(backedOffResult.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+
+        val matchedSync = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.mongodb.autoconfigure.MongoAutoConfiguration#mongo",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(mongoEnv, matchedSync).hasViolations).isFalse()
+
+        val matchedReactive = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.mongodb.autoconfigure.MongoReactiveAutoConfiguration#reactiveStreamsMongoClient",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(mongoEnv, matchedReactive).hasViolations).isFalse()
+    }
 }

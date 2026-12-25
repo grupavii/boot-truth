@@ -1286,4 +1286,29 @@ class LivePropertyVerifierTest {
             assertThat(report.violations.single().actualValue).contains("0 RedisConnectionFactory beans")
         }
     }
+
+    @Test
+    fun `LIVE-MONGO-001 detects missing MongoClient and legacy Boot 3 spring data mongodb keys with zero false positives`() {
+        // Zero false positives when MongoDB properties are not configured
+        GenericApplicationContext().use { context ->
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Legacy Boot 3 spring.data.mongodb.uri + missing MongoClient bean
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.data.mongodb.uri" to "mongodb://mongo.internal:27017/orders"),
+                ),
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsOnly("LIVE-MONGO-001")
+            assertThat(report.violations.map { it.propertyKey })
+                .contains("spring.data.mongodb.uri", "spring.data.mongodb.*")
+        }
+    }
 }

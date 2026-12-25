@@ -442,6 +442,18 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
+    val DATA_MONGODB_BACKOFF = PropertyConsumerRule(
+        id = "BT-MONGO-001",
+        propertyPrefixes = listOf("spring.mongodb", "spring.data.mongodb"),
+        expectedConsumers = listOf(
+            "MongoAutoConfiguration#mongo",
+            "MongoReactiveAutoConfiguration#reactiveStreamsMongoClient",
+        ),
+        description = "MongoDB properties (spring.mongodb.* or spring.data.mongodb.*) are configured, but Spring Boot's MongoClient auto-configuration did not match (commonly triggered in Spring Boot 4 by omitting spring-boot-starter-data-mongodb / spring-boot-starter-mongodb, excluding MongoAutoConfiguration, or defining a custom @Bean MongoClient that silently ignores URI, host/port, database, replica-set, and TLS/SSL settings).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-data-mongodb (or spring-boot-starter-mongodb), migrate Boot 3 connection keys from spring.data.mongodb.* to spring.mongodb.* on Spring Boot 4, and customize MongoClient via MongoClientSettingsBuilderCustomizer instead of defining a bare MongoClient bean (or mark auxiliary beans with @Bean(defaultCandidate = false)).",
+        severity = RuleSeverity.ERROR,
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -477,5 +489,6 @@ object BuiltInRules {
         RESILIENCE4J_THREAD_POOL_BULKHEAD_BACKOFF,
         JPA_HIBERNATE_BACKOFF,
         DATA_REDIS_BACKOFF,
+        DATA_MONGODB_BACKOFF,
     )
 }
