@@ -502,6 +502,18 @@ object BuiltInRules {
         disabledWhenPropertyValues = mapOf("spring.quartz.job-store-type" to "memory"),
     )
 
+    val MAIL_SENDER_BACKOFF = PropertyConsumerRule(
+        id = "BT-MAIL-001",
+        propertyPrefixes = listOf("spring.mail"),
+        expectedConsumers = listOf(
+            "MailSenderPropertiesConfiguration#mailSender",
+            "MailSenderJndiConfiguration#mailSender",
+        ),
+        description = "spring.mail.* properties are configured, but Spring Boot's JavaMailSender auto-configuration did not match (commonly triggered in Spring Boot 4 by omitting spring-boot-starter-mail, configuring port/username/SSL/SMTP properties without spring.mail.host or spring.mail.jndi-name, or defining a bare custom @Bean JavaMailSender that silently ignores YAML host, port, credentials, and TLS settings).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-mail, ensure spring.mail.host (or spring.mail.jndi-name) is set, and remove or mark auxiliary JavaMailSender beans with @Bean(defaultCandidate = false) instead of shadowing MailSenderAutoConfiguration.",
+        severity = RuleSeverity.ERROR,
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -541,5 +553,6 @@ object BuiltInRules {
         SPRING_SESSION_BACKOFF,
         QUARTZ_SCHEDULER_BACKOFF,
         QUARTZ_JDBC_STORE_BACKOFF,
+        MAIL_SENDER_BACKOFF,
     )
 }

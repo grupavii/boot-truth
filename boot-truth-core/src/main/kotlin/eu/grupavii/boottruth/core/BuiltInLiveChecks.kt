@@ -840,6 +840,21 @@ object BuiltInLiveChecks {
         }
     }
 
+    val MAIL_SENDER_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-MAIL-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            if (!hasAnyPrefix(configured, "spring.mail")) {
+                return emptyList()
+            }
+            if (!ClassUtils.isPresent("org.springframework.mail.javamail.JavaMailSender", context.classLoader)) {
+                return emptyList()
+            }
+            return MailLiveCheckHelper.verify(id, severity, context, configured)
+        }
+    }
+
     @JvmStatic
     fun defaults(): List<LivePropertyCheck> = listOf(
         HIKARI_POOL_CONFIG,
@@ -867,6 +882,7 @@ object BuiltInLiveChecks {
         DATA_MONGODB_CONFIG,
         SPRING_SESSION_CONFIG,
         QUARTZ_SCHEDULER_CONFIG,
+        MAIL_SENDER_CONFIG,
     )
 
     internal fun configuredKeys(

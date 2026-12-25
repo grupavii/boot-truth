@@ -1894,4 +1894,55 @@ class OrphanedPropertyGuardTest {
         }
         assertThat(OrphanedPropertyGuard().inspect(jdbcEnv, matchedJdbcReport).hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-MAIL-001 detects missing or backed-off JavaMailSender auto-configuration with zero false positives`() {
+        val cleanEnv = StandardEnvironment()
+        val backedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.mail.autoconfigure.MailSenderPropertiesConfiguration#mailSender",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found custom JavaMailSender"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(cleanEnv, backedOffReport).hasViolations).isFalse()
+
+        val mailEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.mail.host" to "smtp.internal",
+                        "spring.mail.port" to "587",
+                    ),
+                ),
+            )
+        }
+
+        val absentResult = OrphanedPropertyGuard().inspect(mailEnv, newReport())
+        assertThat(absentResult.violations.map { it.rule.id }).containsExactly("BT-MAIL-001")
+        assertThat(absentResult.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+
+        val backedOffResult = OrphanedPropertyGuard().inspect(mailEnv, backedOffReport)
+        assertThat(backedOffResult.violations.map { it.rule.id }).containsExactly("BT-MAIL-001")
+        assertThat(backedOffResult.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+
+        val matchedProps = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.mail.autoconfigure.MailSenderPropertiesConfiguration#mailSender",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(mailEnv, matchedProps).hasViolations).isFalse()
+
+        val matchedJndi = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.mail.autoconfigure.MailSenderJndiConfiguration#mailSender",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(mailEnv, matchedJndi).hasViolations).isFalse()
+    }
 }

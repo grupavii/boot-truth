@@ -1389,4 +1389,57 @@ class LivePropertyVerifierTest {
             assertThat(report.violations.single().actualValue).contains("0 Scheduler beans")
         }
     }
+
+    @Test
+    fun `LIVE-MAIL-001 detects missing JavaMailSender and host-port-TLS drift with zero false positives`() {
+        // Zero false positives when spring.mail.* is not configured
+        GenericApplicationContext().use { context ->
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Configured spring.mail.* without any JavaMailSender bean
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.mail.host" to "smtp.internal"),
+                ),
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsExactly("LIVE-MAIL-001")
+            assertThat(report.violations.single().actualValue).contains("0 JavaMailSender beans")
+        }
+
+        // Bare custom JavaMailSenderImpl ignoring host, port, ssl.enabled, and starttls
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.mail.host" to "smtp.internal",
+                        "spring.mail.port" to "587",
+                        "spring.mail.ssl.enabled" to "true",
+                        "spring.mail.properties.mail.smtp.starttls.enable" to "true",
+                    ),
+                ),
+            )
+            context.beanFactory.registerSingleton(
+                "customMailSender",
+                org.springframework.mail.javamail.JavaMailSenderImpl(),
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsOnly("LIVE-MAIL-001")
+            assertThat(report.violations.map { it.propertyKey }).containsExactlyInAnyOrder(
+                "spring.mail.host",
+                "spring.mail.port",
+                "spring.mail.ssl.enabled",
+                "spring.mail.properties.mail.smtp.starttls.enable",
+            )
+        }
+    }
 }

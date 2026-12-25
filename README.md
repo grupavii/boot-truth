@@ -78,7 +78,7 @@ BootTruth live verification detected 2 mismatch(es) (13 checks evaluated):
 
 | Module | Purpose |
 |---|---|
-| [`boot-truth-core`](boot-truth-core) | `OrphanedPropertyGuard`, `LivePropertyVerifier`, `ClassicBridgeDetector` (`BT-CLASSIC-001`), `ConditionReportAssert`, and 37 built-in Spring Boot rules (`CACHE`, `JDBC`, `JPA`, `REDIS`, `MONGO`, `SESSION`, `QUARTZ`, `RSOCKET`, `KAFKA`, `SEC`, `OAUTH2`, `SSL`, `HTTP`, `R4J`, `OBS`, `R2DBC`, `AMQP`, `VTHREADS`, `TASK`, `SCHED`, `JACKSON`, `FLYWAY`, `LIQUIBASE`) + 25 live bean checks (+ opt-in `LIVE-JPA-002`). |
+| [`boot-truth-core`](boot-truth-core) | `OrphanedPropertyGuard`, `LivePropertyVerifier`, `ClassicBridgeDetector` (`BT-CLASSIC-001`), `ConditionReportAssert`, and 38 built-in Spring Boot rules (`CACHE`, `JDBC`, `JPA`, `REDIS`, `MONGO`, `SESSION`, `QUARTZ`, `MAIL`, `RSOCKET`, `KAFKA`, `SEC`, `OAUTH2`, `SSL`, `HTTP`, `R4J`, `OBS`, `R2DBC`, `AMQP`, `VTHREADS`, `TASK`, `SCHED`, `JACKSON`, `FLYWAY`, `LIQUIBASE`) + 26 live bean checks (+ opt-in `LIVE-JPA-002`). |
 | [`boot-truth-junit`](boot-truth-junit) | Fluent contract assertions for `@SpringBootTest` and `ApplicationContextRunner`. |
 | [`boot-truth-starter`](boot-truth-starter) | Opt-in Spring Boot 4 `@AutoConfiguration` (`boot-truth.mode=WARN\|FAIL`), live bean verification, custom YAML/SPI rules, and optional zero-bloat `/actuator/boottruth` diagnostics endpoint. |
 | [`boot-truth-diff`](boot-truth-diff) | Standalone `/actuator/conditions` snapshot diff engine & CLI (`text`, `markdown`, `json`, `sarif`) plus multi-service `fleet` aggregation & SHA-256 attestation export (`--attestation-out`). |
