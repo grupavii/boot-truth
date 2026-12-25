@@ -15,6 +15,7 @@ dependencies {
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.spring.boot.starter.cache)
     testImplementation(libs.spring.boot.starter.jdbc)
+    testImplementation(libs.spring.boot.starter.data.jpa)
     testImplementation(libs.spring.boot.starter.flyway)
     testImplementation(libs.spring.boot.starter.liquibase)
     testImplementation(libs.spring.boot.starter.webmvc)

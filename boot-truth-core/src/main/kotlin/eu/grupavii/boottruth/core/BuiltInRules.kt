@@ -417,6 +417,17 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
+    val JPA_HIBERNATE_BACKOFF = PropertyConsumerRule(
+        id = "BT-JPA-001",
+        propertyPrefixes = listOf("spring.jpa"),
+        expectedConsumers = listOf(
+            "JpaBaseConfiguration#entityManagerFactory",
+        ),
+        description = "spring.jpa.* properties are configured, but Spring Boot's JpaBaseConfiguration#entityManagerFactory did not match (commonly triggered in Spring Boot 4 by keeping raw hibernate-core / jakarta.persistence without spring-boot-starter-data-jpa, defining a custom @Bean LocalContainerEntityManagerFactoryBean / EntityManagerFactory that silently ignores spring.jpa.properties.* and spring.jpa.hibernate.ddl-auto, or having zero / multiple ambiguous DataSource beans without @Primary).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-data-jpa, customize JPA/Hibernate via HibernatePropertiesCustomizer or EntityManagerFactoryBuilderCustomizer instead of defining a bare EntityManagerFactory bean (or mark auxiliary beans with @Bean(defaultCandidate = false)), and ensure a single primary JDBC DataSource is available.",
+        severity = RuleSeverity.ERROR,
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -450,5 +461,6 @@ object BuiltInRules {
         RESILIENCE4J_BULKHEAD_BACKOFF,
         RESILIENCE4J_TIME_LIMITER_BACKOFF,
         RESILIENCE4J_THREAD_POOL_BULKHEAD_BACKOFF,
+        JPA_HIBERNATE_BACKOFF,
     )
 }

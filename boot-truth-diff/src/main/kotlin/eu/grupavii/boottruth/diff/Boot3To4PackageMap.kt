@@ -33,8 +33,10 @@ object Boot3To4PackageMap {
         // Data & Persistence
         PackageRelocation("org.springframework.boot.autoconfigure.jdbc.", "org.springframework.boot.jdbc.autoconfigure.", "spring-boot-starter-jdbc"),
         PackageRelocation("org.springframework.boot.autoconfigure.r2dbc.", "org.springframework.boot.r2dbc.autoconfigure.", "spring-boot-starter-data-r2dbc"),
+        PackageRelocation("org.springframework.boot.autoconfigure.orm.jpa.JpaBaseConfiguration", "org.springframework.boot.jpa.autoconfigure.JpaBaseConfiguration", "spring-boot-starter-data-jpa"),
         PackageRelocation("org.springframework.boot.autoconfigure.orm.jpa.", "org.springframework.boot.hibernate.autoconfigure.", "spring-boot-starter-data-jpa"),
         PackageRelocation("org.springframework.boot.autoconfigure.dao.", "org.springframework.boot.persistence.autoconfigure.", "spring-boot-starter-data-jpa / spring-boot-persistence"),
+        PackageRelocation("org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration", "org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration", "spring-boot-starter-data-jpa"),
         PackageRelocation("org.springframework.boot.autoconfigure.data.jpa.", "org.springframework.boot.data.jpa.autoconfigure.", "spring-boot-starter-data-jpa"),
         PackageRelocation("org.springframework.boot.autoconfigure.data.jdbc.", "org.springframework.boot.data.jdbc.autoconfigure.", "spring-boot-starter-data-jdbc"),
         PackageRelocation("org.springframework.boot.autoconfigure.data.r2dbc.", "org.springframework.boot.data.r2dbc.autoconfigure.", "spring-boot-starter-data-r2dbc"),

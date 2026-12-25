@@ -1235,4 +1235,31 @@ class LivePropertyVerifierTest {
             assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
         }
     }
+
+    @Test
+    fun `LIVE-JPA-001 verifies EntityManagerFactory presence and properties with zero false positives`() {
+        // Zero false positives when spring.jpa.* is not configured
+        GenericApplicationContext().use { context ->
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Configured spring.jpa.* without any EntityManagerFactory bean -> LIVE-JPA-001 violation
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.jpa.hibernate.ddl-auto" to "validate",
+                        "spring.jpa.properties.hibernate.jdbc.batch_size" to "50",
+                    ),
+                ),
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsExactly("LIVE-JPA-001")
+            assertThat(report.violations.single().actualValue).contains("0 EntityManagerFactory beans")
+        }
+    }
 }

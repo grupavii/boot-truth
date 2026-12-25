@@ -109,7 +109,7 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 ## v0.7.0 — Data & Session Pack & CI Parity 🚧
 
 ### Spring Boot 4 Data & Session Traps
-- [ ] JPA / Hibernate rule & live check (`BT-JPA-001`, `LIVE-JPA-001`) catching missing `spring-boot-starter-data-jpa`, custom `EntityManagerFactory` / `LocalContainerEntityManagerFactoryBean` dropping `spring.jpa.properties.*` / `hibernate.ddl-auto`, and optional `spring.jpa.open-in-view` (`OSIV`) production warning
+- [x] JPA / Hibernate rule & live check (`BT-JPA-001`, `LIVE-JPA-001`) catching missing `spring-boot-starter-data-jpa`, custom `EntityManagerFactory` / `LocalContainerEntityManagerFactoryBean` dropping `spring.jpa.properties.*` / `hibernate.ddl-auto`, and optional `spring.jpa.open-in-view` (`OSIV`) production warning (`LIVE-JPA-002`)
 - [ ] Spring Data Redis (`spring.data.redis.*`) rule & live check (`BT-REDIS-001`, `LIVE-REDIS-001`) catching missing `spring-boot-starter-data-redis` or custom `RedisConnectionFactory` dropping timeouts, SSL bundles, and pool settings
 - [ ] Spring Data MongoDB (`spring.data.mongodb.*`) rule & live check (`BT-MONGO-001`, `LIVE-MONGO-001`) catching missing `spring-boot-starter-data-mongodb` or custom `MongoClient` dropping URI/database/SSL settings
 - [ ] Spring Session (`spring.session.*`) rule & live check (`BT-SESSION-001`, `LIVE-SESSION-001`) catching missing `spring-boot-starter-session-data-redis` / `jdbc` silently reverting distributed sessions to in-memory servlet storage

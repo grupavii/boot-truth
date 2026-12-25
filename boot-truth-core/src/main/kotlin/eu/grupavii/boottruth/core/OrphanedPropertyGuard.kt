@@ -255,12 +255,29 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
                     beanName == className ||
                     bd.factoryBeanName == className
                 if (methodName.isNotEmpty()) {
-                    (bd.factoryBeanName == className || bd.factoryBeanName?.endsWith(".${shortSourceName(className)}") == true) &&
-                        bd.factoryMethodName == methodName
+                    bd.factoryMethodName == methodName &&
+                        factoryBeanMatchesClass(bd.factoryBeanName, className, beanFactory)
                 } else {
                     classMatches
                 }
             }
+        }
+    }
+
+    private fun factoryBeanMatchesClass(
+        factoryBeanName: String?,
+        expectedClassName: String,
+        beanFactory: ConfigurableListableBeanFactory,
+    ): Boolean {
+        if (factoryBeanName == null) return false
+        val expectedSimple = shortSourceName(expectedClassName)
+        if (factoryBeanName == expectedClassName || factoryBeanName.endsWith(".$expectedSimple")) {
+            return true
+        }
+        val factoryType = runCatching { beanFactory.getType(factoryBeanName, false) }.getOrNull()
+            ?: return false
+        return generateSequence<Class<*>>(factoryType) { it.superclass }.any { superClass ->
+            superClass.name == expectedClassName || superClass.simpleName == expectedSimple
         }
     }
 

@@ -733,6 +733,42 @@ object BuiltInLiveChecks {
         }
     }
 
+    val JPA_HIBERNATE_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-JPA-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            if (!hasAnyPrefix(configured, "spring.jpa")) {
+                return emptyList()
+            }
+            if (!ClassUtils.isPresent("jakarta.persistence.EntityManagerFactory", context.classLoader)) {
+                return emptyList()
+            }
+            return JpaHibernateLiveCheckHelper.verify(id, severity, context, configured)
+        }
+    }
+
+    /**
+     * Optional production warning check (not enabled in [defaults]) that flags Servlet JPA
+     * applications leaving `spring.jpa.open-in-view` unset (default `true`, holding JDBC
+     * connections open across HTTP rendering/JSON serialization).
+     *
+     * Register as a `@Bean LivePropertyCheck` or pass to `BootTruthAssertions.withCustomLiveChecks(...)`
+     * to enforce explicit OSIV configuration across services.
+     */
+    val JPA_OPEN_IN_VIEW_WARNING: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-JPA-002"
+        override val severity: RuleSeverity = RuleSeverity.WARN
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            if (!ClassUtils.isPresent("jakarta.persistence.EntityManagerFactory", context.classLoader)) {
+                return emptyList()
+            }
+            return JpaHibernateLiveCheckHelper.verifyOpenInViewDefaultWarning(id, severity, context, configured)
+        }
+    }
+
     @JvmStatic
     fun defaults(): List<LivePropertyCheck> = listOf(
         HIKARI_POOL_CONFIG,
@@ -755,6 +791,7 @@ object BuiltInLiveChecks {
         SSL_BUNDLES_CONFIG,
         HTTP_CLIENT_CONFIG,
         RESILIENCE4J_CONFIG,
+        JPA_HIBERNATE_CONFIG,
     )
 
     internal fun configuredKeys(

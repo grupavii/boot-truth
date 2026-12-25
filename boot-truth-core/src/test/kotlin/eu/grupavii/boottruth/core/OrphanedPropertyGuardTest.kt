@@ -1598,4 +1598,59 @@ class OrphanedPropertyGuardTest {
         }
         assertThat(OrphanedPropertyGuard().inspect(allR4jEnv, matchedBoot3Report).hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-JPA-001 detects missing or backed-off JpaBaseConfiguration entityManagerFactory with zero false positives`() {
+        // Zero false positives when spring.jpa.* is not configured
+        val cleanEnv = StandardEnvironment()
+        val backedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.jpa.autoconfigure.JpaBaseConfiguration#entityManagerFactory",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found custom EntityManagerFactory"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(cleanEnv, backedOffReport).hasViolations).isFalse()
+
+        val jpaEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.jpa.hibernate.ddl-auto" to "validate",
+                        "spring.jpa.properties.hibernate.jdbc.batch_size" to "50",
+                    ),
+                ),
+            )
+        }
+
+        // Absent from report (missing Boot 4 spring-boot-starter-data-jpa)
+        val absentResult = OrphanedPropertyGuard().inspect(jpaEnv, newReport())
+        assertThat(absentResult.violations.map { it.rule.id }).containsExactly("BT-JPA-001")
+        assertThat(absentResult.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+
+        // Backed off due to custom EntityManagerFactory
+        val backedOffResult = OrphanedPropertyGuard().inspect(jpaEnv, backedOffReport)
+        assertThat(backedOffResult.violations.map { it.rule.id }).containsExactly("BT-JPA-001")
+        assertThat(backedOffResult.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+
+        // Matched cleanly (Boot 4 & Boot 3 package)
+        val matchedBoot4Report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.jpa.autoconfigure.JpaBaseConfiguration#entityManagerFactory",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(jpaEnv, matchedBoot4Report).hasViolations).isFalse()
+
+        val matchedBoot3Report = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.autoconfigure.orm.jpa.JpaBaseConfiguration#entityManagerFactory",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(jpaEnv, matchedBoot3Report).hasViolations).isFalse()
+    }
 }
