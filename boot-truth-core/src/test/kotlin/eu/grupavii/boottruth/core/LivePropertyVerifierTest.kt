@@ -1311,4 +1311,55 @@ class LivePropertyVerifierTest {
                 .contains("spring.data.mongodb.uri", "spring.data.mongodb.*")
         }
     }
+
+    @Test
+    fun `LIVE-SESSION-001 detects missing SessionRepository, MapSessionRepository fallback, timeout drift, and legacy Boot 3 keys with zero false positives`() {
+        // Zero false positives when spring.session.* is not configured
+        GenericApplicationContext().use { context ->
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Legacy Boot 3 spring.session.redis.* + spring.session.store-type + missing SessionRepository
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.session.store-type" to "redis",
+                        "spring.session.redis.namespace" to "legacy:session",
+                    ),
+                ),
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsOnly("LIVE-SESSION-001")
+            assertThat(report.violations.map { it.propertyKey })
+                .contains("spring.session.redis.namespace", "spring.session.store-type", "spring.session.*")
+        }
+
+        // MapSessionRepository silent in-memory fallback + timeout drift
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.session.jdbc.table-name" to "APP_SESSIONS",
+                        "spring.session.timeout" to "10m",
+                    ),
+                ),
+            )
+            context.beanFactory.registerSingleton(
+                "sessionRepository",
+                org.springframework.session.MapSessionRepository(mutableMapOf()),
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsOnly("LIVE-SESSION-001")
+            assertThat(report.violations.map { it.propertyKey })
+                .containsExactlyInAnyOrder("spring.session.jdbc.*", "spring.session.timeout")
+        }
+    }
 }

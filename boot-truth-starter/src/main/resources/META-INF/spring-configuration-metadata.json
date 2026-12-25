@@ -121,6 +121,7 @@
         { "value": "BT-JPA-001", "description": "spring.jpa.* orphaned (missing spring-boot-starter-data-jpa, custom EntityManagerFactory bean, or missing/ambiguous DataSource)." },
         { "value": "BT-REDIS-001", "description": "spring.data.redis.* orphaned (missing spring-boot-starter-data-redis or custom RedisConnectionFactory bean)." },
         { "value": "BT-MONGO-001", "description": "spring.mongodb.* / spring.data.mongodb.* orphaned (missing spring-boot-starter-data-mongodb or custom MongoClient bean)." },
+        { "value": "BT-SESSION-001", "description": "spring.session.* orphaned (missing spring-boot-starter-session-data-redis/jdbc, missing backing store bean, or custom SessionRepository back-off)." },
         { "value": "BT-CLASSIC-001", "description": "Spring Boot 4 classic migration bridge JARs detected on classpath." }
       ]
     },
@@ -149,7 +150,8 @@
         { "value": "LIVE-R4J-001", "description": "Verify live Resilience4j CircuitBreaker, Retry, RateLimiter, Bulkhead, ThreadPoolBulkhead, and TimeLimiter registries reflect configured instance thresholds." },
         { "value": "LIVE-JPA-001", "description": "Verify live EntityManagerFactory reflects configured spring.jpa.hibernate.ddl-auto, spring.jpa.show-sql, spring.jpa.properties.*, and spring.jpa.open-in-view=false." },
         { "value": "LIVE-REDIS-001", "description": "Verify live LettuceConnectionFactory reflects configured spring.data.redis.* timeouts, host/port/db, TLS/SSL bundle, and Lettuce connection pool settings." },
-        { "value": "LIVE-MONGO-001", "description": "Verify live MongoClient and MongoDatabaseFactory reflect configured spring.mongodb.* URI, host/port, database, replica set, TLS/SSL, and detect legacy Boot 3 spring.data.mongodb.* connection keys." }
+        { "value": "LIVE-MONGO-001", "description": "Verify live MongoClient and MongoDatabaseFactory reflect configured spring.mongodb.* URI, host/port, database, replica set, TLS/SSL, and detect legacy Boot 3 spring.data.mongodb.* connection keys." },
+        { "value": "LIVE-SESSION-001", "description": "Verify live SessionRepository / ReactiveSessionRepository presence, non-MapSessionRepository distributed store alignment, timeout, indexed Redis namespace, and Boot 3 spring.session.redis.* / store-type drift." }
       ]
     }
   ]

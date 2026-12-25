@@ -802,6 +802,29 @@ object BuiltInLiveChecks {
         }
     }
 
+    val SPRING_SESSION_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-SESSION-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            if (!hasAnyPrefix(configured, "spring.session")) {
+                return emptyList()
+            }
+            val storeType = resolveProperty(context.environment, configured, "spring.session.store-type")
+                ?.trim()?.lowercase()
+            if (storeType == "none") {
+                return emptyList()
+            }
+            val cl = context.classLoader
+            val hasSessionApi = ClassUtils.isPresent("org.springframework.session.SessionRepository", cl) ||
+                ClassUtils.isPresent("org.springframework.session.ReactiveSessionRepository", cl)
+            if (!hasSessionApi) {
+                return emptyList()
+            }
+            return SessionLiveCheckHelper.verify(id, severity, context, configured)
+        }
+    }
+
     @JvmStatic
     fun defaults(): List<LivePropertyCheck> = listOf(
         HIKARI_POOL_CONFIG,
@@ -827,6 +850,7 @@ object BuiltInLiveChecks {
         JPA_HIBERNATE_CONFIG,
         DATA_REDIS_CONFIG,
         DATA_MONGODB_CONFIG,
+        SPRING_SESSION_CONFIG,
     )
 
     internal fun configuredKeys(

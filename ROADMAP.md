@@ -2,7 +2,7 @@
 
 This roadmap tracks completed milestones and upcoming work for **BootTruth** (`eu.grupavii.boottruth`) on the path from core foundation to `v1.0.0`.
 
-> **Current status:** `v0.5.0` released to [Maven Central](https://central.sonatype.com/search?q=g:eu.grupavii.boottruth) — actively building `v0.6.0` on the path to `v1.0.0`.
+> **Current status:** `v0.5.0` released to [Maven Central](https://central.sonatype.com/search?q=g:eu.grupavii.boottruth) — `v0.6.0` & `v0.7.0` completed on `main`, actively building `v0.8.0` on the path to `v1.0.0`.
 > **Runtime scope:** BootTruth runtime modules (`boot-truth-core`, `boot-truth-junit`, `boot-truth-starter`) stay cleanly **Spring Boot 4.0+ native** (no legacy Boot 3 runtime compatibility layer). Spring Boot 3.x teams follow the zero-dependency Boot 3 baseline-capture guide in [`docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md`](docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md) and diff against Boot 4 using standalone `boot-truth-diff`.
 
 ---
@@ -106,27 +106,30 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ---
 
-## v0.7.0 — Data & Session Pack & CI Parity 🚧
+## v0.7.0 — Data & Session Pack ✅
 
 ### Spring Boot 4 Data & Session Traps
 - [x] JPA / Hibernate rule & live check (`BT-JPA-001`, `LIVE-JPA-001`) catching missing `spring-boot-starter-data-jpa`, custom `EntityManagerFactory` / `LocalContainerEntityManagerFactoryBean` dropping `spring.jpa.properties.*` / `hibernate.ddl-auto`, and optional `spring.jpa.open-in-view` (`OSIV`) production warning (`LIVE-JPA-002`)
 - [x] Spring Data Redis (`spring.data.redis.*`) rule & live check (`BT-REDIS-001`, `LIVE-REDIS-001`) catching missing `spring-boot-starter-data-redis` or custom `RedisConnectionFactory` dropping timeouts, SSL bundles, and pool settings
 - [x] Spring Data MongoDB (`spring.mongodb.*` / `spring.data.mongodb.*`) rule & live check (`BT-MONGO-001`, `LIVE-MONGO-001`) catching missing `spring-boot-starter-data-mongodb`, Boot 3 → 4 `spring.data.mongodb.*` → `spring.mongodb.*` key drift, and custom `MongoClient` dropping URI/database/SSL settings
-- [ ] Spring Session (`spring.session.*`) rule & live check (`BT-SESSION-001`, `LIVE-SESSION-001`) catching missing `spring-boot-starter-session-data-redis` / `jdbc` silently reverting distributed sessions to in-memory servlet storage
-
-### CI & Platform Parity
-- [ ] Add `fleet` mode and `--attestation-out` support to the reusable composite GitHub Action, `boot-truth-gradle-plugin`, and `boot-truth-maven-plugin`
-- [ ] Modularize internal `*LiveCheckHelper` classes out of `BuiltInLiveChecks.kt` and fill remaining `boot-truth-core` unit test symmetry gaps
+- [x] Spring Session (`spring.session.*`) rule & live check (`BT-SESSION-001`, `LIVE-SESSION-001`) catching missing `spring-boot-starter-session-data-redis` / `jdbc` silently reverting distributed sessions to in-memory servlet storage
 
 ---
 
-## v0.8.0 — Extended Spring Boot 4 Starters Pack 🗓️
+## v0.8.0 — Extended Spring Boot 4 Starters Pack 🚧
 
 - [ ] Quartz Scheduler (`spring.quartz.*`) rule & live check (`BT-QUARTZ-001`, `LIVE-QUARTZ-001`) catching missing `spring-boot-starter-quartz`, custom `SchedulerFactoryBean`, or JDBC job-store back-off
 - [ ] JavaMail (`spring.mail.*`) rule & live check (`BT-MAIL-001`, `LIVE-MAIL-001`) catching missing `spring-boot-starter-mail` or custom `JavaMailSender` dropping host/port/TLS properties
 - [ ] Spring GraphQL (`spring.graphql.*`) rule & live check (`BT-GRAPHQL-001`, `LIVE-GRAPHQL-001`) catching missing `spring-boot-starter-graphql` or Servlet vs. WebFlux transport back-off
 - [ ] Spring Batch (`spring.batch.*`) rule (`BT-BATCH-001`) catching missing `spring-boot-starter-batch` or `@EnableBatchProcessing` unexpectedly disabling Boot's `BatchAutoConfiguration` & job execution
 - [ ] JMS & Spring Boot 4.2 AMQP 1.0 (`spring.jms.*`, `spring.amqp.*`) rules & live checks (`BT-JMS-001`, `BT-AMQP-002`) catching missing modular starters and custom connection/listener factory back-off
+
+---
+
+## v0.9.0 — CI, Platform Parity & Core Modularization 🗓️
+
+- [ ] Add `fleet` mode and `--attestation-out` support to the reusable composite GitHub Action, `boot-truth-gradle-plugin`, and `boot-truth-maven-plugin`
+- [ ] Modularize internal `*LiveCheckHelper` classes out of `BuiltInLiveChecks.kt` and fill remaining `boot-truth-core` unit test symmetry gaps
 
 ---
 

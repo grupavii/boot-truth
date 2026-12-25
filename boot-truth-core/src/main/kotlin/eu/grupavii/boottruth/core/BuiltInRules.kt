@@ -454,6 +454,31 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
+    val SPRING_SESSION_BACKOFF = PropertyConsumerRule(
+        id = "BT-SESSION-001",
+        propertyPrefixes = listOf("spring.session"),
+        expectedConsumers = listOf(
+            "JdbcSessionAutoConfiguration",
+            "SessionDataRedisAutoConfiguration\$ServletRedisSessionConfiguration\$DefaultRedisSessionConfiguration",
+            "SessionDataRedisAutoConfiguration\$ServletRedisSessionConfiguration\$IndexedRedisSessionConfiguration",
+            "SessionDataRedisAutoConfiguration\$ReactiveRedisSessionConfiguration\$DefaultRedisSessionConfiguration",
+            "SessionDataRedisAutoConfiguration\$ReactiveRedisSessionConfiguration\$IndexedRedisSessionConfiguration",
+            "HazelcastSessionAutoConfiguration",
+            "MongoSessionAutoConfiguration",
+            "SessionDataMongoAutoConfiguration",
+            "JdbcSessionConfiguration",
+            "RedisSessionConfiguration",
+            "ReactiveRedisSessionConfiguration",
+            "HazelcastSessionConfiguration",
+            "MongoSessionConfiguration",
+            "ReactiveMongoSessionConfiguration",
+        ),
+        description = "spring.session.* properties are configured, but no Spring Session store auto-configuration matched (commonly triggered in Spring Boot 4 by omitting modular spring-boot-starter-session-data-redis / spring-boot-starter-session-jdbc, missing a RedisConnectionFactory or DataSource bean, or defining a custom @Bean SessionRepository such as MapSessionRepository that silently reverts distributed sessions to in-memory storage).",
+        remediation = "Add the modular Spring Boot 4 session store starter (spring-boot-starter-session-data-redis or spring-boot-starter-session-jdbc), migrate Boot 3 spring.session.redis.* keys to spring.session.data.redis.*, ensure the backing DataSource / RedisConnectionFactory is present, and customize repositories via SessionRepositoryCustomizer instead of defining a custom SessionRepository bean.",
+        severity = RuleSeverity.ERROR,
+        disabledWhenPropertyValues = mapOf("spring.session.store-type" to "none"),
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -490,5 +515,6 @@ object BuiltInRules {
         JPA_HIBERNATE_BACKOFF,
         DATA_REDIS_BACKOFF,
         DATA_MONGODB_BACKOFF,
+        SPRING_SESSION_BACKOFF,
     )
 }

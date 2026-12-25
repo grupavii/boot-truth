@@ -1752,4 +1752,68 @@ class OrphanedPropertyGuardTest {
         }
         assertThat(OrphanedPropertyGuard().inspect(mongoEnv, matchedReactive).hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-SESSION-001 detects missing or backed-off Spring Session store auto-configuration with zero false positives`() {
+        val cleanEnv = StandardEnvironment()
+        val backedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found custom SessionRepository"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(cleanEnv, backedOffReport).hasViolations).isFalse()
+
+        val sessionEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.session.data.redis.namespace" to "orders:session",
+                        "spring.session.timeout" to "15m",
+                    ),
+                ),
+            )
+        }
+
+        val absentResult = OrphanedPropertyGuard().inspect(sessionEnv, newReport())
+        assertThat(absentResult.violations.map { it.rule.id }).containsExactly("BT-SESSION-001")
+        assertThat(absentResult.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+
+        val backedOffResult = OrphanedPropertyGuard().inspect(sessionEnv, backedOffReport)
+        assertThat(backedOffResult.violations.map { it.rule.id }).containsExactly("BT-SESSION-001")
+        assertThat(backedOffResult.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+
+        val disabledEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.session.store-type" to "none",
+                        "spring.session.timeout" to "15m",
+                    ),
+                ),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(disabledEnv, newReport()).hasViolations).isFalse()
+
+        val matchedJdbc = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(sessionEnv, matchedJdbc).hasViolations).isFalse()
+
+        val matchedRedis = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.session.data.redis.autoconfigure.SessionDataRedisAutoConfiguration\$ServletRedisSessionConfiguration\$DefaultRedisSessionConfiguration",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(sessionEnv, matchedRedis).hasViolations).isFalse()
+    }
 }

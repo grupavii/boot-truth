@@ -39,6 +39,12 @@ class Boot3To4ClassSplitCatalogTest {
                 "org.springframework.boot.tomcat.autoconfigure.servlet.TomcatServletWebServerAutoConfiguration",
             )?.boot3Class,
         ).isEqualTo("org.springframework.boot.autoconfigure.web.servlet.ServletWebServerFactoryAutoConfiguration")
+
+        assertThat(
+            Boot3To4PackageMap.findSplitFor(
+                "org.springframework.boot.session.data.redis.autoconfigure.SessionDataRedisAutoConfiguration",
+            )?.boot3Class,
+        ).isEqualTo("org.springframework.boot.autoconfigure.session.SessionAutoConfiguration")
     }
 
     @Test

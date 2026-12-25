@@ -102,7 +102,10 @@ object Boot3To4PackageMap {
         PackageRelocation("org.springframework.boot.autoconfigure.graphql.", "org.springframework.boot.graphql.autoconfigure.", "spring-boot-starter-graphql"),
         PackageRelocation("org.springframework.boot.autoconfigure.jersey.", "org.springframework.boot.jersey.autoconfigure.", "spring-boot-starter-jersey"),
         PackageRelocation("org.springframework.boot.autoconfigure.webservices.", "org.springframework.boot.webservices.autoconfigure.", "spring-boot-starter-webservices"),
-        PackageRelocation("org.springframework.boot.autoconfigure.session.", "org.springframework.boot.session.autoconfigure.", "spring-boot-starter-session"),
+        PackageRelocation("org.springframework.boot.autoconfigure.session.JdbcSessionConfiguration", "org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration", "spring-boot-starter-session-jdbc"),
+        PackageRelocation("org.springframework.boot.autoconfigure.session.RedisSessionConfiguration", "org.springframework.boot.session.data.redis.autoconfigure.SessionDataRedisAutoConfiguration", "spring-boot-starter-session-data-redis"),
+        PackageRelocation("org.springframework.boot.autoconfigure.session.ReactiveRedisSessionConfiguration", "org.springframework.boot.session.data.redis.autoconfigure.SessionDataRedisAutoConfiguration", "spring-boot-starter-session-data-redis"),
+        PackageRelocation("org.springframework.boot.autoconfigure.session.", "org.springframework.boot.session.autoconfigure.", "spring-boot-starter-session-data-redis / spring-boot-starter-session-jdbc"),
 
         // Serialization, Templates & Utilities
         PackageRelocation("org.springframework.boot.autoconfigure.jackson.", "org.springframework.boot.jackson.autoconfigure.", "spring-boot-starter-json"),
@@ -255,6 +258,17 @@ object Boot3To4PackageMap {
             ),
             note = "Spring Boot 4 split SqlInitializationAutoConfiguration into DataSourceInitializationAutoConfiguration (JDBC) and R2dbcInitializationAutoConfiguration (R2DBC): stale exclusions of SqlInitializationAutoConfiguration no longer disable schema/data script initialization.",
             coreReplacement = null,
+        ),
+        ClassSplitWarning(
+            boot3Class = "org.springframework.boot.autoconfigure.session.SessionAutoConfiguration",
+            boot4Replacements = listOf(
+                "org.springframework.boot.session.autoconfigure.SessionAutoConfiguration",
+                "org.springframework.boot.session.data.redis.autoconfigure.SessionDataRedisAutoConfiguration",
+                "org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration",
+                "org.springframework.boot.session.hazelcast.autoconfigure.HazelcastSessionAutoConfiguration",
+                "org.springframework.boot.session.data.mongodb.autoconfigure.SessionDataMongoAutoConfiguration",
+            ),
+            note = "Spring Boot 4 split monolithic SessionAutoConfiguration into core SessionAutoConfiguration plus store-specific modular auto-configurations (SessionDataRedisAutoConfiguration, JdbcSessionAutoConfiguration, etc.): excluding only SessionAutoConfiguration leaves store auto-configurations active, and omitting the store starter silently drops distributed sessions.",
         ),
 
         // Actuator Health, Management Context & OpenTelemetry
