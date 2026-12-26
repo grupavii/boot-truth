@@ -3,10 +3,11 @@ package eu.grupavii.boottruth.diff
 import tools.jackson.databind.ObjectMapper
 import java.util.Locale
 
-object DiffReportFormatter {
+public object DiffReportFormatter {
 
+    @JvmStatic
     @JvmOverloads
-    fun format(
+    public fun format(
         report: ConditionsDiffReport,
         format: String,
         targetArtifactUri: String = "target-conditions.json",
@@ -20,20 +21,23 @@ object DiffReportFormatter {
         )
     }
 
+    @JvmStatic
     @JvmOverloads
-    fun formatSarif(
+    public fun formatSarif(
         report: ConditionsDiffReport,
         targetArtifactUri: String = "target-conditions.json",
         objectMapper: ObjectMapper = ObjectMapper(),
     ): String = SarifReportFormatter.formatSingle(report, targetArtifactUri, objectMapper)
 
-    fun formatFailureSummary(report: ConditionsDiffReport): String =
+    @JvmStatic
+    public fun formatFailureSummary(report: ConditionsDiffReport): String =
         "BootTruth detected Spring Boot auto-configuration drift: " +
             "${report.regressions.size} regression(s), " +
             "${report.disappeared.size} disappeared auto-configuration(s), " +
             "${report.splitWarnings.size} Boot 4 split class warning(s)."
 
-    fun formatText(report: ConditionsDiffReport): String = buildString {
+    @JvmStatic
+    public fun formatText(report: ConditionsDiffReport): String = buildString {
         appendLine("BootTruth /actuator/conditions Diff Report")
         appendLine("==========================================")
         appendLine("Regressions (Positive -> Negative) : ${report.regressions.size}")
@@ -52,7 +56,8 @@ object DiffReportFormatter {
         appendSection("SUPPRESSED (Allowlisted via --ignore / .boot-truth-ignore)", report.suppressed)
     }.trimEnd()
 
-    fun formatMarkdown(report: ConditionsDiffReport): String = buildString {
+    @JvmStatic
+    public fun formatMarkdown(report: ConditionsDiffReport): String = buildString {
         val status = if (report.hasRegressions) "DRIFT DETECTED" else "CLEAN"
         appendLine("## BootTruth Conditions Diff - `$status`")
         appendLine()
@@ -105,7 +110,9 @@ object DiffReportFormatter {
         }
     }.trimEnd()
 
-    fun formatJson(report: ConditionsDiffReport, objectMapper: ObjectMapper = ObjectMapper()): String =
+    @JvmStatic
+    @JvmOverloads
+    public fun formatJson(report: ConditionsDiffReport, objectMapper: ObjectMapper = ObjectMapper()): String =
         objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(report)
 
     internal fun escapeInlineCode(value: String): String {

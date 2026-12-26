@@ -31,36 +31,36 @@ import org.gradle.api.tasks.Nested
  * }
  * ```
  */
-abstract class BootTruthDiffExtension {
-    abstract val baseline: RegularFileProperty
-    abstract val target: RegularFileProperty
-    abstract val format: Property<String>
-    abstract val failOnRegression: Property<Boolean>
-    abstract val normalizeBoot3ToBoot4Packages: Property<Boolean>
-    abstract val ignorePatterns: ListProperty<String>
-    abstract val ignoreFile: RegularFileProperty
-    abstract val outputFile: RegularFileProperty
+public abstract class BootTruthDiffExtension {
+    public abstract val baseline: RegularFileProperty
+    public abstract val target: RegularFileProperty
+    public abstract val format: Property<String>
+    public abstract val failOnRegression: Property<Boolean>
+    public abstract val normalizeBoot3ToBoot4Packages: Property<Boolean>
+    public abstract val ignorePatterns: ListProperty<String>
+    public abstract val ignoreFile: RegularFileProperty
+    public abstract val outputFile: RegularFileProperty
 
     @get:Nested
-    abstract val fleet: BootTruthFleetDiffExtension
+    public abstract val fleet: BootTruthFleetDiffExtension
 
-    fun fleet(action: Action<in BootTruthFleetDiffExtension>) {
+    public fun fleet(action: Action<in BootTruthFleetDiffExtension>) {
         action.execute(fleet)
     }
 }
 
-abstract class BootTruthFleetDiffExtension {
-    abstract val baselineDir: DirectoryProperty
-    abstract val targetDir: DirectoryProperty
-    abstract val manifest: RegularFileProperty
-    abstract val fleetName: Property<String>
-    abstract val baselineLabel: Property<String>
-    abstract val targetLabel: Property<String>
-    abstract val format: Property<String>
-    abstract val failOnRegression: Property<Boolean>
-    abstract val normalizeBoot3ToBoot4Packages: Property<Boolean>
-    abstract val ignorePatterns: ListProperty<String>
-    abstract val ignoreFile: RegularFileProperty
-    abstract val outputFile: RegularFileProperty
-    abstract val attestationOutputFile: RegularFileProperty
+public abstract class BootTruthFleetDiffExtension {
+    public abstract val baselineDir: DirectoryProperty
+    public abstract val targetDir: DirectoryProperty
+    public abstract val manifest: RegularFileProperty
+    public abstract val fleetName: Property<String>
+    public abstract val baselineLabel: Property<String>
+    public abstract val targetLabel: Property<String>
+    public abstract val format: Property<String>
+    public abstract val failOnRegression: Property<Boolean>
+    public abstract val normalizeBoot3ToBoot4Packages: Property<Boolean>
+    public abstract val ignorePatterns: ListProperty<String>
+    public abstract val ignoreFile: RegularFileProperty
+    public abstract val outputFile: RegularFileProperty
+    public abstract val attestationOutputFile: RegularFileProperty
 }

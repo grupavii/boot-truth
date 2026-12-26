@@ -16,10 +16,10 @@ import java.util.Locale
  * The exported JSON can be fed directly into `boot-truth-diff` (CLI, Gradle plugin, Maven plugin,
  * or GitHub Action) for Boot 3 -> 4 upgrade gates and staging -> prod drift checks.
  */
-object ConditionsSnapshotExporter {
+public object ConditionsSnapshotExporter {
 
     @JvmStatic
-    fun toJson(context: ConfigurableApplicationContext): String {
+    public fun toJson(context: ConfigurableApplicationContext): String {
         val chain = generateSequence<ConfigurableApplicationContext>(context) {
             it.parent as? ConfigurableApplicationContext
         }.toList()
@@ -53,7 +53,7 @@ object ConditionsSnapshotExporter {
 
     @JvmStatic
     @JvmOverloads
-    fun toJson(
+    public fun toJson(
         report: ConditionEvaluationReport,
         contextId: String = "application",
     ): String {
@@ -66,7 +66,7 @@ object ConditionsSnapshotExporter {
     }
 
     @JvmStatic
-    fun export(context: ConfigurableApplicationContext, outputPath: Path): Path {
+    public fun export(context: ConfigurableApplicationContext, outputPath: Path): Path {
         val json = toJson(context)
         outputPath.parent?.let { Files.createDirectories(it) }
         Files.writeString(outputPath, json, StandardCharsets.UTF_8)

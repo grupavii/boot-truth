@@ -16,20 +16,20 @@ import java.util.Locale
  *
  * In `.boot-truth-ignore` files, blank lines and `#` comments (full-line or inline after whitespace) are ignored.
  */
-class DriftIgnoreRules(
-    val entries: List<IgnoreEntry> = emptyList(),
+public class DriftIgnoreRules @JvmOverloads constructor(
+    public val entries: List<IgnoreEntry> = emptyList(),
 ) {
 
-    data class IgnoreEntry(
-        val raw: String,
-        val kindFilter: DriftKind?,
-        val sourcePattern: String,
+    public data class IgnoreEntry(
+        public val raw: String,
+        public val kindFilter: DriftKind?,
+        public val sourcePattern: String,
     ) {
         private val hasWildcard: Boolean = '*' in sourcePattern || '?' in sourcePattern
         private val canonicalPattern: String? = Boot3To4PackageMap.canonicalize(sourcePattern)
             .takeIf { it != sourcePattern }
 
-        fun matches(drift: ConditionDrift, normalizeBoot3ToBoot4Packages: Boolean): Boolean {
+        public fun matches(drift: ConditionDrift, normalizeBoot3ToBoot4Packages: Boolean): Boolean {
             if (kindFilter != null && drift.kind != kindFilter) {
                 return false
             }
@@ -71,22 +71,24 @@ class DriftIgnoreRules(
         }
     }
 
-    val isEmpty: Boolean get() = entries.isEmpty()
+    public val isEmpty: Boolean get() = entries.isEmpty()
 
-    fun matches(drift: ConditionDrift, normalizeBoot3ToBoot4Packages: Boolean = true): Boolean =
+    @JvmOverloads
+    public fun matches(drift: ConditionDrift, normalizeBoot3ToBoot4Packages: Boolean = true): Boolean =
         entries.any { it.matches(drift, normalizeBoot3ToBoot4Packages) }
 
-    operator fun plus(other: DriftIgnoreRules): DriftIgnoreRules =
+    public operator fun plus(other: DriftIgnoreRules): DriftIgnoreRules =
         DriftIgnoreRules(entries + other.entries)
 
-    companion object {
-        const val DEFAULT_IGNORE_FILE_NAME: String = ".boot-truth-ignore"
+    public companion object {
+        public const val DEFAULT_IGNORE_FILE_NAME: String = ".boot-truth-ignore"
         private const val MAX_IGNORE_FILE_BYTES: Long = 2L * 1024L * 1024L
 
-        val EMPTY: DriftIgnoreRules = DriftIgnoreRules(emptyList())
+        @JvmField
+        public val EMPTY: DriftIgnoreRules = DriftIgnoreRules(emptyList())
 
         @JvmStatic
-        fun fromPatterns(patterns: Iterable<String>): DriftIgnoreRules {
+        public fun fromPatterns(patterns: Iterable<String>): DriftIgnoreRules {
             val parsed = mutableListOf<IgnoreEntry>()
             for (rawInput in patterns) {
                 for (segment in rawInput.split('\n', ',')) {
@@ -97,7 +99,7 @@ class DriftIgnoreRules(
         }
 
         @JvmStatic
-        fun fromFile(path: Path): DriftIgnoreRules {
+        public fun fromFile(path: Path): DriftIgnoreRules {
             require(Files.isRegularFile(path)) { "BootTruth ignore file does not exist: $path" }
             val size = Files.size(path)
             require(size <= MAX_IGNORE_FILE_BYTES) {

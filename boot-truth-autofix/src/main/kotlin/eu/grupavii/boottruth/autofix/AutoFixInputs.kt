@@ -26,7 +26,7 @@ internal data class ScannedProject(
  * Safely discovers project configuration/build files and parses external BootTruth signal reports
  * (`boot-truth-diff --format json` and `/actuator/boottruth` JSON).
  */
-object AutoFixInputs {
+public object AutoFixInputs {
 
     private const val MAX_CONFIG_FILE_BYTES: Long = 2L * 1024L * 1024L
     private const val MAX_REPORT_FILE_BYTES: Long = 20L * 1024L * 1024L
@@ -126,7 +126,7 @@ object AutoFixInputs {
 
     @JvmStatic
     @JvmOverloads
-    fun parseDiffReport(path: Path, objectMapper: ObjectMapper = ObjectMapper()): ConditionsDiffReport {
+    public fun parseDiffReport(path: Path, objectMapper: ObjectMapper = ObjectMapper()): ConditionsDiffReport {
         require(Files.isRegularFile(path)) { "Diff report JSON does not exist: $path" }
         require(Files.size(path) <= MAX_REPORT_FILE_BYTES) {
             "Diff report JSON exceeds maximum allowed size (${MAX_REPORT_FILE_BYTES / (1024 * 1024)} MB): $path"
@@ -136,7 +136,7 @@ object AutoFixInputs {
 
     @JvmStatic
     @JvmOverloads
-    fun parseDiffReportJson(json: String, objectMapper: ObjectMapper = ObjectMapper()): ConditionsDiffReport {
+    public fun parseDiffReportJson(json: String, objectMapper: ObjectMapper = ObjectMapper()): ConditionsDiffReport {
         val root = objectMapper.readTree(json)
         require(root != null && root.isObject) {
             "Invalid boot-truth-diff JSON report: root must be a JSON object."
@@ -157,7 +157,7 @@ object AutoFixInputs {
 
     @JvmStatic
     @JvmOverloads
-    fun parseDiagnostics(path: Path, objectMapper: ObjectMapper = ObjectMapper()): BootTruthDiagnosticsInput {
+    public fun parseDiagnostics(path: Path, objectMapper: ObjectMapper = ObjectMapper()): BootTruthDiagnosticsInput {
         require(Files.isRegularFile(path)) { "BootTruth diagnostics JSON does not exist: $path" }
         require(Files.size(path) <= MAX_REPORT_FILE_BYTES) {
             "BootTruth diagnostics JSON exceeds maximum allowed size (${MAX_REPORT_FILE_BYTES / (1024 * 1024)} MB): $path"
@@ -167,7 +167,7 @@ object AutoFixInputs {
 
     @JvmStatic
     @JvmOverloads
-    fun parseDiagnosticsJson(json: String, objectMapper: ObjectMapper = ObjectMapper()): BootTruthDiagnosticsInput {
+    public fun parseDiagnosticsJson(json: String, objectMapper: ObjectMapper = ObjectMapper()): BootTruthDiagnosticsInput {
         val root = objectMapper.readTree(json)
         require(root != null && root.isObject) {
             "Invalid /actuator/boottruth JSON: root must be a JSON object."

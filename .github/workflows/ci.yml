@@ -28,14 +28,16 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run check (compile + all module tests)
+      - name: Run check (compile, ABI validation, plugin validation & all module tests)
         run: ./gradlew check --stacktrace
 
-      - name: Smoke-test boot-truth-diff CLI (markdown, sarif, and fleet attestation)
+      - name: Smoke-test standalone CLI distributions and executable fat-JARs
         run: |
           set -euo pipefail
-          ./gradlew :boot-truth-diff:installDist --quiet
+          ./gradlew :boot-truth-diff:installDist :boot-truth-diff:fatJar :boot-truth-autofix:installDist :boot-truth-autofix:fatJar --quiet
           CLI="./boot-truth-diff/build/install/boot-truth-diff/bin/boot-truth-diff"
+          DIFF_FAT_JAR="$(ls boot-truth-diff/build/libs/boot-truth-diff-*-all.jar | head -n 1)"
+          AUTOFIX_FAT_JAR="$(ls boot-truth-autofix/build/libs/boot-truth-autofix-*-all.jar | head -n 1)"
           TMP_DIR="$(mktemp -d "${RUNNER_TEMP:-/tmp}/boot-truth-ci.XXXXXX")"
           trap 'rm -rf "${TMP_DIR}"' EXIT
 
@@ -63,6 +65,13 @@ jobs:
           test "$FLEET_STATUS" -eq 2
           grep -q '"reportSha256"' "${TMP_DIR}/fleet-attestation.json"
 
-          ./gradlew :boot-truth-autofix:installDist --quiet
+          java -jar "$DIFF_FAT_JAR" --version | grep -q "boot-truth-diff"
+          set +e
+          java -jar "$DIFF_FAT_JAR" --format text --fail-on-regression -- samples/baseline-boot3.json samples/target-boot4.json >/dev/null
+          FAT_DIFF_STATUS=$?
+          set -e
+          test "$FAT_DIFF_STATUS" -eq 2
+
           AUTOFIX_CLI="./boot-truth-autofix/build/install/boot-truth-autofix/bin/boot-truth-autofix"
           "$AUTOFIX_CLI" --list-recipes | grep -q "FIX-MONGO-001"
+          java -jar "$AUTOFIX_FAT_JAR" --list-recipes | grep -q "FIX-MONGO-001"

@@ -6,58 +6,58 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 import java.time.Duration
 
 @ConfigurationProperties("boot-truth")
-class BootTruthProperties {
-    var enabled: Boolean = true
-    var mode: Mode = Mode.WARN
-    var disabledRules: MutableSet<String> = mutableSetOf()
-    var customRules: MutableList<CustomRuleProperty> = mutableListOf()
-    val liveVerification: LiveVerificationProperties = LiveVerificationProperties()
-    val classicBridge: ClassicBridgeProperties = ClassicBridgeProperties()
-    val endpoint: EndpointProperties = EndpointProperties()
+public class BootTruthProperties {
+    public var enabled: Boolean = true
+    public var mode: Mode = Mode.WARN
+    public var disabledRules: MutableSet<String> = mutableSetOf()
+    public var customRules: MutableList<CustomRuleProperty> = mutableListOf()
+    public val liveVerification: LiveVerificationProperties = LiveVerificationProperties()
+    public val classicBridge: ClassicBridgeProperties = ClassicBridgeProperties()
+    public val endpoint: EndpointProperties = EndpointProperties()
 
-    enum class Mode {
+    public enum class Mode {
         WARN,
         FAIL,
     }
 
-    class LiveVerificationProperties {
-        var enabled: Boolean = false
-        var disabledChecks: MutableSet<String> = mutableSetOf()
+    public class LiveVerificationProperties {
+        public var enabled: Boolean = false
+        public var disabledChecks: MutableSet<String> = mutableSetOf()
     }
 
-    class ClassicBridgeProperties {
-        var enabled: Boolean = true
-        var severity: RuleSeverity = RuleSeverity.WARN
-        var includeTestBridges: Boolean = true
+    public class ClassicBridgeProperties {
+        public var enabled: Boolean = true
+        public var severity: RuleSeverity = RuleSeverity.WARN
+        public var includeTestBridges: Boolean = true
     }
 
-    class EndpointProperties {
+    public class EndpointProperties {
         /**
          * Whether `/actuator/boottruth?includeLiveVerification=true` may execute live
          * bean checks when `boot-truth.live-verification.enabled=false`.
          */
-        var allowLiveOverride: Boolean = true
+        public var allowLiveOverride: Boolean = true
 
         /**
          * Cache TTL for `/actuator/boottruth` diagnostic responses to prevent repeated
          * classpath scans and probe executions on frequent Actuator polls. Set to `0s`
          * to disable caching.
          */
-        var cacheTtl: Duration = Duration.ofSeconds(30)
+        public var cacheTtl: Duration = Duration.ofSeconds(30)
     }
 
-    class CustomRuleProperty {
-        var id: String = ""
-        var propertyPrefixes: MutableList<String> = mutableListOf()
-        var expectedConsumers: MutableList<String> = mutableListOf()
-        var description: String = "Configured properties have no active auto-configuration consumer."
-        var remediation: String = "Check @Conditional negative matches in /actuator/conditions or --debug output."
-        var severity: RuleSeverity = RuleSeverity.ERROR
-        var requiredPropertyValues: MutableMap<String, String> = mutableMapOf()
-        var disabledWhenPropertyValues: MutableMap<String, String> = mutableMapOf()
-        var ignoreWhenAbsentFromReport: Boolean = false
+    public class CustomRuleProperty {
+        public var id: String = ""
+        public var propertyPrefixes: MutableList<String> = mutableListOf()
+        public var expectedConsumers: MutableList<String> = mutableListOf()
+        public var description: String = "Configured properties have no active auto-configuration consumer."
+        public var remediation: String = "Check @Conditional negative matches in /actuator/conditions or --debug output."
+        public var severity: RuleSeverity = RuleSeverity.ERROR
+        public var requiredPropertyValues: MutableMap<String, String> = mutableMapOf()
+        public var disabledWhenPropertyValues: MutableMap<String, String> = mutableMapOf()
+        public var ignoreWhenAbsentFromReport: Boolean = false
 
-        fun toRule(): PropertyConsumerRule = PropertyConsumerRule(
+        public fun toRule(): PropertyConsumerRule = PropertyConsumerRule(
             id = id,
             propertyPrefixes = propertyPrefixes.toList(),
             expectedConsumers = expectedConsumers.toList(),

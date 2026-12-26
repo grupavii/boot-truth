@@ -7,11 +7,16 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version without leading 'v' (e.g. 0.4.0)"
+        description: "Release version without leading 'v' (e.g. 1.0.0)"
         required: true
         type: string
       publish_to_maven_central:
         description: "Upload signed bundle to Maven Central Portal"
+        required: false
+        default: false
+        type: boolean
+      publish_to_gradle_plugin_portal:
+        description: "Publish eu.grupavii.boottruth.diff to Gradle Plugin Portal"
         required: false
         default: false
         type: boolean
@@ -37,6 +42,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_VERSION: ${{ inputs.version }}
           INPUT_PUBLISH: ${{ inputs.publish_to_maven_central }}
+          INPUT_PUBLISH_GRADLE: ${{ inputs.publish_to_gradle_plugin_portal }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
@@ -47,10 +53,16 @@ jobs:
             else
               PUBLISH="false"
             fi
+            if [ "$INPUT_PUBLISH_GRADLE" = "true" ]; then
+              PUBLISH_GRADLE="true"
+            else
+              PUBLISH_GRADLE="false"
+            fi
           else
             TAG="${GITHUB_REF_NAME}"
             VERSION="${TAG#v}"
             PUBLISH="true"
+            PUBLISH_GRADLE="true"
           fi
 
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
@@ -66,8 +78,9 @@ jobs:
             echo "version=${VERSION}"
             echo "tag=${TAG}"
             echo "publish=${PUBLISH}"
+            echo "publish_gradle=${PUBLISH_GRADLE}"
           } >> "$GITHUB_OUTPUT"
-          echo "Releasing BootTruth ${VERSION} (tag=${TAG}, publish_to_maven_central=${PUBLISH})"
+          echo "Releasing BootTruth ${VERSION} (tag=${TAG}, publish_to_maven_central=${PUBLISH}, publish_to_gradle_plugin_portal=${PUBLISH_GRADLE})"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
@@ -83,21 +96,31 @@ jobs:
           RELEASE_VERSION: ${{ steps.meta.outputs.version }}
         run: ./gradlew check -Pversion="$RELEASE_VERSION" --stacktrace
 
-      - name: Build standalone CLI distributions and SHA-256 checksums
+      - name: Build standalone CLI distributions, executable fat-JARs, and SHA-256 checksums
         env:
           RELEASE_VERSION: ${{ steps.meta.outputs.version }}
         run: |
           set -euo pipefail
-          ./gradlew :boot-truth-diff:distZip :boot-truth-diff:distTar :boot-truth-autofix:distZip :boot-truth-autofix:distTar -Pversion="$RELEASE_VERSION"
+          ./gradlew :boot-truth-diff:distZip :boot-truth-diff:distTar :boot-truth-diff:fatJar \
+            :boot-truth-autofix:distZip :boot-truth-autofix:distTar :boot-truth-autofix:fatJar \
+            -Pversion="$RELEASE_VERSION"
           (
             cd boot-truth-diff/build/distributions
             sha256sum "boot-truth-diff-${RELEASE_VERSION}.zip" > "boot-truth-diff-${RELEASE_VERSION}.zip.sha256"
             sha256sum "boot-truth-diff-${RELEASE_VERSION}.tar" > "boot-truth-diff-${RELEASE_VERSION}.tar.sha256"
           )
           (
+            cd boot-truth-diff/build/libs
+            sha256sum "boot-truth-diff-${RELEASE_VERSION}-all.jar" > "boot-truth-diff-${RELEASE_VERSION}-all.jar.sha256"
+          )
+          (
             cd boot-truth-autofix/build/distributions
             sha256sum "boot-truth-autofix-${RELEASE_VERSION}.zip" > "boot-truth-autofix-${RELEASE_VERSION}.zip.sha256"
             sha256sum "boot-truth-autofix-${RELEASE_VERSION}.tar" > "boot-truth-autofix-${RELEASE_VERSION}.tar.sha256"
+          )
+          (
+            cd boot-truth-autofix/build/libs
+            sha256sum "boot-truth-autofix-${RELEASE_VERSION}-all.jar" > "boot-truth-autofix-${RELEASE_VERSION}-all.jar.sha256"
           )
 
       - name: Package signed Maven Central bundle
@@ -147,7 +170,21 @@ jobs:
             exit 1
           fi
 
-      - name: Create GitHub Release with auto-generated changelog and CLI archives
+      - name: Publish Gradle plugin to Gradle Plugin Portal
+        if: steps.meta.outputs.publish_gradle == 'true'
+        env:
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          GRADLE_PUBLISH_KEY: ${{ secrets.GRADLE_PUBLISH_KEY }}
+          GRADLE_PUBLISH_SECRET: ${{ secrets.GRADLE_PUBLISH_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GRADLE_PUBLISH_KEY" ] || [ -z "$GRADLE_PUBLISH_SECRET" ]; then
+            echo "::notice::GRADLE_PUBLISH_KEY/GRADLE_PUBLISH_SECRET not configured; skipping Gradle Plugin Portal publication."
+            exit 0
+          fi
+          ./gradlew :boot-truth-gradle-plugin:publishPlugins -Pversion="$RELEASE_VERSION" --stacktrace
+
+      - name: Create GitHub Release with auto-generated changelog, CLI archives, and fat-JARs
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -160,9 +197,13 @@ jobs:
             "boot-truth-diff/build/distributions/boot-truth-diff-${RELEASE_VERSION}.zip.sha256" \
             "boot-truth-diff/build/distributions/boot-truth-diff-${RELEASE_VERSION}.tar" \
             "boot-truth-diff/build/distributions/boot-truth-diff-${RELEASE_VERSION}.tar.sha256" \
+            "boot-truth-diff/build/libs/boot-truth-diff-${RELEASE_VERSION}-all.jar" \
+            "boot-truth-diff/build/libs/boot-truth-diff-${RELEASE_VERSION}-all.jar.sha256" \
             "boot-truth-autofix/build/distributions/boot-truth-autofix-${RELEASE_VERSION}.zip" \
             "boot-truth-autofix/build/distributions/boot-truth-autofix-${RELEASE_VERSION}.zip.sha256" \
             "boot-truth-autofix/build/distributions/boot-truth-autofix-${RELEASE_VERSION}.tar" \
             "boot-truth-autofix/build/distributions/boot-truth-autofix-${RELEASE_VERSION}.tar.sha256" \
+            "boot-truth-autofix/build/libs/boot-truth-autofix-${RELEASE_VERSION}-all.jar" \
+            "boot-truth-autofix/build/libs/boot-truth-autofix-${RELEASE_VERSION}-all.jar.sha256" \
             --title "BootTruth ${RELEASE_TAG}" \
             --generate-notes

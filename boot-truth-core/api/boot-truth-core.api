@@ -1,0 +1,376 @@
+public final class eu/grupavii/boottruth/core/BuiltInLiveChecks {
+	public static final field AMQP_10_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field AMQP_RABBIT_LISTENER_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field BATCH_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field CACHE_NO_SILENT_FALLBACK Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field DATA_MONGODB_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field DATA_REDIS_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field GRAPHQL_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field HIKARI_POOL_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field HTTP_CLIENT_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field INSTANCE Leu/grupavii/boottruth/core/BuiltInLiveChecks;
+	public static final field JACKSON_MAPPER_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field JMS_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field JPA_HIBERNATE_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field JPA_OPEN_IN_VIEW_WARNING Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field KAFKA_LISTENER_VIRTUAL_THREADS Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field MAIL_SENDER_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field OAUTH2_CLIENT_REGISTRATIONS Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field OAUTH2_RESOURCE_SERVER_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field OBSERVABILITY_METRICS_EXPORT Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field OBSERVABILITY_OTLP_LOGGING_EXPORT Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field OBSERVABILITY_OTLP_TRACING_EXPORT Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field QUARTZ_SCHEDULER_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field R2DBC_CONNECTION_POOL Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field RESILIENCE4J_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field RSOCKET_FRAGMENT_SIZE_CUSTOMIZER Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field SECURITY_FILTER_CHAIN Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field SPRING_SESSION_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field SSL_BUNDLES_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field TASK_POOL_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field TASK_SCHEDULING_CONFIG Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field VIRTUAL_THREADS_EXECUTOR Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final field VIRTUAL_THREADS_FIXED_DELAY_SCHEDULING Leu/grupavii/boottruth/core/LivePropertyCheck;
+	public static final fun defaults ()Ljava/util/List;
+	public static final fun isVirtualThreadExecutor (Ljava/util/concurrent/Executor;)Z
+}
+
+public final class eu/grupavii/boottruth/core/BuiltInRules {
+	public static final field AMQP_10_CONNECTION_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field AMQP_10_LISTENER_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field AMQP_RABBIT_LISTENER_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field BATCH_AUTO_CONFIG_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field BATCH_JDBC_STORE_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field CACHE_CAFFEINE_FALLBACK Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field CACHE_REDIS_FALLBACK Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field DATASOURCE_HIKARI_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field DATA_MONGODB_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field DATA_REDIS_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field FLYWAY_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field GRAPHQL_AUTO_CONFIG_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field HTTP_CLIENT_IMPERATIVE_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field HTTP_CLIENT_REACTIVE_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field HTTP_CLIENT_SETTINGS_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field INSTANCE Leu/grupavii/boottruth/core/BuiltInRules;
+	public static final field JACKSON2_BRIDGE_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field JACKSON_MAPPER_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field JMS_LISTENER_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field JMS_TEMPLATE_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field JPA_HIBERNATE_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field KAFKA_LISTENER_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field LIQUIBASE_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field MAIL_SENDER_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field OAUTH2_CLIENT_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field OAUTH2_RESOURCE_SERVER_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field OBSERVABILITY_OTLP_LOGGING_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field OBSERVABILITY_OTLP_METRICS_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field OBSERVABILITY_OTLP_TRACING_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field OBSERVABILITY_PROMETHEUS_METRICS_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field QUARTZ_JDBC_STORE_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field QUARTZ_SCHEDULER_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field R2DBC_POOL_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field RESILIENCE4J_BULKHEAD_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field RESILIENCE4J_CIRCUIT_BREAKER_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field RESILIENCE4J_RATE_LIMITER_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field RESILIENCE4J_RETRY_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field RESILIENCE4J_THREAD_POOL_BULKHEAD_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field RESILIENCE4J_TIME_LIMITER_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field RSOCKET_FRAGMENT_SIZE_ORPHANED Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field SECURITY_WEB_CHAIN_SKIPPED Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field SPRING_SESSION_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field SSL_BUNDLES_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field TASK_EXECUTION_POOL_ORPHANED Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field TASK_SCHEDULING_POOL_ORPHANED Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final field VIRTUAL_THREADS_EXECUTOR_BACKOFF Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static final fun defaults ()Ljava/util/List;
+}
+
+public final class eu/grupavii/boottruth/core/ClassicBridgeArtifact {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/core/ClassicBridgeKind;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Leu/grupavii/boottruth/core/ClassicBridgeKind;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun coordinates ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/core/ClassicBridgeKind;Ljava/lang/String;)Leu/grupavii/boottruth/core/ClassicBridgeArtifact;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/core/ClassicBridgeArtifact;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/core/ClassicBridgeKind;Ljava/lang/String;ILjava/lang/Object;)Leu/grupavii/boottruth/core/ClassicBridgeArtifact;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArtifactId ()Ljava/lang/String;
+	public final fun getAutomaticModuleName ()Ljava/lang/String;
+	public final fun getKind ()Leu/grupavii/boottruth/core/ClassicBridgeKind;
+	public final fun getLocation ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/core/ClassicBridgeDetector {
+	public static final field Companion Leu/grupavii/boottruth/core/ClassicBridgeDetector$Companion;
+	public static final field RULE_ID Ljava/lang/String;
+	public fun <init> ()V
+	public final fun inspect (Ljava/lang/ClassLoader;)Leu/grupavii/boottruth/core/ClassicBridgeReport;
+	public final fun inspect (Ljava/lang/ClassLoader;Leu/grupavii/boottruth/core/RuleSeverity;)Leu/grupavii/boottruth/core/ClassicBridgeReport;
+	public final fun inspect (Ljava/lang/ClassLoader;Leu/grupavii/boottruth/core/RuleSeverity;Z)Leu/grupavii/boottruth/core/ClassicBridgeReport;
+	public final fun inspect (Lorg/springframework/context/ConfigurableApplicationContext;)Leu/grupavii/boottruth/core/ClassicBridgeReport;
+	public final fun inspect (Lorg/springframework/context/ConfigurableApplicationContext;Leu/grupavii/boottruth/core/RuleSeverity;)Leu/grupavii/boottruth/core/ClassicBridgeReport;
+	public final fun inspect (Lorg/springframework/context/ConfigurableApplicationContext;Leu/grupavii/boottruth/core/RuleSeverity;Z)Leu/grupavii/boottruth/core/ClassicBridgeReport;
+	public static synthetic fun inspect$default (Leu/grupavii/boottruth/core/ClassicBridgeDetector;Ljava/lang/ClassLoader;Leu/grupavii/boottruth/core/RuleSeverity;ZILjava/lang/Object;)Leu/grupavii/boottruth/core/ClassicBridgeReport;
+	public static synthetic fun inspect$default (Leu/grupavii/boottruth/core/ClassicBridgeDetector;Lorg/springframework/context/ConfigurableApplicationContext;Leu/grupavii/boottruth/core/RuleSeverity;ZILjava/lang/Object;)Leu/grupavii/boottruth/core/ClassicBridgeReport;
+}
+
+public final class eu/grupavii/boottruth/core/ClassicBridgeDetector$Companion {
+}
+
+public final class eu/grupavii/boottruth/core/ClassicBridgeKind : java/lang/Enum {
+	public static final field RUNTIME Leu/grupavii/boottruth/core/ClassicBridgeKind;
+	public static final field TEST Leu/grupavii/boottruth/core/ClassicBridgeKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Leu/grupavii/boottruth/core/ClassicBridgeKind;
+	public static fun values ()[Leu/grupavii/boottruth/core/ClassicBridgeKind;
+}
+
+public final class eu/grupavii/boottruth/core/ClassicBridgeReport {
+	public fun <init> (Ljava/util/List;)V
+	public fun <init> (Ljava/util/List;Leu/grupavii/boottruth/core/RuleSeverity;)V
+	public synthetic fun <init> (Ljava/util/List;Leu/grupavii/boottruth/core/RuleSeverity;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Leu/grupavii/boottruth/core/RuleSeverity;
+	public final fun copy (Ljava/util/List;Leu/grupavii/boottruth/core/RuleSeverity;)Leu/grupavii/boottruth/core/ClassicBridgeReport;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/core/ClassicBridgeReport;Ljava/util/List;Leu/grupavii/boottruth/core/RuleSeverity;ILjava/lang/Object;)Leu/grupavii/boottruth/core/ClassicBridgeReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun formatReport ()Ljava/lang/String;
+	public final fun getDetectedArtifacts ()Ljava/util/List;
+	public final fun getHasClassicBridgeJars ()Z
+	public final fun getHasErrors ()Z
+	public final fun getHasRuntimeBridgeJars ()Z
+	public final fun getHasTestBridgeJars ()Z
+	public final fun getSeverity ()Leu/grupavii/boottruth/core/RuleSeverity;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/core/ConditionReportAssert {
+	public static final field Companion Leu/grupavii/boottruth/core/ConditionReportAssert$Companion;
+	public fun <init> (Lorg/springframework/boot/autoconfigure/condition/ConditionEvaluationReport;)V
+	public fun <init> (Lorg/springframework/boot/autoconfigure/condition/ConditionEvaluationReport;Lorg/springframework/beans/factory/config/ConfigurableListableBeanFactory;)V
+	public synthetic fun <init> (Lorg/springframework/boot/autoconfigure/condition/ConditionEvaluationReport;Lorg/springframework/beans/factory/config/ConfigurableListableBeanFactory;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun assertAutoConfigBackedOff (Ljava/lang/String;)Leu/grupavii/boottruth/core/ConditionReportAssert;
+	public final fun assertAutoConfigMatched (Ljava/lang/String;)Leu/grupavii/boottruth/core/ConditionReportAssert;
+	public final fun assertNotExcluded (Ljava/lang/String;)Leu/grupavii/boottruth/core/ConditionReportAssert;
+	public static final fun from (Lorg/springframework/beans/factory/config/ConfigurableListableBeanFactory;)Leu/grupavii/boottruth/core/ConditionReportAssert;
+	public static final fun from (Lorg/springframework/context/ConfigurableApplicationContext;)Leu/grupavii/boottruth/core/ConditionReportAssert;
+}
+
+public final class eu/grupavii/boottruth/core/ConditionReportAssert$Companion {
+	public final fun from (Lorg/springframework/beans/factory/config/ConfigurableListableBeanFactory;)Leu/grupavii/boottruth/core/ConditionReportAssert;
+	public final fun from (Lorg/springframework/context/ConfigurableApplicationContext;)Leu/grupavii/boottruth/core/ConditionReportAssert;
+}
+
+public final class eu/grupavii/boottruth/core/ConsumerStatus : java/lang/Enum {
+	public static final field ABSENT_FROM_REPORT Leu/grupavii/boottruth/core/ConsumerStatus;
+	public static final field BACKED_OFF Leu/grupavii/boottruth/core/ConsumerStatus;
+	public static final field EXCLUDED Leu/grupavii/boottruth/core/ConsumerStatus;
+	public static final field MATCHED Leu/grupavii/boottruth/core/ConsumerStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Leu/grupavii/boottruth/core/ConsumerStatus;
+	public static fun values ()[Leu/grupavii/boottruth/core/ConsumerStatus;
+}
+
+public final class eu/grupavii/boottruth/core/GuardReport {
+	public fun <init> (ILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (ILjava/util/List;)Leu/grupavii/boottruth/core/GuardReport;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/core/GuardReport;ILjava/util/List;ILjava/lang/Object;)Leu/grupavii/boottruth/core/GuardReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun formatReport ()Ljava/lang/String;
+	public final fun getEvaluatedRules ()I
+	public final fun getHasErrors ()Z
+	public final fun getHasViolations ()Z
+	public final fun getViolations ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class eu/grupavii/boottruth/core/LivePropertyCheck {
+	public abstract fun getId ()Ljava/lang/String;
+	public fun getSeverity ()Leu/grupavii/boottruth/core/RuleSeverity;
+	public abstract fun verify (Lorg/springframework/context/ConfigurableApplicationContext;)Ljava/util/List;
+}
+
+public final class eu/grupavii/boottruth/core/LivePropertyCheck$DefaultImpls {
+	public static fun getSeverity (Leu/grupavii/boottruth/core/LivePropertyCheck;)Leu/grupavii/boottruth/core/RuleSeverity;
+}
+
+public final class eu/grupavii/boottruth/core/LivePropertyVerifier {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;)V
+	public fun <init> (Ljava/util/List;Ljava/util/Set;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun verify (Lorg/springframework/context/ConfigurableApplicationContext;)Leu/grupavii/boottruth/core/LiveVerificationReport;
+}
+
+public final class eu/grupavii/boottruth/core/LiveVerificationReport {
+	public fun <init> (ILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()Ljava/util/List;
+	public final fun copy (ILjava/util/List;)Leu/grupavii/boottruth/core/LiveVerificationReport;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/core/LiveVerificationReport;ILjava/util/List;ILjava/lang/Object;)Leu/grupavii/boottruth/core/LiveVerificationReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun formatReport ()Ljava/lang/String;
+	public final fun getEvaluatedChecks ()I
+	public final fun getHasErrors ()Z
+	public final fun getHasViolations ()Z
+	public final fun getViolations ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/core/LiveVerificationViolation {
+	public static final field Companion Leu/grupavii/boottruth/core/LiveVerificationViolation$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/core/RuleSeverity;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/core/RuleSeverity;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun builder (Ljava/lang/String;)Leu/grupavii/boottruth/core/LiveVerificationViolation$Builder;
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Leu/grupavii/boottruth/core/RuleSeverity;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/core/RuleSeverity;)Leu/grupavii/boottruth/core/LiveVerificationViolation;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/core/LiveVerificationViolation;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/core/RuleSeverity;ILjava/lang/Object;)Leu/grupavii/boottruth/core/LiveVerificationViolation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun formatSummary ()Ljava/lang/String;
+	public final fun getActualValue ()Ljava/lang/String;
+	public final fun getBeanName ()Ljava/lang/String;
+	public final fun getCheckId ()Ljava/lang/String;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getExpectedValue ()Ljava/lang/String;
+	public final fun getPropertyKey ()Ljava/lang/String;
+	public final fun getRemediation ()Ljava/lang/String;
+	public final fun getSeverity ()Leu/grupavii/boottruth/core/RuleSeverity;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/core/LiveVerificationViolation$Builder {
+	public final fun actualValue (Ljava/lang/String;)Leu/grupavii/boottruth/core/LiveVerificationViolation$Builder;
+	public final fun beanName (Ljava/lang/String;)Leu/grupavii/boottruth/core/LiveVerificationViolation$Builder;
+	public final fun build ()Leu/grupavii/boottruth/core/LiveVerificationViolation;
+	public final fun description (Ljava/lang/String;)Leu/grupavii/boottruth/core/LiveVerificationViolation$Builder;
+	public final fun expectedValue (Ljava/lang/String;)Leu/grupavii/boottruth/core/LiveVerificationViolation$Builder;
+	public final fun propertyKey (Ljava/lang/String;)Leu/grupavii/boottruth/core/LiveVerificationViolation$Builder;
+	public final fun remediation (Ljava/lang/String;)Leu/grupavii/boottruth/core/LiveVerificationViolation$Builder;
+	public final fun severity (Leu/grupavii/boottruth/core/RuleSeverity;)Leu/grupavii/boottruth/core/LiveVerificationViolation$Builder;
+}
+
+public final class eu/grupavii/boottruth/core/LiveVerificationViolation$Companion {
+	public final fun builder (Ljava/lang/String;)Leu/grupavii/boottruth/core/LiveVerificationViolation$Builder;
+}
+
+public final class eu/grupavii/boottruth/core/OrphanedPropertyGuard {
+	public static final field Companion Leu/grupavii/boottruth/core/OrphanedPropertyGuard$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;)V
+	public fun <init> (Ljava/util/List;Ljava/util/Set;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun inspect (Lorg/springframework/context/ConfigurableApplicationContext;)Leu/grupavii/boottruth/core/GuardReport;
+	public final fun inspect (Lorg/springframework/core/env/ConfigurableEnvironment;Lorg/springframework/beans/factory/config/ConfigurableListableBeanFactory;)Leu/grupavii/boottruth/core/GuardReport;
+	public final fun inspect (Lorg/springframework/core/env/ConfigurableEnvironment;Lorg/springframework/boot/autoconfigure/condition/ConditionEvaluationReport;)Leu/grupavii/boottruth/core/GuardReport;
+}
+
+public final class eu/grupavii/boottruth/core/OrphanedPropertyGuard$Companion {
+}
+
+public final class eu/grupavii/boottruth/core/OrphanedPropertyViolation {
+	public fun <init> (Leu/grupavii/boottruth/core/PropertyConsumerRule;Ljava/util/List;Leu/grupavii/boottruth/core/ConsumerStatus;Ljava/util/List;)V
+	public final fun component1 ()Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Leu/grupavii/boottruth/core/ConsumerStatus;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Leu/grupavii/boottruth/core/PropertyConsumerRule;Ljava/util/List;Leu/grupavii/boottruth/core/ConsumerStatus;Ljava/util/List;)Leu/grupavii/boottruth/core/OrphanedPropertyViolation;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/core/OrphanedPropertyViolation;Leu/grupavii/boottruth/core/PropertyConsumerRule;Ljava/util/List;Leu/grupavii/boottruth/core/ConsumerStatus;Ljava/util/List;ILjava/lang/Object;)Leu/grupavii/boottruth/core/OrphanedPropertyViolation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun formatSummary ()Ljava/lang/String;
+	public final fun getConfiguredProperties ()Ljava/util/List;
+	public final fun getConsumerStatus ()Leu/grupavii/boottruth/core/ConsumerStatus;
+	public final fun getRule ()Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public final fun getUnmetReasons ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/core/PropertyConsumerRule {
+	public static final field Companion Leu/grupavii/boottruth/core/PropertyConsumerRule$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/core/RuleSeverity;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/core/RuleSeverity;Ljava/util/Map;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/core/RuleSeverity;Ljava/util/Map;Ljava/util/Map;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/core/RuleSeverity;Ljava/util/Map;Ljava/util/Map;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/core/RuleSeverity;Ljava/util/Map;Ljava/util/Map;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun builder (Ljava/lang/String;)Leu/grupavii/boottruth/core/PropertyConsumerRule$Builder;
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Leu/grupavii/boottruth/core/RuleSeverity;
+	public final fun component7 ()Ljava/util/Map;
+	public final fun component8 ()Ljava/util/Map;
+	public final fun component9 ()Z
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/core/RuleSeverity;Ljava/util/Map;Ljava/util/Map;Z)Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/core/PropertyConsumerRule;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/core/RuleSeverity;Ljava/util/Map;Ljava/util/Map;ZILjava/lang/Object;)Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getDisabledWhenPropertyValues ()Ljava/util/Map;
+	public final fun getExpectedConsumers ()Ljava/util/List;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getIgnoreWhenAbsentFromReport ()Z
+	public final fun getPropertyPrefixes ()Ljava/util/List;
+	public final fun getRemediation ()Ljava/lang/String;
+	public final fun getRequiredPropertyValues ()Ljava/util/Map;
+	public final fun getSeverity ()Leu/grupavii/boottruth/core/RuleSeverity;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/core/PropertyConsumerRule$Builder {
+	public final fun build ()Leu/grupavii/boottruth/core/PropertyConsumerRule;
+	public final fun description (Ljava/lang/String;)Leu/grupavii/boottruth/core/PropertyConsumerRule$Builder;
+	public final fun disableWhenPropertyValue (Ljava/lang/String;Ljava/lang/String;)Leu/grupavii/boottruth/core/PropertyConsumerRule$Builder;
+	public final fun expectedConsumer (Ljava/lang/String;)Leu/grupavii/boottruth/core/PropertyConsumerRule$Builder;
+	public final fun expectedConsumers (Ljava/util/Collection;)Leu/grupavii/boottruth/core/PropertyConsumerRule$Builder;
+	public final fun ignoreWhenAbsentFromReport (Z)Leu/grupavii/boottruth/core/PropertyConsumerRule$Builder;
+	public final fun propertyPrefix (Ljava/lang/String;)Leu/grupavii/boottruth/core/PropertyConsumerRule$Builder;
+	public final fun propertyPrefixes (Ljava/util/Collection;)Leu/grupavii/boottruth/core/PropertyConsumerRule$Builder;
+	public final fun remediation (Ljava/lang/String;)Leu/grupavii/boottruth/core/PropertyConsumerRule$Builder;
+	public final fun requirePropertyValue (Ljava/lang/String;Ljava/lang/String;)Leu/grupavii/boottruth/core/PropertyConsumerRule$Builder;
+	public final fun severity (Leu/grupavii/boottruth/core/RuleSeverity;)Leu/grupavii/boottruth/core/PropertyConsumerRule$Builder;
+}
+
+public final class eu/grupavii/boottruth/core/PropertyConsumerRule$Companion {
+	public final fun builder (Ljava/lang/String;)Leu/grupavii/boottruth/core/PropertyConsumerRule$Builder;
+}
+
+public final class eu/grupavii/boottruth/core/RuleSeverity : java/lang/Enum {
+	public static final field ERROR Leu/grupavii/boottruth/core/RuleSeverity;
+	public static final field WARN Leu/grupavii/boottruth/core/RuleSeverity;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Leu/grupavii/boottruth/core/RuleSeverity;
+	public static fun values ()[Leu/grupavii/boottruth/core/RuleSeverity;
+}
+
+public final class eu/grupavii/boottruth/core/SensitiveValueSanitizer {
+	public static final field INSTANCE Leu/grupavii/boottruth/core/SensitiveValueSanitizer;
+	public static final fun isSensitiveKey (Ljava/lang/String;)Z
+	public static final fun sanitizeActual (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun sanitizeClasspathLocation (Ljava/lang/String;)Ljava/lang/String;
+	public static final fun sanitizeEmbeddedSecrets (Ljava/lang/String;)Ljava/lang/String;
+	public static final fun sanitizeExpected (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun sanitizeValue (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+}
+

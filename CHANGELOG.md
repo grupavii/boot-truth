@@ -9,6 +9,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **Public API Hardening, Binary Compatibility (ABI) Guard & Java 21 Ergonomics (`0.9.0`):**
+  - Enabled Kotlin `explicitApi()` and Kotlin ABI Validation (`abiValidation()`, `checkKotlinAbi` wired into `./gradlew check`) with checked-in `.api` baselines across all 7 publishable modules (`boot-truth-core`, `boot-truth-junit`, `boot-truth-starter`, `boot-truth-diff`, `boot-truth-autofix`, `boot-truth-gradle-plugin`, `boot-truth-maven-plugin`).
+  - Added `@JvmField` on all 45 `BuiltInRules` and 31 `BuiltInLiveChecks` constants, `@JvmStatic` on `DiffReportFormatter`, `FleetReportFormatter`, and `Boot3To4PackageMap`, and fluent Java 21 builders (`PropertyConsumerRule.builder(...)`, `LiveVerificationViolation.builder(...)`, `AutoFixOptions.builder()`).
+  - Added pure Java 21 interop test suites across every library module (`CoreJavaInteropTest`, `DiffJavaInteropTest`, `AutoFixJavaInteropTest`, `StarterJavaInteropTest`, and expanded `JavaErgonomicsTest`).
+- **Standalone CLI Distribution Channels & Gradle Plugin Portal Publishing:**
+  - Added native executable fat-JAR tasks (`:boot-truth-diff:fatJar` → `boot-truth-diff-*-all.jar`, `:boot-truth-autofix:fatJar` → `boot-truth-autofix-*-all.jar`) with SHA-256 sidecars attached to GitHub Releases and smoke-tested in CI.
+  - Added root `jbang-catalog.json` + Java 21+ launchers (`cli/boot-truth-diff.java`, `cli/boot-truth-autofix.java`) enabling zero-install `jbang boot-truth-diff@grupavii/boot-truth` and `jbang boot-truth-autofix@grupavii/boot-truth`.
+  - Configured `com.gradle.plugin-publish` (`2.2.1`) with Gradle Plugin Portal metadata (`website`, `vcsUrl`, `tags`) on `boot-truth-gradle-plugin` and optional Gradle Plugin Portal publication in `.github/workflows/release.yml`.
 - **Fleet Mode & SHA-256 Attestation Parity Across GitHub Action, Gradle Plugin, and Maven Plugin:**
   - `.github/actions/boot-truth-diff/action.yml`: added `mode: fleet`, `manifest`, `fleet-name`, `baseline-label`, `target-label`, `attestation-out`, and `outputs.attestation-path` alongside dedicated sticky fleet PR comments (`<!-- boot-truth-fleet-diff-report -->`).
   - `boot-truth-gradle-plugin`: added configuration-cache-verified `bootTruthFleetDiff` task (`BootTruthFleetDiffTask`) and nested `bootTruthDiff { fleet { ... } }` DSL supporting directory-pair & manifest modes, SARIF relative URIs, and `attestationOutputFile`.

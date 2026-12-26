@@ -28,11 +28,11 @@ import org.springframework.context.annotation.Configuration
     ],
 )
 @ConditionalOnProperty(prefix = "boot-truth", name = ["enabled"], havingValue = "true", matchIfMissing = true)
-class BootTruthEndpointAutoConfiguration {
+public class BootTruthEndpointAutoConfiguration {
 
     @Configuration(proxyBeanMethods = false)
     @ConditionalOnAvailableEndpoint(endpoint = BootTruthEndpoint::class)
-    class EndpointRegistrationConfiguration {
+    public class EndpointRegistrationConfiguration {
 
         @Bean
         @ConditionalOnBean(
@@ -42,7 +42,7 @@ class BootTruthEndpointAutoConfiguration {
             BootTruthProperties::class,
         )
         @ConditionalOnMissingBean
-        fun bootTruthEndpoint(
+        public fun bootTruthEndpoint(
             context: ConfigurableApplicationContext,
             guard: OrphanedPropertyGuard,
             liveVerifier: LivePropertyVerifier,

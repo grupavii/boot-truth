@@ -4,10 +4,11 @@ import tools.jackson.databind.ObjectMapper
 import java.nio.file.Path
 import java.util.Locale
 
-object FleetReportFormatter {
+public object FleetReportFormatter {
 
+    @JvmStatic
     @JvmOverloads
-    fun format(
+    public fun format(
         report: FleetDiffReport,
         format: String,
         workingDirectory: Path? = null,
@@ -22,14 +23,16 @@ object FleetReportFormatter {
         )
     }
 
+    @JvmStatic
     @JvmOverloads
-    fun formatSarif(
+    public fun formatSarif(
         report: FleetDiffReport,
         objectMapper: ObjectMapper = ObjectMapper(),
         workingDirectory: Path? = null,
     ): String = SarifReportFormatter.formatFleet(report, objectMapper, workingDirectory)
 
-    fun formatText(report: FleetDiffReport): String = buildString {
+    @JvmStatic
+    public fun formatText(report: FleetDiffReport): String = buildString {
         appendLine("BootTruth Fleet Conditions Diff Report - ${report.verdict}")
         appendLine("=====================================================")
         appendLine("Fleet              : ${report.fleetName}")
@@ -82,7 +85,8 @@ object FleetReportFormatter {
         }
     }.trimEnd()
 
-    fun formatMarkdown(report: FleetDiffReport): String = buildString {
+    @JvmStatic
+    public fun formatMarkdown(report: FleetDiffReport): String = buildString {
         appendLine("## BootTruth Fleet Conditions Diff (${DiffReportFormatter.escapeInlineCode(report.fleetName)}) — ${DiffReportFormatter.escapeInlineCode(report.verdict)}")
         appendLine()
         appendLine(
@@ -192,10 +196,14 @@ object FleetReportFormatter {
         }
     }.trimEnd()
 
-    fun formatJson(report: FleetDiffReport, objectMapper: ObjectMapper = ObjectMapper()): String =
+    @JvmStatic
+    @JvmOverloads
+    public fun formatJson(report: FleetDiffReport, objectMapper: ObjectMapper = ObjectMapper()): String =
         objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(report)
 
-    fun formatAttestationJson(report: FleetDiffReport, objectMapper: ObjectMapper = ObjectMapper()): String {
+    @JvmStatic
+    @JvmOverloads
+    public fun formatAttestationJson(report: FleetDiffReport, objectMapper: ObjectMapper = ObjectMapper()): String {
         val attestation = FleetDiffEngine.buildAttestation(report, objectMapper)
         return objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(attestation)
     }

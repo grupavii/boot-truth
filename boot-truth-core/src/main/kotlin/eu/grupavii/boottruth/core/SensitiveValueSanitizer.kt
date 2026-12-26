@@ -6,7 +6,7 @@ import java.util.Locale
  * Redacts credentials, tokens, passwords, and URI/JDBC inline secrets before values
  * are emitted in logs, startup failure exceptions, or `/actuator/boottruth` responses.
  */
-object SensitiveValueSanitizer {
+public object SensitiveValueSanitizer {
 
     private val SENSITIVE_SEGMENTS = setOf(
         "password",
@@ -63,7 +63,7 @@ object SensitiveValueSanitizer {
     private val AUTH_SCHEME_REGEX = Regex("(?i)\\b(Bearer|Basic)\\s+[A-Za-z0-9._~+/=-]{8,}")
 
     @JvmStatic
-    fun isSensitiveKey(key: String): Boolean {
+    public fun isSensitiveKey(key: String): Boolean {
         if (key.isBlank()) return false
         val lower = key.lowercase(Locale.ROOT)
         if (SENSITIVE_PHRASES.any { it in lower }) {
@@ -75,21 +75,21 @@ object SensitiveValueSanitizer {
     }
 
     @JvmStatic
-    fun sanitizeExpected(key: String, expectedValue: String): String =
+    public fun sanitizeExpected(key: String, expectedValue: String): String =
         if (isSensitiveKey(key)) "<redacted (configured)>" else sanitizeEmbeddedSecrets(expectedValue)
 
     @JvmStatic
-    fun sanitizeActual(key: String, actualValue: String?): String {
+    public fun sanitizeActual(key: String, actualValue: String?): String {
         if (actualValue == null) return "<unset>"
         return if (isSensitiveKey(key)) "<redacted (mismatch)>" else sanitizeEmbeddedSecrets(actualValue)
     }
 
     @JvmStatic
-    fun sanitizeValue(key: String, value: String): String =
+    public fun sanitizeValue(key: String, value: String): String =
         if (isSensitiveKey(key)) "<redacted>" else sanitizeEmbeddedSecrets(value)
 
     @JvmStatic
-    fun sanitizeEmbeddedSecrets(text: String): String {
+    public fun sanitizeEmbeddedSecrets(text: String): String {
         var result = URI_USERINFO_REGEX.replace(text, "$1***@")
         result = QUERY_SECRET_REGEX.replace(result, "$1***")
         result = AUTH_SCHEME_REGEX.replace(result, "$1 ***")
@@ -101,7 +101,7 @@ object SensitiveValueSanitizer {
      * so `/actuator/boottruth` never leaks server directory layouts.
      */
     @JvmStatic
-    fun sanitizeClasspathLocation(location: String): String {
+    public fun sanitizeClasspathLocation(location: String): String {
         val normalized = location.replace('\\', '/')
         val bootInfIdx = normalized.indexOf("BOOT-INF/")
         if (bootInfIdx >= 0) {

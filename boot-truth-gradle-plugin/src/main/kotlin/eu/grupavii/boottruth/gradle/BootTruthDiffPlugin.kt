@@ -7,7 +7,7 @@ import org.gradle.api.Project
 /**
  * Gradle plugin (`eu.grupavii.boottruth.diff`) registering the `bootTruthDiff` extension and verification task.
  */
-class BootTruthDiffPlugin : Plugin<Project> {
+public class BootTruthDiffPlugin : Plugin<Project> {
 
     override fun apply(project: Project) {
         val extension = project.extensions.create(EXTENSION_NAME, BootTruthDiffExtension::class.java).apply {
@@ -55,9 +55,9 @@ class BootTruthDiffPlugin : Plugin<Project> {
         }
     }
 
-    companion object {
-        const val EXTENSION_NAME: String = "bootTruthDiff"
-        const val TASK_NAME: String = "bootTruthDiff"
-        const val FLEET_TASK_NAME: String = "bootTruthFleetDiff"
+    public companion object {
+        public const val EXTENSION_NAME: String = "bootTruthDiff"
+        public const val TASK_NAME: String = "bootTruthDiff"
+        public const val FLEET_TASK_NAME: String = "bootTruthFleetDiff"
     }
 }

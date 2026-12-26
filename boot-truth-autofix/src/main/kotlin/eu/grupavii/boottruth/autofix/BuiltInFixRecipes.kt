@@ -6,10 +6,10 @@ import eu.grupavii.boottruth.diff.Boot3To4PackageMap
  * Curated catalog of deterministic, zero-false-positive auto-remediation recipes for
  * Spring Boot 3 -> 4 migrations and silent `@Conditional` traps.
  */
-object BuiltInFixRecipes {
+public object BuiltInFixRecipes {
 
     @JvmField
-    val MONGO_BOOT4_KEY_MIGRATION: FixRecipe = PropertyRenameRecipe(
+    public val MONGO_BOOT4_KEY_MIGRATION: FixRecipe = PropertyRenameRecipe(
         id = "FIX-MONGO-001",
         ruleId = "BT-MONGO-001",
         description = "Rename legacy Spring Boot 3 spring.data.mongodb.* connection keys to Spring Boot 4 spring.mongodb.*.",
@@ -33,7 +33,7 @@ object BuiltInFixRecipes {
     )
 
     @JvmField
-    val SESSION_REDIS_KEY_MIGRATION: FixRecipe = PropertyRenameRecipe(
+    public val SESSION_REDIS_KEY_MIGRATION: FixRecipe = PropertyRenameRecipe(
         id = "FIX-SESSION-001",
         ruleId = "BT-SESSION-001",
         description = "Rename legacy Spring Boot 3 spring.session.redis.* keys to Spring Boot 4 spring.session.data.redis.*.",
@@ -51,7 +51,7 @@ object BuiltInFixRecipes {
     )
 
     @JvmField
-    val SESSION_REMOVE_OBSOLETE_STORE_TYPE: FixRecipe = object : FixRecipe {
+    public val SESSION_REMOVE_OBSOLETE_STORE_TYPE: FixRecipe = object : FixRecipe {
         override val id: String = "FIX-SESSION-002"
         override val ruleId: String = "BT-SESSION-001"
         override val confidence: FixConfidence = FixConfidence.SAFE_AUTO
@@ -85,7 +85,7 @@ object BuiltInFixRecipes {
     }
 
     @JvmField
-    val HTTP_CLIENTS_KEY_MIGRATION: FixRecipe = PropertyRenameRecipe(
+    public val HTTP_CLIENTS_KEY_MIGRATION: FixRecipe = PropertyRenameRecipe(
         id = "FIX-HTTP-001",
         ruleId = "BT-HTTP-001",
         description = "Rename legacy Spring Boot 3 spring.http.client.* and spring.http.reactiveclient.* keys to Spring Boot 4 spring.http.clients.*.",
@@ -107,7 +107,7 @@ object BuiltInFixRecipes {
     )
 
     @JvmField
-    val OTLP_TRACING_KEY_MIGRATION: FixRecipe = PropertyRenameRecipe(
+    public val OTLP_TRACING_KEY_MIGRATION: FixRecipe = PropertyRenameRecipe(
         id = "FIX-OBS-001",
         ruleId = "BT-OBS-003",
         description = "Rename legacy management.otlp.tracing.* keys to Spring Boot 4.1+ management.opentelemetry.tracing.export.otlp.*.",
@@ -126,7 +126,7 @@ object BuiltInFixRecipes {
     )
 
     @JvmField
-    val OTLP_LOGGING_KEY_MIGRATION: FixRecipe = PropertyRenameRecipe(
+    public val OTLP_LOGGING_KEY_MIGRATION: FixRecipe = PropertyRenameRecipe(
         id = "FIX-OBS-002",
         ruleId = "BT-OBS-004",
         description = "Rename legacy management.otlp.logging.* keys to Spring Boot 4.1+ management.opentelemetry.logging.export.otlp.*.",
@@ -145,7 +145,7 @@ object BuiltInFixRecipes {
     )
 
     @JvmField
-    val GRAPHQL_HTTP_PATH_MIGRATION: FixRecipe = PropertyRenameRecipe(
+    public val GRAPHQL_HTTP_PATH_MIGRATION: FixRecipe = PropertyRenameRecipe(
         id = "FIX-GRAPHQL-001",
         ruleId = "BT-GRAPHQL-001",
         description = "Rename legacy Spring Boot 3 spring.graphql.path to Spring Boot 4 spring.graphql.http.path.",
@@ -156,7 +156,7 @@ object BuiltInFixRecipes {
     )
 
     @JvmField
-    val PIN_CACHE_TYPE: FixRecipe = object : FixRecipe {
+    public val PIN_CACHE_TYPE: FixRecipe = object : FixRecipe {
         override val id: String = "FIX-CACHE-001"
         override val ruleId: String = "BT-CACHE-001"
         override val confidence: FixConfidence = FixConfidence.SAFE_AUTO
@@ -220,7 +220,7 @@ object BuiltInFixRecipes {
     }
 
     @JvmField
-    val DISABLE_JPA_OPEN_IN_VIEW: FixRecipe = object : FixRecipe {
+    public val DISABLE_JPA_OPEN_IN_VIEW: FixRecipe = object : FixRecipe {
         override val id: String = "FIX-JPA-001"
         override val ruleId: String = "LIVE-JPA-002"
         override val confidence: FixConfidence = FixConfidence.SAFE_AUTO
@@ -272,7 +272,7 @@ object BuiltInFixRecipes {
     }
 
     @JvmField
-    val ADD_MISSING_BOOT4_STARTERS: FixRecipe = object : FixRecipe {
+    public val ADD_MISSING_BOOT4_STARTERS: FixRecipe = object : FixRecipe {
         override val id: String = "FIX-STARTER-001"
         override val ruleId: String = "BT-DIFF-002"
         override val confidence: FixConfidence = FixConfidence.BUILD_PATCH
@@ -361,7 +361,7 @@ object BuiltInFixRecipes {
     }
 
     @JvmField
-    val MIGRATE_RAW_MIGRATION_LIBS: FixRecipe = object : FixRecipe {
+    public val MIGRATE_RAW_MIGRATION_LIBS: FixRecipe = object : FixRecipe {
         override val id: String = "FIX-STARTER-002"
         override val ruleId: String = "BT-FLYWAY-001"
         override val confidence: FixConfidence = FixConfidence.BUILD_PATCH
@@ -405,7 +405,7 @@ object BuiltInFixRecipes {
     }
 
     @JvmField
-    val ADD_BOOT42_RABBITMQ_STARTER: FixRecipe = object : FixRecipe {
+    public val ADD_BOOT42_RABBITMQ_STARTER: FixRecipe = object : FixRecipe {
         override val id: String = "FIX-STARTER-003"
         override val ruleId: String = "BT-AMQP-001"
         override val confidence: FixConfidence = FixConfidence.BUILD_PATCH
@@ -441,7 +441,7 @@ object BuiltInFixRecipes {
     }
 
     @JvmField
-    val ADD_BOOT4_BATCH_JDBC_STARTER: FixRecipe = object : FixRecipe {
+    public val ADD_BOOT4_BATCH_JDBC_STARTER: FixRecipe = object : FixRecipe {
         override val id: String = "FIX-STARTER-004"
         override val ruleId: String = "BT-BATCH-002"
         override val confidence: FixConfidence = FixConfidence.BUILD_PATCH
@@ -477,7 +477,7 @@ object BuiltInFixRecipes {
     }
 
     @JvmField
-    val UPGRADE_RESILIENCE4J_BOOT4: FixRecipe = object : FixRecipe {
+    public val UPGRADE_RESILIENCE4J_BOOT4: FixRecipe = object : FixRecipe {
         override val id: String = "FIX-STARTER-005"
         override val ruleId: String = "BT-R4J-001"
         override val confidence: FixConfidence = FixConfidence.BUILD_PATCH
@@ -505,7 +505,7 @@ object BuiltInFixRecipes {
     }
 
     @JvmField
-    val CODE_REFACTOR_ADVISORIES: FixRecipe = object : FixRecipe {
+    public val CODE_REFACTOR_ADVISORIES: FixRecipe = object : FixRecipe {
         override val id: String = "FIX-ADVISORY-001"
         override val ruleId: String = "BT-ADVISORY"
         override val confidence: FixConfidence = FixConfidence.ADVISORY_ONLY
@@ -577,7 +577,7 @@ object BuiltInFixRecipes {
     }
 
     @JvmStatic
-    fun defaults(): List<FixRecipe> = listOf(
+    public fun defaults(): List<FixRecipe> = listOf(
         MONGO_BOOT4_KEY_MIGRATION,
         SESSION_REDIS_KEY_MIGRATION,
         SESSION_REMOVE_OBSOLETE_STORE_TYPE,

@@ -5,21 +5,21 @@ import tools.jackson.databind.ObjectMapper
 import java.nio.file.Files
 import java.nio.file.Path
 
-data class ConditionsSnapshot(
-    val positiveMatches: Map<String, List<String>>,
-    val negativeMatches: Map<String, List<String>>,
-    val exclusions: Set<String>,
+public data class ConditionsSnapshot(
+    public val positiveMatches: Map<String, List<String>>,
+    public val negativeMatches: Map<String, List<String>>,
+    public val exclusions: Set<String>,
 )
 
 /**
  * Parses Spring Boot 3.x and 4.x `/actuator/conditions` JSON responses.
  * Supports multi-context payloads (`{ "contexts": { "application": { ... } } }`).
  */
-class ActuatorConditionsParser(
+public class ActuatorConditionsParser @JvmOverloads constructor(
     private val objectMapper: ObjectMapper = ObjectMapper(),
 ) {
 
-    fun parse(path: Path): ConditionsSnapshot {
+    public fun parse(path: Path): ConditionsSnapshot {
         require(Files.isRegularFile(path)) { "Conditions snapshot does not exist: $path" }
         val size = Files.size(path)
         require(size <= MAX_SNAPSHOT_BYTES) {
@@ -28,7 +28,7 @@ class ActuatorConditionsParser(
         return parse(Files.readString(path))
     }
 
-    fun parse(json: String): ConditionsSnapshot {
+    public fun parse(json: String): ConditionsSnapshot {
         val root = objectMapper.readTree(json)
         require(root != null && root.isObject) {
             "Invalid /actuator/conditions snapshot: root JSON value must be an object."
@@ -68,7 +68,7 @@ class ActuatorConditionsParser(
         )
     }
 
-    companion object {
+    public companion object {
         private const val MAX_SNAPSHOT_BYTES: Long = 50L * 1024L * 1024L
     }
 

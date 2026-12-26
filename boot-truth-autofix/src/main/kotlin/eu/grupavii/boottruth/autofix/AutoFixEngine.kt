@@ -15,12 +15,12 @@ import java.nio.file.StandardCopyOption
  * Defaults to read-only dry-run planning (`options.apply == false`) and never mutates files
  * unless explicitly requested.
  */
-class AutoFixEngine @JvmOverloads constructor(
+public class AutoFixEngine @JvmOverloads constructor(
     private val recipes: List<FixRecipe> = BuiltInFixRecipes.defaults(),
 ) {
 
     @JvmOverloads
-    fun plan(
+    public fun plan(
         projectRoot: Path,
         options: AutoFixOptions = AutoFixOptions(),
         diffReport: ConditionsDiffReport? = null,

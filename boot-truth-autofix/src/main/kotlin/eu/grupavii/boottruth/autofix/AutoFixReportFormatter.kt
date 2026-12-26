@@ -7,11 +7,11 @@ import java.util.Locale
  * Renders [AutoFixPlan] outputs as standard unified diffs (`diff`), terminal summaries (`text`),
  * PR-ready Markdown (`markdown`), or machine-readable JSON (`json`).
  */
-object AutoFixReportFormatter {
+public object AutoFixReportFormatter {
 
     @JvmStatic
     @JvmOverloads
-    fun format(
+    public fun format(
         plan: AutoFixPlan,
         format: String,
         objectMapper: ObjectMapper = ObjectMapper(),
@@ -26,10 +26,10 @@ object AutoFixReportFormatter {
     }
 
     @JvmStatic
-    fun formatDiff(plan: AutoFixPlan): String = plan.combinedUnifiedDiff()
+    public fun formatDiff(plan: AutoFixPlan): String = plan.combinedUnifiedDiff()
 
     @JvmStatic
-    fun formatText(plan: AutoFixPlan): String = buildString {
+    public fun formatText(plan: AutoFixPlan): String = buildString {
         val mode = if (plan.applied) "APPLIED" else "DRY-RUN"
         val patchActions = plan.patches.sumOf { it.actions.size }
         appendLine("BootTruth AutoFix Plan ($mode)")
@@ -85,7 +85,7 @@ object AutoFixReportFormatter {
     }.trimEnd()
 
     @JvmStatic
-    fun formatMarkdown(plan: AutoFixPlan): String = buildString {
+    public fun formatMarkdown(plan: AutoFixPlan): String = buildString {
         val status = when {
             plan.applied -> "APPLIED"
             plan.hasApplicablePatches -> "PATCHES READY (DRY-RUN)"
@@ -146,7 +146,7 @@ object AutoFixReportFormatter {
 
     @JvmStatic
     @JvmOverloads
-    fun formatJson(plan: AutoFixPlan, objectMapper: ObjectMapper = ObjectMapper()): String {
+    public fun formatJson(plan: AutoFixPlan, objectMapper: ObjectMapper = ObjectMapper()): String {
         val dto = linkedMapOf<String, Any>(
             "applied" to plan.applied,
             "hasApplicablePatches" to plan.hasApplicablePatches,

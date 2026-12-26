@@ -1,0 +1,278 @@
+public final class eu/grupavii/boottruth/starter/BootTruthAutoConfiguration {
+	public fun <init> ()V
+	public final fun bootTruthStartupVerifier (Lorg/springframework/context/ConfigurableApplicationContext;Leu/grupavii/boottruth/core/OrphanedPropertyGuard;Leu/grupavii/boottruth/core/LivePropertyVerifier;Leu/grupavii/boottruth/core/ClassicBridgeDetector;Leu/grupavii/boottruth/starter/BootTruthProperties;)Lorg/springframework/context/ApplicationListener;
+	public final fun classicBridgeDetector ()Leu/grupavii/boottruth/core/ClassicBridgeDetector;
+	public final fun livePropertyVerifier (Leu/grupavii/boottruth/starter/BootTruthProperties;Lorg/springframework/beans/factory/ObjectProvider;)Leu/grupavii/boottruth/core/LivePropertyVerifier;
+	public final fun orphanedPropertyGuard (Leu/grupavii/boottruth/starter/BootTruthProperties;Lorg/springframework/beans/factory/ObjectProvider;)Leu/grupavii/boottruth/core/OrphanedPropertyGuard;
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthEndpoint {
+	public fun <init> (Lorg/springframework/context/ConfigurableApplicationContext;Leu/grupavii/boottruth/core/OrphanedPropertyGuard;Leu/grupavii/boottruth/core/LivePropertyVerifier;Leu/grupavii/boottruth/core/ClassicBridgeDetector;Leu/grupavii/boottruth/starter/BootTruthProperties;)V
+	public final fun diagnostics (Ljava/lang/Boolean;)Leu/grupavii/boottruth/starter/BootTruthEndpoint$BootTruthDiagnosticsDescriptor;
+	public static synthetic fun diagnostics$default (Leu/grupavii/boottruth/starter/BootTruthEndpoint;Ljava/lang/Boolean;ILjava/lang/Object;)Leu/grupavii/boottruth/starter/BootTruthEndpoint$BootTruthDiagnosticsDescriptor;
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthEndpoint$BootTruthDiagnosticsDescriptor : org/springframework/boot/actuate/endpoint/OperationResponseBody {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/time/Instant;Leu/grupavii/boottruth/starter/BootTruthEndpoint$DiagnosticsSummary;Leu/grupavii/boottruth/starter/BootTruthEndpoint$OrphanedPropertiesSection;Leu/grupavii/boottruth/starter/BootTruthEndpoint$LiveVerificationSection;Leu/grupavii/boottruth/starter/BootTruthEndpoint$ClassicBridgeSection;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/time/Instant;
+	public final fun component4 ()Leu/grupavii/boottruth/starter/BootTruthEndpoint$DiagnosticsSummary;
+	public final fun component5 ()Leu/grupavii/boottruth/starter/BootTruthEndpoint$OrphanedPropertiesSection;
+	public final fun component6 ()Leu/grupavii/boottruth/starter/BootTruthEndpoint$LiveVerificationSection;
+	public final fun component7 ()Leu/grupavii/boottruth/starter/BootTruthEndpoint$ClassicBridgeSection;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/time/Instant;Leu/grupavii/boottruth/starter/BootTruthEndpoint$DiagnosticsSummary;Leu/grupavii/boottruth/starter/BootTruthEndpoint$OrphanedPropertiesSection;Leu/grupavii/boottruth/starter/BootTruthEndpoint$LiveVerificationSection;Leu/grupavii/boottruth/starter/BootTruthEndpoint$ClassicBridgeSection;)Leu/grupavii/boottruth/starter/BootTruthEndpoint$BootTruthDiagnosticsDescriptor;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/starter/BootTruthEndpoint$BootTruthDiagnosticsDescriptor;Ljava/lang/String;Ljava/lang/String;Ljava/time/Instant;Leu/grupavii/boottruth/starter/BootTruthEndpoint$DiagnosticsSummary;Leu/grupavii/boottruth/starter/BootTruthEndpoint$OrphanedPropertiesSection;Leu/grupavii/boottruth/starter/BootTruthEndpoint$LiveVerificationSection;Leu/grupavii/boottruth/starter/BootTruthEndpoint$ClassicBridgeSection;ILjava/lang/Object;)Leu/grupavii/boottruth/starter/BootTruthEndpoint$BootTruthDiagnosticsDescriptor;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClassicBridge ()Leu/grupavii/boottruth/starter/BootTruthEndpoint$ClassicBridgeSection;
+	public final fun getEvaluatedAt ()Ljava/time/Instant;
+	public final fun getLiveVerification ()Leu/grupavii/boottruth/starter/BootTruthEndpoint$LiveVerificationSection;
+	public final fun getMode ()Ljava/lang/String;
+	public final fun getOrphanedProperties ()Leu/grupavii/boottruth/starter/BootTruthEndpoint$OrphanedPropertiesSection;
+	public final fun getStatus ()Ljava/lang/String;
+	public final fun getSummary ()Leu/grupavii/boottruth/starter/BootTruthEndpoint$DiagnosticsSummary;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthEndpoint$ClassicBridgeArtifactView {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Leu/grupavii/boottruth/starter/BootTruthEndpoint$ClassicBridgeArtifactView;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/starter/BootTruthEndpoint$ClassicBridgeArtifactView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Leu/grupavii/boottruth/starter/BootTruthEndpoint$ClassicBridgeArtifactView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArtifactId ()Ljava/lang/String;
+	public final fun getAutomaticModuleName ()Ljava/lang/String;
+	public final fun getCoordinates ()Ljava/lang/String;
+	public final fun getKind ()Ljava/lang/String;
+	public final fun getLocation ()Ljava/lang/String;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthEndpoint$ClassicBridgeSection {
+	public fun <init> (ZLjava/lang/String;ILjava/util/List;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (ZLjava/lang/String;ILjava/util/List;)Leu/grupavii/boottruth/starter/BootTruthEndpoint$ClassicBridgeSection;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/starter/BootTruthEndpoint$ClassicBridgeSection;ZLjava/lang/String;ILjava/util/List;ILjava/lang/Object;)Leu/grupavii/boottruth/starter/BootTruthEndpoint$ClassicBridgeSection;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArtifacts ()Ljava/util/List;
+	public final fun getDetectedCount ()I
+	public final fun getEnabled ()Z
+	public final fun getSeverity ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthEndpoint$DiagnosticsSummary {
+	public fun <init> (IIIIII)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()I
+	public final fun copy (IIIIII)Leu/grupavii/boottruth/starter/BootTruthEndpoint$DiagnosticsSummary;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/starter/BootTruthEndpoint$DiagnosticsSummary;IIIIIIILjava/lang/Object;)Leu/grupavii/boottruth/starter/BootTruthEndpoint$DiagnosticsSummary;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getClassicBridgeArtifacts ()I
+	public final fun getErrorCount ()I
+	public final fun getEvaluatedLiveChecks ()I
+	public final fun getEvaluatedRules ()I
+	public final fun getTotalViolations ()I
+	public final fun getWarningCount ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthEndpoint$LiveVerificationSection {
+	public fun <init> (ZIILjava/util/List;)V
+	public final fun component1 ()Z
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (ZIILjava/util/List;)Leu/grupavii/boottruth/starter/BootTruthEndpoint$LiveVerificationSection;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/starter/BootTruthEndpoint$LiveVerificationSection;ZIILjava/util/List;ILjava/lang/Object;)Leu/grupavii/boottruth/starter/BootTruthEndpoint$LiveVerificationSection;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEnabled ()Z
+	public final fun getEvaluatedChecks ()I
+	public final fun getViolationCount ()I
+	public final fun getViolations ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthEndpoint$LiveVerificationViolationView {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Leu/grupavii/boottruth/starter/BootTruthEndpoint$LiveVerificationViolationView;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/starter/BootTruthEndpoint$LiveVerificationViolationView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Leu/grupavii/boottruth/starter/BootTruthEndpoint$LiveVerificationViolationView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getActualValue ()Ljava/lang/String;
+	public final fun getBeanName ()Ljava/lang/String;
+	public final fun getCheckId ()Ljava/lang/String;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getExpectedValue ()Ljava/lang/String;
+	public final fun getPropertyKey ()Ljava/lang/String;
+	public final fun getRemediation ()Ljava/lang/String;
+	public final fun getSeverity ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthEndpoint$OrphanedPropertiesSection {
+	public fun <init> (IILjava/util/List;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (IILjava/util/List;)Leu/grupavii/boottruth/starter/BootTruthEndpoint$OrphanedPropertiesSection;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/starter/BootTruthEndpoint$OrphanedPropertiesSection;IILjava/util/List;ILjava/lang/Object;)Leu/grupavii/boottruth/starter/BootTruthEndpoint$OrphanedPropertiesSection;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEvaluatedRules ()I
+	public final fun getViolationCount ()I
+	public final fun getViolations ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthEndpoint$OrphanedPropertyViolationView {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)Leu/grupavii/boottruth/starter/BootTruthEndpoint$OrphanedPropertyViolationView;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/starter/BootTruthEndpoint$OrphanedPropertyViolationView;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Leu/grupavii/boottruth/starter/BootTruthEndpoint$OrphanedPropertyViolationView;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getConfiguredProperties ()Ljava/util/List;
+	public final fun getConsumerStatus ()Ljava/lang/String;
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getExpectedConsumers ()Ljava/util/List;
+	public final fun getRemediation ()Ljava/lang/String;
+	public final fun getRuleId ()Ljava/lang/String;
+	public final fun getSeverity ()Ljava/lang/String;
+	public final fun getUnmetReasons ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthEndpointAutoConfiguration {
+	public fun <init> ()V
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthEndpointAutoConfiguration$EndpointRegistrationConfiguration {
+	public fun <init> ()V
+	public final fun bootTruthEndpoint (Lorg/springframework/context/ConfigurableApplicationContext;Leu/grupavii/boottruth/core/OrphanedPropertyGuard;Leu/grupavii/boottruth/core/LivePropertyVerifier;Leu/grupavii/boottruth/core/ClassicBridgeDetector;Leu/grupavii/boottruth/starter/BootTruthProperties;)Leu/grupavii/boottruth/starter/BootTruthEndpoint;
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthProperties {
+	public fun <init> ()V
+	public final fun getClassicBridge ()Leu/grupavii/boottruth/starter/BootTruthProperties$ClassicBridgeProperties;
+	public final fun getCustomRules ()Ljava/util/List;
+	public final fun getDisabledRules ()Ljava/util/Set;
+	public final fun getEnabled ()Z
+	public final fun getEndpoint ()Leu/grupavii/boottruth/starter/BootTruthProperties$EndpointProperties;
+	public final fun getLiveVerification ()Leu/grupavii/boottruth/starter/BootTruthProperties$LiveVerificationProperties;
+	public final fun getMode ()Leu/grupavii/boottruth/starter/BootTruthProperties$Mode;
+	public final fun setCustomRules (Ljava/util/List;)V
+	public final fun setDisabledRules (Ljava/util/Set;)V
+	public final fun setEnabled (Z)V
+	public final fun setMode (Leu/grupavii/boottruth/starter/BootTruthProperties$Mode;)V
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthProperties$ClassicBridgeProperties {
+	public fun <init> ()V
+	public final fun getEnabled ()Z
+	public final fun getIncludeTestBridges ()Z
+	public final fun getSeverity ()Leu/grupavii/boottruth/core/RuleSeverity;
+	public final fun setEnabled (Z)V
+	public final fun setIncludeTestBridges (Z)V
+	public final fun setSeverity (Leu/grupavii/boottruth/core/RuleSeverity;)V
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthProperties$CustomRuleProperty {
+	public fun <init> ()V
+	public final fun getDescription ()Ljava/lang/String;
+	public final fun getDisabledWhenPropertyValues ()Ljava/util/Map;
+	public final fun getExpectedConsumers ()Ljava/util/List;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getIgnoreWhenAbsentFromReport ()Z
+	public final fun getPropertyPrefixes ()Ljava/util/List;
+	public final fun getRemediation ()Ljava/lang/String;
+	public final fun getRequiredPropertyValues ()Ljava/util/Map;
+	public final fun getSeverity ()Leu/grupavii/boottruth/core/RuleSeverity;
+	public final fun setDescription (Ljava/lang/String;)V
+	public final fun setDisabledWhenPropertyValues (Ljava/util/Map;)V
+	public final fun setExpectedConsumers (Ljava/util/List;)V
+	public final fun setId (Ljava/lang/String;)V
+	public final fun setIgnoreWhenAbsentFromReport (Z)V
+	public final fun setPropertyPrefixes (Ljava/util/List;)V
+	public final fun setRemediation (Ljava/lang/String;)V
+	public final fun setRequiredPropertyValues (Ljava/util/Map;)V
+	public final fun setSeverity (Leu/grupavii/boottruth/core/RuleSeverity;)V
+	public final fun toRule ()Leu/grupavii/boottruth/core/PropertyConsumerRule;
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthProperties$EndpointProperties {
+	public fun <init> ()V
+	public final fun getAllowLiveOverride ()Z
+	public final fun getCacheTtl ()Ljava/time/Duration;
+	public final fun setAllowLiveOverride (Z)V
+	public final fun setCacheTtl (Ljava/time/Duration;)V
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthProperties$LiveVerificationProperties {
+	public fun <init> ()V
+	public final fun getDisabledChecks ()Ljava/util/Set;
+	public final fun getEnabled ()Z
+	public final fun setDisabledChecks (Ljava/util/Set;)V
+	public final fun setEnabled (Z)V
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthProperties$Mode : java/lang/Enum {
+	public static final field FAIL Leu/grupavii/boottruth/starter/BootTruthProperties$Mode;
+	public static final field WARN Leu/grupavii/boottruth/starter/BootTruthProperties$Mode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Leu/grupavii/boottruth/starter/BootTruthProperties$Mode;
+	public static fun values ()[Leu/grupavii/boottruth/starter/BootTruthProperties$Mode;
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthStartupFailureAnalyzer : org/springframework/boot/diagnostics/AbstractFailureAnalyzer {
+	public fun <init> ()V
+	public synthetic fun analyze (Ljava/lang/Throwable;Ljava/lang/Throwable;)Lorg/springframework/boot/diagnostics/FailureAnalysis;
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthStartupFailureException : java/lang/IllegalStateException {
+	public static final field Companion Leu/grupavii/boottruth/starter/BootTruthStartupFailureException$Companion;
+	public fun <init> (Leu/grupavii/boottruth/core/GuardReport;)V
+	public fun <init> (Leu/grupavii/boottruth/core/GuardReport;Leu/grupavii/boottruth/core/LiveVerificationReport;)V
+	public fun <init> (Leu/grupavii/boottruth/core/GuardReport;Leu/grupavii/boottruth/core/LiveVerificationReport;Leu/grupavii/boottruth/core/ClassicBridgeReport;)V
+	public synthetic fun <init> (Leu/grupavii/boottruth/core/GuardReport;Leu/grupavii/boottruth/core/LiveVerificationReport;Leu/grupavii/boottruth/core/ClassicBridgeReport;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getClassicBridgeReport ()Leu/grupavii/boottruth/core/ClassicBridgeReport;
+	public final fun getLiveReport ()Leu/grupavii/boottruth/core/LiveVerificationReport;
+	public final fun getReport ()Leu/grupavii/boottruth/core/GuardReport;
+}
+
+public final class eu/grupavii/boottruth/starter/BootTruthStartupFailureException$Companion {
+}
+

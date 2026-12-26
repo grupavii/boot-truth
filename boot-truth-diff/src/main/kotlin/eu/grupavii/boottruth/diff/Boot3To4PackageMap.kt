@@ -8,28 +8,29 @@ package eu.grupavii.boottruth.diff
  * from genuinely missing modular starter JARs, while surfacing critical Boot 4 splits
  * (such as SecurityAutoConfiguration -> ServletWebSecurityAutoConfiguration).
  */
-object Boot3To4PackageMap {
+public object Boot3To4PackageMap {
 
-    data class PackageRelocation(
-        val boot3Prefix: String,
-        val boot4Prefix: String,
-        val boot4StarterHint: String,
+    public data class PackageRelocation(
+        public val boot3Prefix: String,
+        public val boot4Prefix: String,
+        public val boot4StarterHint: String,
     )
 
-    data class ClassSplitWarning(
-        val boot3Class: String,
-        val boot4Replacements: List<String>,
-        val note: String,
-        val requiredReplacements: List<String> = emptyList(),
-        val coreReplacement: String? = boot4Replacements.firstOrNull(),
-        val boot3Aliases: List<String> = emptyList(),
+    public data class ClassSplitWarning @JvmOverloads constructor(
+        public val boot3Class: String,
+        public val boot4Replacements: List<String>,
+        public val note: String,
+        public val requiredReplacements: List<String> = emptyList(),
+        public val coreReplacement: String? = boot4Replacements.firstOrNull(),
+        public val boot3Aliases: List<String> = emptyList(),
     )
 
     /**
      * Ordered most-specific prefix first so sub-packages (e.g. `data.redis`, `web.servlet`)
      * match before broader prefixes (`web.`, `data.`).
      */
-    val relocations: List<PackageRelocation> = listOf(
+    @JvmStatic
+    public val relocations: List<PackageRelocation> = listOf(
         // Data & Persistence
         PackageRelocation("org.springframework.boot.autoconfigure.jdbc.", "org.springframework.boot.jdbc.autoconfigure.", "spring-boot-starter-jdbc"),
         PackageRelocation("org.springframework.boot.autoconfigure.r2dbc.", "org.springframework.boot.r2dbc.autoconfigure.", "spring-boot-starter-data-r2dbc"),
@@ -137,7 +138,8 @@ object Boot3To4PackageMap {
         PackageRelocation("org.springframework.boot.actuate.autoconfigure.health.", "org.springframework.boot.health.autoconfigure.", "spring-boot-starter-actuator"),
     )
 
-    val classSplitWarnings: List<ClassSplitWarning> = listOf(
+    @JvmStatic
+    public val classSplitWarnings: List<ClassSplitWarning> = listOf(
         // Security & OAuth2
         ClassSplitWarning(
             boot3Class = "org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration",
@@ -328,7 +330,8 @@ object Boot3To4PackageMap {
         ),
     )
 
-    fun canonicalize(source: String): String {
+    @JvmStatic
+    public fun canonicalize(source: String): String {
         for (relocation in relocations) {
             if (source.startsWith(relocation.boot3Prefix)) {
                 return relocation.boot4Prefix + source.removePrefix(relocation.boot3Prefix)
@@ -337,7 +340,8 @@ object Boot3To4PackageMap {
         return source
     }
 
-    fun starterHintFor(source: String): String? {
+    @JvmStatic
+    public fun starterHintFor(source: String): String? {
         for (relocation in relocations) {
             if (source.startsWith(relocation.boot3Prefix) || source.startsWith(relocation.boot4Prefix)) {
                 return relocation.boot4StarterHint
@@ -346,7 +350,8 @@ object Boot3To4PackageMap {
         return null
     }
 
-    fun findSplitFor(source: String): ClassSplitWarning? =
+    @JvmStatic
+    public fun findSplitFor(source: String): ClassSplitWarning? =
         classSplitWarnings.firstOrNull { split ->
             source == split.boot3Class ||
                 source in split.boot3Aliases ||

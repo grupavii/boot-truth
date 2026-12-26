@@ -25,16 +25,17 @@ class JavaErgonomicsTest {
     @Test
     void fluentAssertionsAndCoreCatalogWorkSeamlesslyFromPureJava(@TempDir Path tempDir) {
         assertThat(BuiltInRules.defaults()).isNotEmpty();
+        assertThat(BuiltInRules.DATASOURCE_HIKARI_BACKOFF.getId()).isEqualTo("BT-JDBC-001");
         assertThat(BuiltInLiveChecks.defaults()).isNotEmpty();
+        assertThat(BuiltInLiveChecks.HIKARI_POOL_CONFIG.getId()).isEqualTo("LIVE-JDBC-001");
         Path snapshotFile = tempDir.resolve("conditions.json");
 
-        PropertyConsumerRule customRule = new PropertyConsumerRule(
-            "JAVA-CUSTOM-001",
-            List.of("acme.custom"),
-            List.of("AcmeCustomAutoConfiguration"),
-            "Custom property prefix orphaned.",
-            "Add acme-custom-starter."
-        );
+        PropertyConsumerRule customRule = PropertyConsumerRule.builder("JAVA-CUSTOM-001")
+            .propertyPrefix("acme.custom")
+            .expectedConsumer("AcmeCustomAutoConfiguration")
+            .description("Custom property prefix orphaned.")
+            .remediation("Add acme-custom-starter.")
+            .build();
 
         LivePropertyCheck customLiveCheck = new LivePropertyCheck() {
             @Override

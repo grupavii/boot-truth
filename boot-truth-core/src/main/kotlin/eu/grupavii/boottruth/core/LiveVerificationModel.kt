@@ -9,25 +9,25 @@ import org.springframework.context.ConfigurableApplicationContext
  * Implementations must honor BootTruth's zero-false-positive invariant: never emit a
  * violation when the user did not explicitly configure the relevant property.
  */
-interface LivePropertyCheck {
-    val id: String
-    val severity: RuleSeverity
+public interface LivePropertyCheck {
+    public val id: String
+    public val severity: RuleSeverity
         get() = RuleSeverity.ERROR
 
-    fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation>
+    public fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation>
 }
 
-data class LiveVerificationViolation @JvmOverloads constructor(
-    val checkId: String,
-    val propertyKey: String,
-    val expectedValue: String,
-    val actualValue: String,
-    val beanName: String?,
-    val description: String,
-    val remediation: String,
-    val severity: RuleSeverity = RuleSeverity.ERROR,
+public data class LiveVerificationViolation @JvmOverloads constructor(
+    public val checkId: String,
+    public val propertyKey: String,
+    public val expectedValue: String,
+    public val actualValue: String,
+    public val beanName: String?,
+    public val description: String,
+    public val remediation: String,
+    public val severity: RuleSeverity = RuleSeverity.ERROR,
 ) {
-    fun formatSummary(): String = buildString {
+    public fun formatSummary(): String = buildString {
         append("[$severity] $checkId: $description\n")
         append("  Configured property   : $propertyKey\n")
         append("  Expected live value   : $expectedValue\n")
@@ -37,16 +37,50 @@ data class LiveVerificationViolation @JvmOverloads constructor(
         }
         append("  Remediation           : $remediation")
     }
+
+    public class Builder internal constructor(private val checkId: String) {
+        private var propertyKey: String = ""
+        private var expectedValue: String = ""
+        private var actualValue: String = ""
+        private var beanName: String? = null
+        private var description: String = ""
+        private var remediation: String = ""
+        private var severity: RuleSeverity = RuleSeverity.ERROR
+
+        public fun propertyKey(propertyKey: String): Builder = apply { this.propertyKey = propertyKey }
+        public fun expectedValue(expectedValue: String): Builder = apply { this.expectedValue = expectedValue }
+        public fun actualValue(actualValue: String): Builder = apply { this.actualValue = actualValue }
+        public fun beanName(beanName: String?): Builder = apply { this.beanName = beanName }
+        public fun description(description: String): Builder = apply { this.description = description }
+        public fun remediation(remediation: String): Builder = apply { this.remediation = remediation }
+        public fun severity(severity: RuleSeverity): Builder = apply { this.severity = severity }
+
+        public fun build(): LiveVerificationViolation = LiveVerificationViolation(
+            checkId = checkId,
+            propertyKey = propertyKey,
+            expectedValue = expectedValue,
+            actualValue = actualValue,
+            beanName = beanName,
+            description = description,
+            remediation = remediation,
+            severity = severity,
+        )
+    }
+
+    public companion object {
+        @JvmStatic
+        public fun builder(checkId: String): Builder = Builder(checkId)
+    }
 }
 
-data class LiveVerificationReport(
-    val evaluatedChecks: Int,
-    val violations: List<LiveVerificationViolation>,
+public data class LiveVerificationReport(
+    public val evaluatedChecks: Int,
+    public val violations: List<LiveVerificationViolation>,
 ) {
-    val hasViolations: Boolean get() = violations.isNotEmpty()
-    val hasErrors: Boolean get() = violations.any { it.severity == RuleSeverity.ERROR }
+    public val hasViolations: Boolean get() = violations.isNotEmpty()
+    public val hasErrors: Boolean get() = violations.any { it.severity == RuleSeverity.ERROR }
 
-    fun formatReport(): String {
+    public fun formatReport(): String {
         if (violations.isEmpty()) {
             return "BootTruth live verification: $evaluatedChecks checks evaluated, 0 property-value mismatches detected."
         }

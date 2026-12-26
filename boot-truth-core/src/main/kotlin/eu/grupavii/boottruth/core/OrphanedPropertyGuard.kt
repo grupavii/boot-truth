@@ -10,15 +10,15 @@ import org.springframework.core.env.ConfigurableEnvironment
  * the actual runtime [ConditionEvaluationReport] (and, when available, active
  * [ConfigurableListableBeanFactory] bean definitions) to detect silently orphaned settings.
  */
-class OrphanedPropertyGuard @JvmOverloads constructor(
+public class OrphanedPropertyGuard @JvmOverloads constructor(
     private val rules: List<PropertyConsumerRule> = BuiltInRules.defaults(),
     private val disabledRuleIds: Set<String> = emptySet(),
 ) {
 
-    fun inspect(context: ConfigurableApplicationContext): GuardReport =
+    public fun inspect(context: ConfigurableApplicationContext): GuardReport =
         inspect(context.environment, context.beanFactory)
 
-    fun inspect(
+    public fun inspect(
         environment: ConfigurableEnvironment,
         beanFactory: ConfigurableListableBeanFactory,
     ): GuardReport = inspectInternal(
@@ -27,7 +27,7 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
         beanFactory = beanFactory,
     )
 
-    fun inspect(
+    public fun inspect(
         environment: ConfigurableEnvironment,
         report: ConditionEvaluationReport,
     ): GuardReport = inspectInternal(
@@ -325,7 +325,7 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
         return highSignal.ifEmpty { allPackageNegatives.map { it.second }.distinct() }
     }
 
-    companion object {
+    public companion object {
         internal fun normalizeKey(key: String): String =
             EnvironmentPropertyLookup.normalizeKey(key)
 

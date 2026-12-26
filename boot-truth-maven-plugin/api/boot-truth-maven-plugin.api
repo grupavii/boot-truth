@@ -1,0 +1,60 @@
+public final class eu/grupavii/boottruth/maven/BootTruthDiffMojo : org/apache/maven/plugin/AbstractMojo {
+	public fun <init> ()V
+	public fun execute ()V
+	public final fun getBaseline ()Ljava/io/File;
+	public final fun getFailOnRegression ()Z
+	public final fun getFormat ()Ljava/lang/String;
+	public final fun getIgnoreFile ()Ljava/io/File;
+	public final fun getIgnorePatterns ()Ljava/util/List;
+	public final fun getNormalizeBoot3ToBoot4Packages ()Z
+	public final fun getOutputFile ()Ljava/io/File;
+	public final fun getProjectBaseDir ()Ljava/io/File;
+	public final fun getSkip ()Z
+	public final fun getTarget ()Ljava/io/File;
+	public final fun setBaseline (Ljava/io/File;)V
+	public final fun setFailOnRegression (Z)V
+	public final fun setFormat (Ljava/lang/String;)V
+	public final fun setIgnoreFile (Ljava/io/File;)V
+	public final fun setIgnorePatterns (Ljava/util/List;)V
+	public final fun setNormalizeBoot3ToBoot4Packages (Z)V
+	public final fun setOutputFile (Ljava/io/File;)V
+	public final fun setProjectBaseDir (Ljava/io/File;)V
+	public final fun setSkip (Z)V
+	public final fun setTarget (Ljava/io/File;)V
+}
+
+public final class eu/grupavii/boottruth/maven/BootTruthFleetDiffMojo : org/apache/maven/plugin/AbstractMojo {
+	public fun <init> ()V
+	public fun execute ()V
+	public final fun getAttestationOutputFile ()Ljava/io/File;
+	public final fun getBaselineDir ()Ljava/io/File;
+	public final fun getBaselineLabel ()Ljava/lang/String;
+	public final fun getFailOnRegression ()Z
+	public final fun getFleetName ()Ljava/lang/String;
+	public final fun getFormat ()Ljava/lang/String;
+	public final fun getIgnoreFile ()Ljava/io/File;
+	public final fun getIgnorePatterns ()Ljava/util/List;
+	public final fun getManifest ()Ljava/io/File;
+	public final fun getNormalizeBoot3ToBoot4Packages ()Z
+	public final fun getOutputFile ()Ljava/io/File;
+	public final fun getProjectBaseDir ()Ljava/io/File;
+	public final fun getSkip ()Z
+	public final fun getTargetDir ()Ljava/io/File;
+	public final fun getTargetLabel ()Ljava/lang/String;
+	public final fun setAttestationOutputFile (Ljava/io/File;)V
+	public final fun setBaselineDir (Ljava/io/File;)V
+	public final fun setBaselineLabel (Ljava/lang/String;)V
+	public final fun setFailOnRegression (Z)V
+	public final fun setFleetName (Ljava/lang/String;)V
+	public final fun setFormat (Ljava/lang/String;)V
+	public final fun setIgnoreFile (Ljava/io/File;)V
+	public final fun setIgnorePatterns (Ljava/util/List;)V
+	public final fun setManifest (Ljava/io/File;)V
+	public final fun setNormalizeBoot3ToBoot4Packages (Z)V
+	public final fun setOutputFile (Ljava/io/File;)V
+	public final fun setProjectBaseDir (Ljava/io/File;)V
+	public final fun setSkip (Z)V
+	public final fun setTargetDir (Ljava/io/File;)V
+	public final fun setTargetLabel (Ljava/lang/String;)V
+}
+

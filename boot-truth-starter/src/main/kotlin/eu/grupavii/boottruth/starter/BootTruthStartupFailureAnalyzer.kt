@@ -7,7 +7,7 @@ import org.springframework.boot.diagnostics.FailureAnalysis
  * Formats [BootTruthStartupFailureException] into a concise, actionable Spring Boot
  * `APPLICATION FAILED TO START` banner in `boot-truth.mode=FAIL`.
  */
-class BootTruthStartupFailureAnalyzer : AbstractFailureAnalyzer<BootTruthStartupFailureException>() {
+public class BootTruthStartupFailureAnalyzer : AbstractFailureAnalyzer<BootTruthStartupFailureException>() {
 
     override fun analyze(
         rootFailure: Throwable,

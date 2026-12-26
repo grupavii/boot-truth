@@ -1,0 +1,14 @@
+{
+  "aliases": {
+    "boot-truth-diff": {
+      "script-ref": "cli/boot-truth-diff.java",
+      "description": "Zero-Spring Spring Boot 3 -> 4 /actuator/conditions snapshot diff & fleet attestation CLI",
+      "java": "21+"
+    },
+    "boot-truth-autofix": {
+      "script-ref": "cli/boot-truth-autofix.java",
+      "description": "Zero-Spring deterministic, format-preserving Spring Boot 3 -> 4 auto-remediation CLI",
+      "java": "21+"
+    }
+  }
+}

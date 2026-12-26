@@ -23,13 +23,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 @AutoConfiguration
 @EnableConfigurationProperties(BootTruthProperties::class)
 @ConditionalOnProperty(prefix = "boot-truth", name = ["enabled"], havingValue = "true", matchIfMissing = true)
-class BootTruthAutoConfiguration {
+public class BootTruthAutoConfiguration {
 
     private val logger = LoggerFactory.getLogger(BootTruthAutoConfiguration::class.java)
 
     @Bean
     @ConditionalOnMissingBean
-    fun orphanedPropertyGuard(
+    public fun orphanedPropertyGuard(
         properties: BootTruthProperties,
         customRules: ObjectProvider<PropertyConsumerRule>,
     ): OrphanedPropertyGuard =
@@ -42,7 +42,7 @@ class BootTruthAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    fun livePropertyVerifier(
+    public fun livePropertyVerifier(
         properties: BootTruthProperties,
         customChecks: ObjectProvider<LivePropertyCheck>,
     ): LivePropertyVerifier =
@@ -53,10 +53,10 @@ class BootTruthAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    fun classicBridgeDetector(): ClassicBridgeDetector = ClassicBridgeDetector()
+    public fun classicBridgeDetector(): ClassicBridgeDetector = ClassicBridgeDetector()
 
     @Bean
-    fun bootTruthStartupVerifier(
+    public fun bootTruthStartupVerifier(
         context: ConfigurableApplicationContext,
         guard: OrphanedPropertyGuard,
         liveVerifier: LivePropertyVerifier,

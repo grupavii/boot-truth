@@ -39,9 +39,10 @@ import javax.sql.DataSource
  * Every optional technology check guards class loading via [ClassUtils.isPresent] so
  * `boot-truth-core` never forces transitive dependencies onto services that don't use them.
  */
-object BuiltInLiveChecks {
+public object BuiltInLiveChecks {
 
-    val HIKARI_POOL_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val HIKARI_POOL_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-JDBC-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -52,7 +53,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val CACHE_NO_SILENT_FALLBACK: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val CACHE_NO_SILENT_FALLBACK: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-CACHE-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -66,7 +68,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val VIRTUAL_THREADS_EXECUTOR: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val VIRTUAL_THREADS_EXECUTOR: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-VTHREADS-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -113,7 +116,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val TASK_POOL_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val TASK_POOL_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-TASK-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -173,7 +177,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val KAFKA_LISTENER_VIRTUAL_THREADS: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val KAFKA_LISTENER_VIRTUAL_THREADS: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-KAFKA-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -194,7 +199,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val AMQP_RABBIT_LISTENER_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val AMQP_RABBIT_LISTENER_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-AMQP-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -259,7 +265,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val RSOCKET_FRAGMENT_SIZE_CUSTOMIZER: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val RSOCKET_FRAGMENT_SIZE_CUSTOMIZER: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-RSOCKET-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -299,7 +306,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val SECURITY_FILTER_CHAIN: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val SECURITY_FILTER_CHAIN: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-SEC-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -335,7 +343,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val R2DBC_CONNECTION_POOL: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val R2DBC_CONNECTION_POOL: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-R2DBC-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -369,7 +378,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val OBSERVABILITY_METRICS_EXPORT: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val OBSERVABILITY_METRICS_EXPORT: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-OBS-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -390,7 +400,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val TASK_SCHEDULING_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val TASK_SCHEDULING_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-SCHED-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -467,7 +478,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val VIRTUAL_THREADS_FIXED_DELAY_SCHEDULING: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val VIRTUAL_THREADS_FIXED_DELAY_SCHEDULING: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-SCHED-002"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -518,7 +530,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val JACKSON_MAPPER_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val JACKSON_MAPPER_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-JACKSON-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -529,7 +542,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val OAUTH2_RESOURCE_SERVER_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val OAUTH2_RESOURCE_SERVER_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-OAUTH2-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -552,7 +566,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val OAUTH2_CLIENT_REGISTRATIONS: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val OAUTH2_CLIENT_REGISTRATIONS: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-OAUTH2-002"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -569,7 +584,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val SSL_BUNDLES_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val SSL_BUNDLES_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-SSL-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -587,7 +603,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val OBSERVABILITY_OTLP_TRACING_EXPORT: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val OBSERVABILITY_OTLP_TRACING_EXPORT: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-OBS-002"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -618,7 +635,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val OBSERVABILITY_OTLP_LOGGING_EXPORT: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val OBSERVABILITY_OTLP_LOGGING_EXPORT: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-OBS-003"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -648,7 +666,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val HTTP_CLIENT_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val HTTP_CLIENT_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-HTTP-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -667,7 +686,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val RESILIENCE4J_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val RESILIENCE4J_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-R4J-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -691,7 +711,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val JPA_HIBERNATE_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val JPA_HIBERNATE_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-JPA-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -714,7 +735,8 @@ object BuiltInLiveChecks {
      * Register as a `@Bean LivePropertyCheck` or pass to `BootTruthAssertions.withCustomLiveChecks(...)`
      * to enforce explicit OSIV configuration across services.
      */
-    val JPA_OPEN_IN_VIEW_WARNING: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val JPA_OPEN_IN_VIEW_WARNING: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-JPA-002"
         override val severity: RuleSeverity = RuleSeverity.WARN
 
@@ -727,7 +749,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val DATA_REDIS_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val DATA_REDIS_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-REDIS-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -742,7 +765,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val DATA_MONGODB_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val DATA_MONGODB_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-MONGO-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -760,7 +784,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val SPRING_SESSION_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val SPRING_SESSION_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-SESSION-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -783,7 +808,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val QUARTZ_SCHEDULER_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val QUARTZ_SCHEDULER_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-QUARTZ-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -798,7 +824,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val MAIL_SENDER_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val MAIL_SENDER_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-MAIL-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -813,7 +840,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val GRAPHQL_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val GRAPHQL_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-GRAPHQL-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -828,7 +856,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val BATCH_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val BATCH_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-BATCH-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -843,7 +872,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val JMS_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val JMS_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-JMS-001"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -858,7 +888,8 @@ object BuiltInLiveChecks {
         }
     }
 
-    val AMQP_10_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+    @JvmField
+    public val AMQP_10_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
         override val id: String = "LIVE-AMQP-002"
 
         override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
@@ -874,7 +905,7 @@ object BuiltInLiveChecks {
     }
 
     @JvmStatic
-    fun defaults(): List<LivePropertyCheck> = listOf(
+    public fun defaults(): List<LivePropertyCheck> = listOf(
         HIKARI_POOL_CONFIG,
         CACHE_NO_SILENT_FALLBACK,
         VIRTUAL_THREADS_EXECUTOR,
@@ -1000,7 +1031,7 @@ object BuiltInLiveChecks {
         }
 
     @JvmStatic
-    fun isVirtualThreadExecutor(executor: Executor?): Boolean =
+    public fun isVirtualThreadExecutor(executor: Executor?): Boolean =
         LiveCheckSupport.isVirtualThreadExecutor(executor)
 
     private fun countBeansOfClass(context: ConfigurableApplicationContext, className: String): Int =

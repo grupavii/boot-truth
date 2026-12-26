@@ -19,7 +19,7 @@ import javax.sql.DataSource
 /**
  * High-level fluent contract verifier for `@SpringBootTest` and `ApplicationContextRunner` tests.
  */
-class BootTruthAssertions private constructor(
+public class BootTruthAssertions private constructor(
     private val context: ConfigurableApplicationContext,
     private val customRules: MutableList<PropertyConsumerRule> = mutableListOf(),
     private val ignoredRuleIds: MutableSet<String> = mutableSetOf(),
@@ -27,23 +27,23 @@ class BootTruthAssertions private constructor(
     private val ignoredLiveCheckIds: MutableSet<String> = mutableSetOf(),
 ) {
 
-    fun withCustomRules(vararg rules: PropertyConsumerRule): BootTruthAssertions = apply {
+    public fun withCustomRules(vararg rules: PropertyConsumerRule): BootTruthAssertions = apply {
         customRules += rules
     }
 
-    fun ignoringRules(vararg ruleIds: String): BootTruthAssertions = apply {
+    public fun ignoringRules(vararg ruleIds: String): BootTruthAssertions = apply {
         ignoredRuleIds += ruleIds
     }
 
-    fun withCustomLiveChecks(vararg checks: LivePropertyCheck): BootTruthAssertions = apply {
+    public fun withCustomLiveChecks(vararg checks: LivePropertyCheck): BootTruthAssertions = apply {
         customLiveChecks += checks
     }
 
-    fun ignoringLiveChecks(vararg checkIds: String): BootTruthAssertions = apply {
+    public fun ignoringLiveChecks(vararg checkIds: String): BootTruthAssertions = apply {
         ignoredLiveCheckIds += checkIds
     }
 
-    fun assertNoOrphanedProperties(): BootTruthAssertions = apply {
+    public fun assertNoOrphanedProperties(): BootTruthAssertions = apply {
         val guard = OrphanedPropertyGuard(
             rules = BuiltInRules.defaults() + customRules,
             disabledRuleIds = ignoredRuleIds,
@@ -58,7 +58,7 @@ class BootTruthAssertions private constructor(
      * Verifies that explicitly configured YAML/environment property values actually took effect
      * on the live instantiated Spring beans via [LivePropertyVerifier].
      */
-    fun assertLivePropertiesApplied(): BootTruthAssertions = apply {
+    public fun assertLivePropertiesApplied(): BootTruthAssertions = apply {
         val verifier = LivePropertyVerifier(
             checks = BuiltInLiveChecks.defaults() + customLiveChecks,
             disabledCheckIds = ignoredLiveCheckIds,
@@ -76,7 +76,7 @@ class BootTruthAssertions private constructor(
      * `spring-boot-test-classic-modules`) are NOT present on the application classpath.
      */
     @JvmOverloads
-    fun assertNoClassicBridgeJars(includeTestBridges: Boolean = true): BootTruthAssertions = apply {
+    public fun assertNoClassicBridgeJars(includeTestBridges: Boolean = true): BootTruthAssertions = apply {
         val report = ClassicBridgeDetector().inspect(
             context = context,
             severity = RuleSeverity.ERROR,
@@ -91,19 +91,19 @@ class BootTruthAssertions private constructor(
      * Exports a `/actuator/conditions`-compatible JSON snapshot directly from this
      * [ConfigurableApplicationContext] without requiring Actuator or an HTTP server.
      */
-    fun exportConditionsSnapshot(outputPath: Path): BootTruthAssertions = apply {
+    public fun exportConditionsSnapshot(outputPath: Path): BootTruthAssertions = apply {
         ConditionsSnapshotExporter.export(context, outputPath)
     }
 
-    fun assertAutoConfigMatched(classNameOrSuffix: String): BootTruthAssertions = apply {
+    public fun assertAutoConfigMatched(classNameOrSuffix: String): BootTruthAssertions = apply {
         ConditionReportAssert.from(context).assertAutoConfigMatched(classNameOrSuffix)
     }
 
-    fun assertAutoConfigBackedOff(classNameOrSuffix: String): BootTruthAssertions = apply {
+    public fun assertAutoConfigBackedOff(classNameOrSuffix: String): BootTruthAssertions = apply {
         ConditionReportAssert.from(context).assertAutoConfigBackedOff(classNameOrSuffix)
     }
 
-    fun assertNotExcluded(classNameOrSuffix: String): BootTruthAssertions = apply {
+    public fun assertNotExcluded(classNameOrSuffix: String): BootTruthAssertions = apply {
         ConditionReportAssert.from(context).assertNotExcluded(classNameOrSuffix)
     }
 
@@ -111,7 +111,7 @@ class BootTruthAssertions private constructor(
      * Verifies that the active [CacheManager] did NOT silently degrade to an unbounded
      * [ConcurrentMapCacheManager] (SimpleCacheConfiguration fallback).
      */
-    fun assertNoSilentCacheFallback(): BootTruthAssertions = apply {
+    public fun assertNoSilentCacheFallback(): BootTruthAssertions = apply {
         val managers = context.getBeansOfType(CacheManager::class.java, false, false)
         if (managers.isEmpty()) {
             throw AssertionError("Expected a CacheManager bean to be registered, but none was found.")
@@ -138,7 +138,7 @@ class BootTruthAssertions private constructor(
      * Verifies that the primary [DataSource] is a [HikariDataSource] with expected live pool tuning applied.
      */
     @JvmOverloads
-    fun assertHikariPoolConfigApplied(
+    public fun assertHikariPoolConfigApplied(
         expectedMaxPoolSize: Int,
         expectedConnectionTimeoutMs: Long? = null,
     ): BootTruthAssertions = apply {
@@ -169,7 +169,7 @@ class BootTruthAssertions private constructor(
      * concurrency and (optionally) Java 21 Virtual Threads (`SimpleAsyncTaskExecutor`).
      */
     @JvmOverloads
-    fun assertKafkaListenerConfigApplied(
+    public fun assertKafkaListenerConfigApplied(
         expectedConcurrency: Int? = null,
         expectVirtualThreads: Boolean = false,
         beanName: String = "kafkaListenerContainerFactory",
@@ -181,7 +181,7 @@ class BootTruthAssertions private constructor(
      * Verifies that at least one active Spring Security filter chain bean
      * (`SecurityFilterChain` for Servlet or `SecurityWebFilterChain` for WebFlux) is registered.
      */
-    fun assertSecurityFilterChainPresent(): BootTruthAssertions = apply {
+    public fun assertSecurityFilterChainPresent(): BootTruthAssertions = apply {
         SecurityContractChecks.verifyFilterChainPresent(context)
     }
 
@@ -189,13 +189,13 @@ class BootTruthAssertions private constructor(
      * Verifies that at least one programmatic `RSocketServerCustomizer` bean is registered
      * (required for configuring `fragment(...)` over WebFlux WebSocket transport).
      */
-    fun assertRSocketCustomizerPresent(): BootTruthAssertions = apply {
+    public fun assertRSocketCustomizerPresent(): BootTruthAssertions = apply {
         RSocketContractChecks.verifyCustomizerPresent(context)
     }
 
-    companion object {
+    public companion object {
         @JvmStatic
-        fun verify(context: ConfigurableApplicationContext): BootTruthAssertions =
+        public fun verify(context: ConfigurableApplicationContext): BootTruthAssertions =
             BootTruthAssertions(context)
     }
 }

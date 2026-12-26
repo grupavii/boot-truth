@@ -7,11 +7,11 @@ import org.springframework.context.ConfigurableApplicationContext
 /**
  * Fluent assertion wrapper around Spring Boot's [ConditionEvaluationReport].
  */
-class ConditionReportAssert @JvmOverloads constructor(
+public class ConditionReportAssert @JvmOverloads constructor(
     private val report: ConditionEvaluationReport,
     private val beanFactory: ConfigurableListableBeanFactory? = null,
 ) {
-    fun assertAutoConfigMatched(classNameOrSuffix: String): ConditionReportAssert {
+    public fun assertAutoConfigMatched(classNameOrSuffix: String): ConditionReportAssert {
         val allOutcomes = mergedOutcomes()
         val matchingEntries = allOutcomes.entries
             .filter { OrphanedPropertyGuard.matchesSourceName(it.key, classNameOrSuffix) }
@@ -43,7 +43,7 @@ class ConditionReportAssert @JvmOverloads constructor(
         return this
     }
 
-    fun assertAutoConfigBackedOff(classNameOrSuffix: String): ConditionReportAssert {
+    public fun assertAutoConfigBackedOff(classNameOrSuffix: String): ConditionReportAssert {
         val allOutcomes = mergedOutcomes()
         val matchingEntries = allOutcomes.entries
             .filter { OrphanedPropertyGuard.matchesSourceName(it.key, classNameOrSuffix) }
@@ -66,7 +66,7 @@ class ConditionReportAssert @JvmOverloads constructor(
         return this
     }
 
-    fun assertNotExcluded(classNameOrSuffix: String): ConditionReportAssert {
+    public fun assertNotExcluded(classNameOrSuffix: String): ConditionReportAssert {
         val allExclusions = generateSequence(report) { it.parent }.flatMap { it.exclusions.asSequence() }.toSet()
         val excluded = allExclusions.filter {
             OrphanedPropertyGuard.matchesSourceName(it, classNameOrSuffix)
@@ -92,13 +92,13 @@ class ConditionReportAssert @JvmOverloads constructor(
         return merged
     }
 
-    companion object {
+    public companion object {
         @JvmStatic
-        fun from(context: ConfigurableApplicationContext): ConditionReportAssert =
+        public fun from(context: ConfigurableApplicationContext): ConditionReportAssert =
             ConditionReportAssert(ConditionEvaluationReport.get(context.beanFactory), context.beanFactory)
 
         @JvmStatic
-        fun from(beanFactory: ConfigurableListableBeanFactory): ConditionReportAssert =
+        public fun from(beanFactory: ConfigurableListableBeanFactory): ConditionReportAssert =
             ConditionReportAssert(ConditionEvaluationReport.get(beanFactory), beanFactory)
     }
 }

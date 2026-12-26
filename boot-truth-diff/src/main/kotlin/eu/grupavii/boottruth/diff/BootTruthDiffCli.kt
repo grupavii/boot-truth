@@ -552,7 +552,7 @@ private fun loadIgnoreRules(
 private fun resolveCliVersion(): String =
     ConditionsDiffEngine::class.java.`package`?.implementationVersion ?: "dev"
 
-fun main(args: Array<String>) {
+public fun main(args: Array<String>) {
     val exitCode = runCli(args)
     if (exitCode != 0) {
         exitProcess(exitCode)

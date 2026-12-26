@@ -4,6 +4,8 @@ import org.gradle.api.publish.maven.tasks.PublishToMavenRepository
 import org.gradle.api.tasks.bundling.Zip
 import org.gradle.plugins.signing.SigningExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
@@ -69,6 +71,12 @@ subprojects {
         description = moduleDescription
         apply(plugin = "maven-publish")
         apply(plugin = "signing")
+
+        extensions.configure<KotlinJvmProjectExtension> {
+            explicitApi()
+            @OptIn(ExperimentalAbiValidation::class)
+            abiValidation()
+        }
 
         extensions.configure<JavaPluginExtension> {
             withSourcesJar()

@@ -1,0 +1,42 @@
+public final class eu/grupavii/boottruth/junit/BootTruthAssertions {
+	public static final field Companion Leu/grupavii/boottruth/junit/BootTruthAssertions$Companion;
+	public final fun assertAutoConfigBackedOff (Ljava/lang/String;)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun assertAutoConfigMatched (Ljava/lang/String;)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun assertHikariPoolConfigApplied (I)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun assertHikariPoolConfigApplied (ILjava/lang/Long;)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public static synthetic fun assertHikariPoolConfigApplied$default (Leu/grupavii/boottruth/junit/BootTruthAssertions;ILjava/lang/Long;ILjava/lang/Object;)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun assertKafkaListenerConfigApplied ()Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun assertKafkaListenerConfigApplied (Ljava/lang/Integer;)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun assertKafkaListenerConfigApplied (Ljava/lang/Integer;Z)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun assertKafkaListenerConfigApplied (Ljava/lang/Integer;ZLjava/lang/String;)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public static synthetic fun assertKafkaListenerConfigApplied$default (Leu/grupavii/boottruth/junit/BootTruthAssertions;Ljava/lang/Integer;ZLjava/lang/String;ILjava/lang/Object;)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun assertLivePropertiesApplied ()Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun assertNoClassicBridgeJars ()Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun assertNoClassicBridgeJars (Z)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public static synthetic fun assertNoClassicBridgeJars$default (Leu/grupavii/boottruth/junit/BootTruthAssertions;ZILjava/lang/Object;)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun assertNoOrphanedProperties ()Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun assertNoSilentCacheFallback ()Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun assertNotExcluded (Ljava/lang/String;)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun assertRSocketCustomizerPresent ()Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun assertSecurityFilterChainPresent ()Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun exportConditionsSnapshot (Ljava/nio/file/Path;)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun ignoringLiveChecks ([Ljava/lang/String;)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun ignoringRules ([Ljava/lang/String;)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public static final fun verify (Lorg/springframework/context/ConfigurableApplicationContext;)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun withCustomLiveChecks ([Leu/grupavii/boottruth/core/LivePropertyCheck;)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+	public final fun withCustomRules ([Leu/grupavii/boottruth/core/PropertyConsumerRule;)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+}
+
+public final class eu/grupavii/boottruth/junit/BootTruthAssertions$Companion {
+	public final fun verify (Lorg/springframework/context/ConfigurableApplicationContext;)Leu/grupavii/boottruth/junit/BootTruthAssertions;
+}
+
+public final class eu/grupavii/boottruth/junit/ConditionsSnapshotExporter {
+	public static final field INSTANCE Leu/grupavii/boottruth/junit/ConditionsSnapshotExporter;
+	public static final fun export (Lorg/springframework/context/ConfigurableApplicationContext;Ljava/nio/file/Path;)Ljava/nio/file/Path;
+	public static final fun toJson (Lorg/springframework/boot/autoconfigure/condition/ConditionEvaluationReport;)Ljava/lang/String;
+	public static final fun toJson (Lorg/springframework/boot/autoconfigure/condition/ConditionEvaluationReport;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun toJson (Lorg/springframework/context/ConfigurableApplicationContext;)Ljava/lang/String;
+	public static synthetic fun toJson$default (Lorg/springframework/boot/autoconfigure/condition/ConditionEvaluationReport;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+}
+

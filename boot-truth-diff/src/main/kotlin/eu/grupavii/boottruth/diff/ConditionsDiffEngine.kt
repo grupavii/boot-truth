@@ -1,6 +1,6 @@
 package eu.grupavii.boottruth.diff
 
-enum class DriftKind {
+public enum class DriftKind {
     REGRESSION_POSITIVE_TO_NEGATIVE,
     DISAPPEARED_FROM_REPORT,
     SPLIT_CLASS_WARNING,
@@ -8,21 +8,21 @@ enum class DriftKind {
     NEWLY_ADDED,
 }
 
-data class ConditionDrift(
-    val source: String,
-    val kind: DriftKind,
-    val details: List<String>,
+public data class ConditionDrift(
+    public val source: String,
+    public val kind: DriftKind,
+    public val details: List<String>,
 )
 
-data class ConditionsDiffReport(
-    val regressions: List<ConditionDrift>,
-    val disappeared: List<ConditionDrift>,
-    val splitWarnings: List<ConditionDrift> = emptyList(),
-    val newlyActivated: List<ConditionDrift>,
-    val newlyAdded: List<ConditionDrift>,
-    val suppressed: List<ConditionDrift> = emptyList(),
+public data class ConditionsDiffReport @JvmOverloads constructor(
+    public val regressions: List<ConditionDrift>,
+    public val disappeared: List<ConditionDrift>,
+    public val splitWarnings: List<ConditionDrift> = emptyList(),
+    public val newlyActivated: List<ConditionDrift>,
+    public val newlyAdded: List<ConditionDrift>,
+    public val suppressed: List<ConditionDrift> = emptyList(),
 ) {
-    val hasRegressions: Boolean
+    public val hasRegressions: Boolean
         get() = regressions.isNotEmpty() || disappeared.isNotEmpty() || splitWarnings.isNotEmpty()
 }
 
@@ -33,12 +33,12 @@ data class ConditionsDiffReport(
  * 3. Split Boot 4 classes (e.g. SecurityAutoConfiguration excluded while ServletWebSecurityAutoConfiguration stays active)
  * 4. Negative -> Positive activations (unexpected fallback or newly active auto-config)
  */
-class ConditionsDiffEngine @JvmOverloads constructor(
+public class ConditionsDiffEngine @JvmOverloads constructor(
     private val normalizeBoot3ToBoot4Packages: Boolean = true,
     private val ignoreRules: DriftIgnoreRules = DriftIgnoreRules.EMPTY,
 ) {
 
-    fun diff(baseline: ConditionsSnapshot, target: ConditionsSnapshot): ConditionsDiffReport {
+    public fun diff(baseline: ConditionsSnapshot, target: ConditionsSnapshot): ConditionsDiffReport {
         val basePos = normalizeMap(baseline.positiveMatches)
         val baseNeg = normalizeMap(baseline.negativeMatches)
         val targetPos = normalizeMap(target.positiveMatches)

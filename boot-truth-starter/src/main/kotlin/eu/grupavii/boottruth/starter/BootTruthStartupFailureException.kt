@@ -4,12 +4,12 @@ import eu.grupavii.boottruth.core.ClassicBridgeReport
 import eu.grupavii.boottruth.core.GuardReport
 import eu.grupavii.boottruth.core.LiveVerificationReport
 
-class BootTruthStartupFailureException @JvmOverloads constructor(
-    val report: GuardReport,
-    val liveReport: LiveVerificationReport? = null,
-    val classicBridgeReport: ClassicBridgeReport? = null,
+public class BootTruthStartupFailureException @JvmOverloads constructor(
+    public val report: GuardReport,
+    public val liveReport: LiveVerificationReport? = null,
+    public val classicBridgeReport: ClassicBridgeReport? = null,
 ) : IllegalStateException(formatCombinedMessage(report, liveReport, classicBridgeReport)) {
-    companion object {
+    public companion object {
         internal fun formatCombinedMessage(
             report: GuardReport,
             liveReport: LiveVerificationReport?,

@@ -24,52 +24,52 @@ import java.nio.file.Path
     requiresProject = false,
     threadSafe = true,
 )
-class BootTruthFleetDiffMojo : AbstractMojo() {
+public class BootTruthFleetDiffMojo : AbstractMojo() {
 
     @field:Parameter(property = "bootTruth.baselineDir")
-    var baselineDir: File? = null
+    public var baselineDir: File? = null
 
     @field:Parameter(property = "bootTruth.targetDir")
-    var targetDir: File? = null
+    public var targetDir: File? = null
 
     @field:Parameter(property = "bootTruth.manifest")
-    var manifest: File? = null
+    public var manifest: File? = null
 
     @field:Parameter(property = "bootTruth.fleetName")
-    var fleetName: String? = null
+    public var fleetName: String? = null
 
     @field:Parameter(property = "bootTruth.baselineLabel")
-    var baselineLabel: String? = null
+    public var baselineLabel: String? = null
 
     @field:Parameter(property = "bootTruth.targetLabel")
-    var targetLabel: String? = null
+    public var targetLabel: String? = null
 
     @field:Parameter(property = "bootTruth.format", defaultValue = "text")
-    var format: String = "text"
+    public var format: String = "text"
 
     @field:Parameter(property = "bootTruth.failOnRegression", defaultValue = "true")
-    var failOnRegression: Boolean = true
+    public var failOnRegression: Boolean = true
 
     @field:Parameter(property = "bootTruth.normalizeBoot3ToBoot4Packages", defaultValue = "true")
-    var normalizeBoot3ToBoot4Packages: Boolean = true
+    public var normalizeBoot3ToBoot4Packages: Boolean = true
 
     @field:Parameter(property = "bootTruth.ignorePatterns")
-    var ignorePatterns: List<String>? = null
+    public var ignorePatterns: List<String>? = null
 
     @field:Parameter(property = "bootTruth.ignoreFile")
-    var ignoreFile: File? = null
+    public var ignoreFile: File? = null
 
     @field:Parameter(property = "bootTruth.outputFile")
-    var outputFile: File? = null
+    public var outputFile: File? = null
 
     @field:Parameter(property = "bootTruth.attestationOutputFile")
-    var attestationOutputFile: File? = null
+    public var attestationOutputFile: File? = null
 
     @field:Parameter(property = "bootTruth.skip", defaultValue = "false")
-    var skip: Boolean = false
+    public var skip: Boolean = false
 
     @field:Parameter(defaultValue = "\${project.basedir}", readonly = true)
-    var projectBaseDir: File? = null
+    public var projectBaseDir: File? = null
 
     @Throws(MojoExecutionException::class, MojoFailureException::class)
     override fun execute() {

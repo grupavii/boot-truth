@@ -8,14 +8,14 @@ import org.springframework.context.ConfigurableApplicationContext
  * to verify that explicitly configured YAML/environment values actually took effect
  * on the instantiated Spring beans.
  */
-class LivePropertyVerifier @JvmOverloads constructor(
+public class LivePropertyVerifier @JvmOverloads constructor(
     private val checks: List<LivePropertyCheck> = BuiltInLiveChecks.defaults(),
     private val disabledCheckIds: Set<String> = emptySet(),
 ) {
 
     private val logger = LoggerFactory.getLogger(LivePropertyVerifier::class.java)
 
-    fun verify(context: ConfigurableApplicationContext): LiveVerificationReport {
+    public fun verify(context: ConfigurableApplicationContext): LiveVerificationReport {
         val activeChecks = checks.filterNot { it.id in disabledCheckIds }
         val violations = EnvironmentPropertyLookup.withScopedCache(context.environment) {
             activeChecks.flatMap { check ->

@@ -6,19 +6,19 @@ import java.io.IOException
 import java.net.URL
 import java.util.jar.Manifest
 
-enum class ClassicBridgeKind {
+public enum class ClassicBridgeKind {
     RUNTIME,
     TEST,
 }
 
-data class ClassicBridgeArtifact(
-    val artifactId: String,
-    val automaticModuleName: String,
-    val version: String?,
-    val kind: ClassicBridgeKind,
-    val location: String,
+public data class ClassicBridgeArtifact(
+    public val artifactId: String,
+    public val automaticModuleName: String,
+    public val version: String?,
+    public val kind: ClassicBridgeKind,
+    public val location: String,
 ) {
-    fun coordinates(): String =
+    public fun coordinates(): String =
         if (version.isNullOrBlank()) {
             "org.springframework.boot:$artifactId"
         } else {
@@ -26,16 +26,16 @@ data class ClassicBridgeArtifact(
         }
 }
 
-data class ClassicBridgeReport @JvmOverloads constructor(
-    val detectedArtifacts: List<ClassicBridgeArtifact>,
-    val severity: RuleSeverity = RuleSeverity.WARN,
+public data class ClassicBridgeReport @JvmOverloads constructor(
+    public val detectedArtifacts: List<ClassicBridgeArtifact>,
+    public val severity: RuleSeverity = RuleSeverity.WARN,
 ) {
-    val hasClassicBridgeJars: Boolean get() = detectedArtifacts.isNotEmpty()
-    val hasRuntimeBridgeJars: Boolean get() = detectedArtifacts.any { it.kind == ClassicBridgeKind.RUNTIME }
-    val hasTestBridgeJars: Boolean get() = detectedArtifacts.any { it.kind == ClassicBridgeKind.TEST }
-    val hasErrors: Boolean get() = hasClassicBridgeJars && severity == RuleSeverity.ERROR
+    public val hasClassicBridgeJars: Boolean get() = detectedArtifacts.isNotEmpty()
+    public val hasRuntimeBridgeJars: Boolean get() = detectedArtifacts.any { it.kind == ClassicBridgeKind.RUNTIME }
+    public val hasTestBridgeJars: Boolean get() = detectedArtifacts.any { it.kind == ClassicBridgeKind.TEST }
+    public val hasErrors: Boolean get() = hasClassicBridgeJars && severity == RuleSeverity.ERROR
 
-    fun formatReport(): String {
+    public fun formatReport(): String {
         if (detectedArtifacts.isEmpty()) {
             return "BootTruth classic bridge check (${ClassicBridgeDetector.RULE_ID}): 0 Spring Boot 4 classic bridge JARs detected."
         }
@@ -61,10 +61,10 @@ data class ClassicBridgeReport @JvmOverloads constructor(
  * metadata, detection inspects `META-INF/MANIFEST.MF` entries via the standard [ClassLoader]
  * API (compatible with both exploded classpaths and Spring Boot executable fat JARs).
  */
-class ClassicBridgeDetector {
+public class ClassicBridgeDetector {
 
     @JvmOverloads
-    fun inspect(
+    public fun inspect(
         context: ConfigurableApplicationContext,
         severity: RuleSeverity = RuleSeverity.WARN,
         includeTestBridges: Boolean = true,
@@ -75,7 +75,7 @@ class ClassicBridgeDetector {
     )
 
     @JvmOverloads
-    fun inspect(
+    public fun inspect(
         classLoader: ClassLoader?,
         severity: RuleSeverity = RuleSeverity.WARN,
         includeTestBridges: Boolean = true,
@@ -146,8 +146,8 @@ class ClassicBridgeDetector {
         val kind: ClassicBridgeKind,
     )
 
-    companion object {
-        const val RULE_ID: String = "BT-CLASSIC-001"
+    public companion object {
+        public const val RULE_ID: String = "BT-CLASSIC-001"
         private const val MANIFEST_RESOURCE: String = "META-INF/MANIFEST.MF"
 
         private val KNOWN_BRIDGES: List<KnownClassicBridge> = listOf(

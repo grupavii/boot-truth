@@ -7,7 +7,7 @@ import java.nio.file.Path
  * Confidence classification controlling whether a remediation is applied automatically by default,
  * requires explicit build-file opt-in, or is emitted strictly as an advisory code snippet.
  */
-enum class FixConfidence {
+public enum class FixConfidence {
     /** Deterministic 1:1 YAML / `.properties` migration or guard pin (enabled by default). */
     SAFE_AUTO,
 
@@ -18,98 +18,125 @@ enum class FixConfidence {
     ADVISORY_ONLY,
 }
 
-enum class FixStatus {
+public enum class FixStatus {
     READY,
     APPLIED,
     SKIPPED_CONFLICT,
     ADVISORY,
 }
 
-data class FixAction @JvmOverloads constructor(
-    val recipeId: String,
-    val ruleId: String,
-    val confidence: FixConfidence,
-    val status: FixStatus,
-    val relativePath: String?,
-    val summary: String,
-    val reason: String,
-    val manualSnippet: String? = null,
+public data class FixAction @JvmOverloads constructor(
+    public val recipeId: String,
+    public val ruleId: String,
+    public val confidence: FixConfidence,
+    public val status: FixStatus,
+    public val relativePath: String?,
+    public val summary: String,
+    public val reason: String,
+    public val manualSnippet: String? = null,
 )
 
-data class FilePatch(
-    val relativePath: String,
-    val originalContent: String,
-    val patchedContent: String,
-    val unifiedDiff: String,
-    val actions: List<FixAction>,
+public data class FilePatch(
+    public val relativePath: String,
+    public val originalContent: String,
+    public val patchedContent: String,
+    public val unifiedDiff: String,
+    public val actions: List<FixAction>,
 ) {
-    val hasChanges: Boolean get() = originalContent != patchedContent
+    public val hasChanges: Boolean get() = originalContent != patchedContent
 }
 
-data class AutoFixPlan(
-    val projectRoot: String,
-    val applied: Boolean,
-    val patches: List<FilePatch>,
-    val advisories: List<FixAction>,
-    val skippedConflicts: List<FixAction>,
+public data class AutoFixPlan(
+    public val projectRoot: String,
+    public val applied: Boolean,
+    public val patches: List<FilePatch>,
+    public val advisories: List<FixAction>,
+    public val skippedConflicts: List<FixAction>,
 ) {
-    val hasApplicablePatches: Boolean get() = patches.any { it.hasChanges }
-    val totalActions: Int get() = patches.sumOf { it.actions.size } + advisories.size + skippedConflicts.size
+    public val hasApplicablePatches: Boolean get() = patches.any { it.hasChanges }
+    public val totalActions: Int get() = patches.sumOf { it.actions.size } + advisories.size + skippedConflicts.size
 
-    fun combinedUnifiedDiff(): String =
+    public fun combinedUnifiedDiff(): String =
         patches.filter { it.hasChanges }.joinToString(separator = "\n") { it.unifiedDiff }
 }
 
-data class AutoFixOptions @JvmOverloads constructor(
-    val includeBuildFiles: Boolean = false,
-    val apply: Boolean = false,
-    val enabledRecipeIds: Set<String> = emptySet(),
-    val excludedRecipeIds: Set<String> = emptySet(),
-    val optInRecipeIds: Set<String> = emptySet(),
-)
+public data class AutoFixOptions @JvmOverloads constructor(
+    public val includeBuildFiles: Boolean = false,
+    public val apply: Boolean = false,
+    public val enabledRecipeIds: Set<String> = emptySet(),
+    public val excludedRecipeIds: Set<String> = emptySet(),
+    public val optInRecipeIds: Set<String> = emptySet(),
+) {
+    public class Builder internal constructor() {
+        private var includeBuildFiles: Boolean = false
+        private var apply: Boolean = false
+        private val enabledRecipeIds: MutableSet<String> = linkedSetOf()
+        private val excludedRecipeIds: MutableSet<String> = linkedSetOf()
+        private val optInRecipeIds: MutableSet<String> = linkedSetOf()
+
+        public fun includeBuildFiles(include: Boolean): Builder = apply { this.includeBuildFiles = include }
+        public fun apply(apply: Boolean): Builder = apply { this.apply = apply }
+        public fun enableRecipe(recipeId: String): Builder = apply { enabledRecipeIds += recipeId }
+        public fun excludeRecipe(recipeId: String): Builder = apply { excludedRecipeIds += recipeId }
+        public fun optInRecipe(recipeId: String): Builder = apply { optInRecipeIds += recipeId }
+
+        public fun build(): AutoFixOptions = AutoFixOptions(
+            includeBuildFiles = includeBuildFiles,
+            apply = apply,
+            enabledRecipeIds = enabledRecipeIds.toSet(),
+            excludedRecipeIds = excludedRecipeIds.toSet(),
+            optInRecipeIds = optInRecipeIds.toSet(),
+        )
+    }
+
+    public companion object {
+        @JvmStatic
+        public fun builder(): Builder = Builder()
+    }
+}
 
 /**
  * Parsed diagnostics from `/actuator/boottruth` JSON output (or compatible JSON exports).
  */
-data class BootTruthDiagnosticsInput(
-    val orphanedViolations: List<OrphanedDiagnosticItem> = emptyList(),
-    val liveViolations: List<LiveDiagnosticItem> = emptyList(),
-    val classicBridgeArtifacts: List<String> = emptyList(),
+public data class BootTruthDiagnosticsInput @JvmOverloads constructor(
+    public val orphanedViolations: List<OrphanedDiagnosticItem> = emptyList(),
+    public val liveViolations: List<LiveDiagnosticItem> = emptyList(),
+    public val classicBridgeArtifacts: List<String> = emptyList(),
 )
 
-data class OrphanedDiagnosticItem(
-    val ruleId: String,
-    val configuredProperties: List<String>,
-    val consumerStatus: String,
+public data class OrphanedDiagnosticItem(
+    public val ruleId: String,
+    public val configuredProperties: List<String>,
+    public val consumerStatus: String,
 )
 
-data class LiveDiagnosticItem(
-    val checkId: String,
-    val propertyKey: String,
-    val beanName: String? = null,
+public data class LiveDiagnosticItem @JvmOverloads constructor(
+    public val checkId: String,
+    public val propertyKey: String,
+    public val beanName: String? = null,
 )
 
 /**
  * Signal bundle provided to [FixRecipe] implementations during a single [AutoFixEngine.plan] run.
  */
-data class AutoFixContext(
-    val projectRoot: Path,
-    val options: AutoFixOptions,
-    val configFiles: List<ProjectTextFile>,
-    val buildFiles: List<ProjectTextFile>,
-    val hasVersionCatalog: Boolean,
-    val diffReport: ConditionsDiffReport? = null,
-    val diagnostics: BootTruthDiagnosticsInput? = null,
+public data class AutoFixContext @JvmOverloads constructor(
+    public val projectRoot: Path,
+    public val options: AutoFixOptions,
+    public val configFiles: List<ProjectTextFile>,
+    public val buildFiles: List<ProjectTextFile>,
+    public val hasVersionCatalog: Boolean,
+    public val diffReport: ConditionsDiffReport? = null,
+    public val diagnostics: BootTruthDiagnosticsInput? = null,
 )
 
-data class ProjectTextFile(
-    val path: Path,
-    val relativePath: String,
-    val content: String,
-    val kind: ProjectFileKind,
+public data class ProjectTextFile(
+    public val path: Path,
+    public val relativePath: String,
+    public val content: String,
+    public val kind: ProjectFileKind,
 )
 
-enum class ProjectFileKind {
+public enum class ProjectFileKind {
     YAML,
     PROPERTIES,
     GRADLE_KTS,
@@ -120,22 +147,22 @@ enum class ProjectFileKind {
 /**
  * Extensible SPI for deterministic BootTruth auto-remediation recipes.
  */
-interface FixRecipe {
-    val id: String
-    val ruleId: String
-    val confidence: FixConfidence
-    val optInOnly: Boolean
+public interface FixRecipe {
+    public val id: String
+    public val ruleId: String
+    public val confidence: FixConfidence
+    public val optInOnly: Boolean
         get() = false
-    val description: String
+    public val description: String
 
-    fun applyTo(workspace: MutableFixWorkspace, context: AutoFixContext)
+    public fun applyTo(workspace: MutableFixWorkspace, context: AutoFixContext)
 }
 
 /**
  * Mutable in-memory file buffer shared across recipes so multiple recipes targeting the same
  * `application.yml` or `build.gradle.kts` compose cleanly into a single unified diff.
  */
-class MutableFixWorkspace(
+public class MutableFixWorkspace(
     initialFiles: List<ProjectTextFile>,
 ) {
     private val originals = linkedMapOf<String, ProjectTextFile>()
@@ -151,28 +178,28 @@ class MutableFixWorkspace(
         }
     }
 
-    fun filesOfKind(vararg kinds: ProjectFileKind): List<ProjectTextFile> {
+    public fun filesOfKind(vararg kinds: ProjectFileKind): List<ProjectTextFile> {
         val kindSet = kinds.toSet()
         return originals.values
             .filter { it.kind in kindSet }
             .map { file -> file.copy(content = currentContents.getValue(file.relativePath)) }
     }
 
-    fun currentContent(relativePath: String): String =
+    public fun currentContent(relativePath: String): String =
         currentContents[relativePath]
             ?: throw IllegalArgumentException("Unknown workspace file: $relativePath")
 
-    fun updateFile(relativePath: String, newContent: String, action: FixAction) {
+    public fun updateFile(relativePath: String, newContent: String, action: FixAction) {
         require(relativePath in originals) { "Unknown workspace file: $relativePath" }
         currentContents[relativePath] = newContent
         fileActions.computeIfAbsent(relativePath) { mutableListOf() }.add(action)
     }
 
-    fun recordAdvisory(action: FixAction) {
+    public fun recordAdvisory(action: FixAction) {
         _advisories += action
     }
 
-    fun recordConflict(action: FixAction) {
+    public fun recordConflict(action: FixAction) {
         _skippedConflicts += action
     }
 

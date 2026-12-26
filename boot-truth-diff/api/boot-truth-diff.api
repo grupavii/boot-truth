@@ -1,0 +1,551 @@
+public final class eu/grupavii/boottruth/diff/ActuatorConditionsParser {
+	public static final field Companion Leu/grupavii/boottruth/diff/ActuatorConditionsParser$Companion;
+	public fun <init> ()V
+	public fun <init> (Ltools/jackson/databind/ObjectMapper;)V
+	public synthetic fun <init> (Ltools/jackson/databind/ObjectMapper;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun parse (Ljava/lang/String;)Leu/grupavii/boottruth/diff/ConditionsSnapshot;
+	public final fun parse (Ljava/nio/file/Path;)Leu/grupavii/boottruth/diff/ConditionsSnapshot;
+}
+
+public final class eu/grupavii/boottruth/diff/ActuatorConditionsParser$Companion {
+}
+
+public final class eu/grupavii/boottruth/diff/Boot3To4PackageMap {
+	public static final field INSTANCE Leu/grupavii/boottruth/diff/Boot3To4PackageMap;
+	public static final fun canonicalize (Ljava/lang/String;)Ljava/lang/String;
+	public static final fun findSplitFor (Ljava/lang/String;)Leu/grupavii/boottruth/diff/Boot3To4PackageMap$ClassSplitWarning;
+	public static final fun getClassSplitWarnings ()Ljava/util/List;
+	public static final fun getRelocations ()Ljava/util/List;
+	public static final fun starterHintFor (Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/Boot3To4PackageMap$ClassSplitWarning {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;)Leu/grupavii/boottruth/diff/Boot3To4PackageMap$ClassSplitWarning;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/diff/Boot3To4PackageMap$ClassSplitWarning;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Leu/grupavii/boottruth/diff/Boot3To4PackageMap$ClassSplitWarning;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBoot3Aliases ()Ljava/util/List;
+	public final fun getBoot3Class ()Ljava/lang/String;
+	public final fun getBoot4Replacements ()Ljava/util/List;
+	public final fun getCoreReplacement ()Ljava/lang/String;
+	public final fun getNote ()Ljava/lang/String;
+	public final fun getRequiredReplacements ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/Boot3To4PackageMap$PackageRelocation {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Leu/grupavii/boottruth/diff/Boot3To4PackageMap$PackageRelocation;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/diff/Boot3To4PackageMap$PackageRelocation;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Leu/grupavii/boottruth/diff/Boot3To4PackageMap$PackageRelocation;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBoot3Prefix ()Ljava/lang/String;
+	public final fun getBoot4Prefix ()Ljava/lang/String;
+	public final fun getBoot4StarterHint ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/BootTruthDiffCliKt {
+	public static final fun main ([Ljava/lang/String;)V
+}
+
+public final class eu/grupavii/boottruth/diff/ConditionDrift {
+	public fun <init> (Ljava/lang/String;Leu/grupavii/boottruth/diff/DriftKind;Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Leu/grupavii/boottruth/diff/DriftKind;
+	public final fun component3 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Leu/grupavii/boottruth/diff/DriftKind;Ljava/util/List;)Leu/grupavii/boottruth/diff/ConditionDrift;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/diff/ConditionDrift;Ljava/lang/String;Leu/grupavii/boottruth/diff/DriftKind;Ljava/util/List;ILjava/lang/Object;)Leu/grupavii/boottruth/diff/ConditionDrift;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDetails ()Ljava/util/List;
+	public final fun getKind ()Leu/grupavii/boottruth/diff/DriftKind;
+	public final fun getSource ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/ConditionsDiffEngine {
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public fun <init> (ZLeu/grupavii/boottruth/diff/DriftIgnoreRules;)V
+	public synthetic fun <init> (ZLeu/grupavii/boottruth/diff/DriftIgnoreRules;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun diff (Leu/grupavii/boottruth/diff/ConditionsSnapshot;Leu/grupavii/boottruth/diff/ConditionsSnapshot;)Leu/grupavii/boottruth/diff/ConditionsDiffReport;
+}
+
+public final class eu/grupavii/boottruth/diff/ConditionsDiffReport {
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/util/List;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Leu/grupavii/boottruth/diff/ConditionsDiffReport;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/diff/ConditionsDiffReport;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Leu/grupavii/boottruth/diff/ConditionsDiffReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDisappeared ()Ljava/util/List;
+	public final fun getHasRegressions ()Z
+	public final fun getNewlyActivated ()Ljava/util/List;
+	public final fun getNewlyAdded ()Ljava/util/List;
+	public final fun getRegressions ()Ljava/util/List;
+	public final fun getSplitWarnings ()Ljava/util/List;
+	public final fun getSuppressed ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/ConditionsSnapshot {
+	public fun <init> (Ljava/util/Map;Ljava/util/Map;Ljava/util/Set;)V
+	public final fun component1 ()Ljava/util/Map;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun component3 ()Ljava/util/Set;
+	public final fun copy (Ljava/util/Map;Ljava/util/Map;Ljava/util/Set;)Leu/grupavii/boottruth/diff/ConditionsSnapshot;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/diff/ConditionsSnapshot;Ljava/util/Map;Ljava/util/Map;Ljava/util/Set;ILjava/lang/Object;)Leu/grupavii/boottruth/diff/ConditionsSnapshot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getExclusions ()Ljava/util/Set;
+	public final fun getNegativeMatches ()Ljava/util/Map;
+	public final fun getPositiveMatches ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/DiffReportFormatter {
+	public static final field INSTANCE Leu/grupavii/boottruth/diff/DiffReportFormatter;
+	public static final fun format (Leu/grupavii/boottruth/diff/ConditionsDiffReport;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun format (Leu/grupavii/boottruth/diff/ConditionsDiffReport;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun format$default (Leu/grupavii/boottruth/diff/ConditionsDiffReport;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun formatFailureSummary (Leu/grupavii/boottruth/diff/ConditionsDiffReport;)Ljava/lang/String;
+	public static final fun formatJson (Leu/grupavii/boottruth/diff/ConditionsDiffReport;)Ljava/lang/String;
+	public static final fun formatJson (Leu/grupavii/boottruth/diff/ConditionsDiffReport;Ltools/jackson/databind/ObjectMapper;)Ljava/lang/String;
+	public static synthetic fun formatJson$default (Leu/grupavii/boottruth/diff/ConditionsDiffReport;Ltools/jackson/databind/ObjectMapper;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun formatMarkdown (Leu/grupavii/boottruth/diff/ConditionsDiffReport;)Ljava/lang/String;
+	public static final fun formatSarif (Leu/grupavii/boottruth/diff/ConditionsDiffReport;)Ljava/lang/String;
+	public static final fun formatSarif (Leu/grupavii/boottruth/diff/ConditionsDiffReport;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun formatSarif (Leu/grupavii/boottruth/diff/ConditionsDiffReport;Ljava/lang/String;Ltools/jackson/databind/ObjectMapper;)Ljava/lang/String;
+	public static synthetic fun formatSarif$default (Leu/grupavii/boottruth/diff/ConditionsDiffReport;Ljava/lang/String;Ltools/jackson/databind/ObjectMapper;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun formatText (Leu/grupavii/boottruth/diff/ConditionsDiffReport;)Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/DriftIgnoreRules {
+	public static final field Companion Leu/grupavii/boottruth/diff/DriftIgnoreRules$Companion;
+	public static final field DEFAULT_IGNORE_FILE_NAME Ljava/lang/String;
+	public static final field EMPTY Leu/grupavii/boottruth/diff/DriftIgnoreRules;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun fromFile (Ljava/nio/file/Path;)Leu/grupavii/boottruth/diff/DriftIgnoreRules;
+	public static final fun fromPatterns (Ljava/lang/Iterable;)Leu/grupavii/boottruth/diff/DriftIgnoreRules;
+	public final fun getEntries ()Ljava/util/List;
+	public final fun isEmpty ()Z
+	public final fun matches (Leu/grupavii/boottruth/diff/ConditionDrift;)Z
+	public final fun matches (Leu/grupavii/boottruth/diff/ConditionDrift;Z)Z
+	public static synthetic fun matches$default (Leu/grupavii/boottruth/diff/DriftIgnoreRules;Leu/grupavii/boottruth/diff/ConditionDrift;ZILjava/lang/Object;)Z
+	public final fun plus (Leu/grupavii/boottruth/diff/DriftIgnoreRules;)Leu/grupavii/boottruth/diff/DriftIgnoreRules;
+}
+
+public final class eu/grupavii/boottruth/diff/DriftIgnoreRules$Companion {
+	public final fun fromFile (Ljava/nio/file/Path;)Leu/grupavii/boottruth/diff/DriftIgnoreRules;
+	public final fun fromPatterns (Ljava/lang/Iterable;)Leu/grupavii/boottruth/diff/DriftIgnoreRules;
+}
+
+public final class eu/grupavii/boottruth/diff/DriftIgnoreRules$IgnoreEntry {
+	public fun <init> (Ljava/lang/String;Leu/grupavii/boottruth/diff/DriftKind;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Leu/grupavii/boottruth/diff/DriftKind;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Leu/grupavii/boottruth/diff/DriftKind;Ljava/lang/String;)Leu/grupavii/boottruth/diff/DriftIgnoreRules$IgnoreEntry;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/diff/DriftIgnoreRules$IgnoreEntry;Ljava/lang/String;Leu/grupavii/boottruth/diff/DriftKind;Ljava/lang/String;ILjava/lang/Object;)Leu/grupavii/boottruth/diff/DriftIgnoreRules$IgnoreEntry;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKindFilter ()Leu/grupavii/boottruth/diff/DriftKind;
+	public final fun getRaw ()Ljava/lang/String;
+	public final fun getSourcePattern ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun matches (Leu/grupavii/boottruth/diff/ConditionDrift;Z)Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/DriftKind : java/lang/Enum {
+	public static final field ACTIVATED_NEGATIVE_TO_POSITIVE Leu/grupavii/boottruth/diff/DriftKind;
+	public static final field DISAPPEARED_FROM_REPORT Leu/grupavii/boottruth/diff/DriftKind;
+	public static final field NEWLY_ADDED Leu/grupavii/boottruth/diff/DriftKind;
+	public static final field REGRESSION_POSITIVE_TO_NEGATIVE Leu/grupavii/boottruth/diff/DriftKind;
+	public static final field SPLIT_CLASS_WARNING Leu/grupavii/boottruth/diff/DriftKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Leu/grupavii/boottruth/diff/DriftKind;
+	public static fun values ()[Leu/grupavii/boottruth/diff/DriftKind;
+}
+
+public final class eu/grupavii/boottruth/diff/FleetAttestationDocument {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetAttestationPayload;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Leu/grupavii/boottruth/diff/FleetAttestationPayload;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetAttestationPayload;)Leu/grupavii/boottruth/diff/FleetAttestationDocument;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/diff/FleetAttestationDocument;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetAttestationPayload;ILjava/lang/Object;)Leu/grupavii/boottruth/diff/FleetAttestationDocument;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPayload ()Leu/grupavii/boottruth/diff/FleetAttestationPayload;
+	public final fun getPredicateType ()Ljava/lang/String;
+	public final fun getReportSha256 ()Ljava/lang/String;
+	public final fun getSchemaVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/FleetAttestationPayload {
+	public static final field ATTESTATION_PREDICATE_TYPE Ljava/lang/String;
+	public static final field Companion Leu/grupavii/boottruth/diff/FleetAttestationPayload$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Leu/grupavii/boottruth/diff/FleetSummary;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Leu/grupavii/boottruth/diff/FleetSummary;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Leu/grupavii/boottruth/diff/FleetSummary;
+	public final fun component11 ()Ljava/util/List;
+	public final fun component12 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Z
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Leu/grupavii/boottruth/diff/FleetSummary;Ljava/util/List;Ljava/util/List;)Leu/grupavii/boottruth/diff/FleetAttestationPayload;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/diff/FleetAttestationPayload;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Leu/grupavii/boottruth/diff/FleetSummary;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Leu/grupavii/boottruth/diff/FleetAttestationPayload;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBaselineLabel ()Ljava/lang/String;
+	public final fun getFleetName ()Ljava/lang/String;
+	public final fun getGeneratedAt ()Ljava/lang/String;
+	public final fun getHotspots ()Ljava/util/List;
+	public final fun getNormalizeBoot3ToBoot4Packages ()Z
+	public final fun getPredicateType ()Ljava/lang/String;
+	public final fun getSchemaVersion ()Ljava/lang/String;
+	public final fun getServices ()Ljava/util/List;
+	public final fun getSummary ()Leu/grupavii/boottruth/diff/FleetSummary;
+	public final fun getTargetLabel ()Ljava/lang/String;
+	public final fun getToolVersion ()Ljava/lang/String;
+	public final fun getVerdict ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/FleetAttestationPayload$Companion {
+}
+
+public final class eu/grupavii/boottruth/diff/FleetAttestationServiceRecord {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetServiceStatus;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIIIIILjava/lang/String;Leu/grupavii/boottruth/diff/ConditionsDiffReport;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetServiceStatus;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIIIIILjava/lang/String;Leu/grupavii/boottruth/diff/ConditionsDiffReport;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()I
+	public final fun component11 ()I
+	public final fun component12 ()I
+	public final fun component13 ()I
+	public final fun component14 ()Ljava/lang/String;
+	public final fun component15 ()Leu/grupavii/boottruth/diff/ConditionsDiffReport;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Leu/grupavii/boottruth/diff/FleetServiceStatus;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()I
+	public final fun component9 ()I
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetServiceStatus;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIIIIILjava/lang/String;Leu/grupavii/boottruth/diff/ConditionsDiffReport;)Leu/grupavii/boottruth/diff/FleetAttestationServiceRecord;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/diff/FleetAttestationServiceRecord;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetServiceStatus;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIIIIILjava/lang/String;Leu/grupavii/boottruth/diff/ConditionsDiffReport;ILjava/lang/Object;)Leu/grupavii/boottruth/diff/FleetAttestationServiceRecord;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBaselinePath ()Ljava/lang/String;
+	public final fun getBaselineSha256 ()Ljava/lang/String;
+	public final fun getDiff ()Leu/grupavii/boottruth/diff/ConditionsDiffReport;
+	public final fun getDisappearedCount ()I
+	public final fun getErrorMessage ()Ljava/lang/String;
+	public final fun getNewlyActivatedCount ()I
+	public final fun getNewlyAddedCount ()I
+	public final fun getRegressionCount ()I
+	public final fun getServiceName ()Ljava/lang/String;
+	public final fun getSplitWarningCount ()I
+	public final fun getStatus ()Leu/grupavii/boottruth/diff/FleetServiceStatus;
+	public final fun getSuppressedCount ()I
+	public final fun getTargetPath ()Ljava/lang/String;
+	public final fun getTargetSha256 ()Ljava/lang/String;
+	public final fun getTeam ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/FleetDiffEngine {
+	public static final field Companion Leu/grupavii/boottruth/diff/FleetDiffEngine$Companion;
+	public fun <init> ()V
+	public fun <init> (Z)V
+	public fun <init> (ZLeu/grupavii/boottruth/diff/DriftIgnoreRules;)V
+	public fun <init> (ZLeu/grupavii/boottruth/diff/DriftIgnoreRules;Ljava/time/Clock;)V
+	public fun <init> (ZLeu/grupavii/boottruth/diff/DriftIgnoreRules;Ljava/time/Clock;Leu/grupavii/boottruth/diff/ActuatorConditionsParser;)V
+	public synthetic fun <init> (ZLeu/grupavii/boottruth/diff/DriftIgnoreRules;Ljava/time/Clock;Leu/grupavii/boottruth/diff/ActuatorConditionsParser;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun buildAttestation (Leu/grupavii/boottruth/diff/FleetDiffReport;)Leu/grupavii/boottruth/diff/FleetAttestationDocument;
+	public static final fun buildAttestation (Leu/grupavii/boottruth/diff/FleetDiffReport;Ltools/jackson/databind/ObjectMapper;)Leu/grupavii/boottruth/diff/FleetAttestationDocument;
+	public final fun diffDirectories (Ljava/nio/file/Path;Ljava/nio/file/Path;)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public final fun diffDirectories (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public final fun diffDirectories (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;Ljava/lang/String;)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public final fun diffDirectories (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public static synthetic fun diffDirectories$default (Leu/grupavii/boottruth/diff/FleetDiffEngine;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public final fun diffManifest (Ljava/nio/file/Path;)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public final fun diffManifest (Ljava/nio/file/Path;Ljava/lang/String;)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public final fun diffManifest (Ljava/nio/file/Path;Ljava/lang/String;Ljava/lang/String;)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public final fun diffManifest (Ljava/nio/file/Path;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public final fun diffManifest (Ljava/nio/file/Path;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public static synthetic fun diffManifest$default (Leu/grupavii/boottruth/diff/FleetDiffEngine;Ljava/nio/file/Path;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public final fun diffServices (Ljava/util/List;)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public final fun diffServices (Ljava/util/List;Ljava/lang/String;)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public final fun diffServices (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public final fun diffServices (Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public static synthetic fun diffServices$default (Leu/grupavii/boottruth/diff/FleetDiffEngine;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public static final fun parseManifest (Ljava/nio/file/Path;)Leu/grupavii/boottruth/diff/FleetManifest;
+	public static final fun parseManifest (Ljava/nio/file/Path;Ltools/jackson/databind/ObjectMapper;)Leu/grupavii/boottruth/diff/FleetManifest;
+	public static final fun parseManifest (Ljava/nio/file/Path;Ltools/jackson/databind/ObjectMapper;Z)Leu/grupavii/boottruth/diff/FleetManifest;
+}
+
+public final class eu/grupavii/boottruth/diff/FleetDiffEngine$Companion {
+	public final fun buildAttestation (Leu/grupavii/boottruth/diff/FleetDiffReport;)Leu/grupavii/boottruth/diff/FleetAttestationDocument;
+	public final fun buildAttestation (Leu/grupavii/boottruth/diff/FleetDiffReport;Ltools/jackson/databind/ObjectMapper;)Leu/grupavii/boottruth/diff/FleetAttestationDocument;
+	public static synthetic fun buildAttestation$default (Leu/grupavii/boottruth/diff/FleetDiffEngine$Companion;Leu/grupavii/boottruth/diff/FleetDiffReport;Ltools/jackson/databind/ObjectMapper;ILjava/lang/Object;)Leu/grupavii/boottruth/diff/FleetAttestationDocument;
+	public final fun parseManifest (Ljava/nio/file/Path;)Leu/grupavii/boottruth/diff/FleetManifest;
+	public final fun parseManifest (Ljava/nio/file/Path;Ltools/jackson/databind/ObjectMapper;)Leu/grupavii/boottruth/diff/FleetManifest;
+	public final fun parseManifest (Ljava/nio/file/Path;Ltools/jackson/databind/ObjectMapper;Z)Leu/grupavii/boottruth/diff/FleetManifest;
+	public static synthetic fun parseManifest$default (Leu/grupavii/boottruth/diff/FleetDiffEngine$Companion;Ljava/nio/file/Path;Ltools/jackson/databind/ObjectMapper;ZILjava/lang/Object;)Leu/grupavii/boottruth/diff/FleetManifest;
+}
+
+public final class eu/grupavii/boottruth/diff/FleetDiffReport {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Leu/grupavii/boottruth/diff/FleetSummary;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Leu/grupavii/boottruth/diff/FleetSummary;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/List;
+	public final fun component11 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Z
+	public final fun component8 ()Ljava/lang/String;
+	public final fun component9 ()Leu/grupavii/boottruth/diff/FleetSummary;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Leu/grupavii/boottruth/diff/FleetSummary;Ljava/util/List;Ljava/util/List;)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/diff/FleetDiffReport;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;Leu/grupavii/boottruth/diff/FleetSummary;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Leu/grupavii/boottruth/diff/FleetDiffReport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBaselineLabel ()Ljava/lang/String;
+	public final fun getFleetName ()Ljava/lang/String;
+	public final fun getGeneratedAt ()Ljava/lang/String;
+	public final fun getHasRegressions ()Z
+	public final fun getHotspots ()Ljava/util/List;
+	public final fun getNormalizeBoot3ToBoot4Packages ()Z
+	public final fun getSchemaVersion ()Ljava/lang/String;
+	public final fun getServices ()Ljava/util/List;
+	public final fun getSummary ()Leu/grupavii/boottruth/diff/FleetSummary;
+	public final fun getTargetLabel ()Ljava/lang/String;
+	public final fun getToolVersion ()Ljava/lang/String;
+	public final fun getVerdict ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/FleetHotspot {
+	public fun <init> (Ljava/lang/String;Leu/grupavii/boottruth/diff/DriftKind;Ljava/util/List;)V
+	public fun <init> (Ljava/lang/String;Leu/grupavii/boottruth/diff/DriftKind;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Leu/grupavii/boottruth/diff/DriftKind;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Leu/grupavii/boottruth/diff/DriftKind;
+	public final fun component3 ()Ljava/util/List;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Leu/grupavii/boottruth/diff/DriftKind;Ljava/util/List;Ljava/lang/String;)Leu/grupavii/boottruth/diff/FleetHotspot;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/diff/FleetHotspot;Ljava/lang/String;Leu/grupavii/boottruth/diff/DriftKind;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Leu/grupavii/boottruth/diff/FleetHotspot;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAffectedServices ()Ljava/util/List;
+	public final fun getKind ()Leu/grupavii/boottruth/diff/DriftKind;
+	public final fun getSource ()Ljava/lang/String;
+	public final fun getStarterHint ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/FleetManifest {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Leu/grupavii/boottruth/diff/FleetManifest;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/diff/FleetManifest;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Leu/grupavii/boottruth/diff/FleetManifest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBaselineLabel ()Ljava/lang/String;
+	public final fun getFleetName ()Ljava/lang/String;
+	public final fun getServices ()Ljava/util/List;
+	public final fun getTargetLabel ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/FleetReportFormatter {
+	public static final field INSTANCE Leu/grupavii/boottruth/diff/FleetReportFormatter;
+	public static final fun format (Leu/grupavii/boottruth/diff/FleetDiffReport;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun format (Leu/grupavii/boottruth/diff/FleetDiffReport;Ljava/lang/String;Ljava/nio/file/Path;)Ljava/lang/String;
+	public static synthetic fun format$default (Leu/grupavii/boottruth/diff/FleetDiffReport;Ljava/lang/String;Ljava/nio/file/Path;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun formatAttestationJson (Leu/grupavii/boottruth/diff/FleetDiffReport;)Ljava/lang/String;
+	public static final fun formatAttestationJson (Leu/grupavii/boottruth/diff/FleetDiffReport;Ltools/jackson/databind/ObjectMapper;)Ljava/lang/String;
+	public static synthetic fun formatAttestationJson$default (Leu/grupavii/boottruth/diff/FleetDiffReport;Ltools/jackson/databind/ObjectMapper;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun formatJson (Leu/grupavii/boottruth/diff/FleetDiffReport;)Ljava/lang/String;
+	public static final fun formatJson (Leu/grupavii/boottruth/diff/FleetDiffReport;Ltools/jackson/databind/ObjectMapper;)Ljava/lang/String;
+	public static synthetic fun formatJson$default (Leu/grupavii/boottruth/diff/FleetDiffReport;Ltools/jackson/databind/ObjectMapper;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun formatMarkdown (Leu/grupavii/boottruth/diff/FleetDiffReport;)Ljava/lang/String;
+	public static final fun formatSarif (Leu/grupavii/boottruth/diff/FleetDiffReport;)Ljava/lang/String;
+	public static final fun formatSarif (Leu/grupavii/boottruth/diff/FleetDiffReport;Ltools/jackson/databind/ObjectMapper;)Ljava/lang/String;
+	public static final fun formatSarif (Leu/grupavii/boottruth/diff/FleetDiffReport;Ltools/jackson/databind/ObjectMapper;Ljava/nio/file/Path;)Ljava/lang/String;
+	public static synthetic fun formatSarif$default (Leu/grupavii/boottruth/diff/FleetDiffReport;Ltools/jackson/databind/ObjectMapper;Ljava/nio/file/Path;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun formatText (Leu/grupavii/boottruth/diff/FleetDiffReport;)Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/FleetServiceResult {
+	public fun <init> (Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetServiceStatus;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetServiceStatus;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetServiceStatus;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetServiceStatus;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetServiceStatus;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetServiceStatus;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetServiceStatus;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/ConditionsDiffReport;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetServiceStatus;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/ConditionsDiffReport;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetServiceStatus;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/ConditionsDiffReport;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Leu/grupavii/boottruth/diff/FleetServiceStatus;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun component8 ()Leu/grupavii/boottruth/diff/ConditionsDiffReport;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetServiceStatus;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/ConditionsDiffReport;Ljava/lang/String;)Leu/grupavii/boottruth/diff/FleetServiceResult;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/diff/FleetServiceResult;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/FleetServiceStatus;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Leu/grupavii/boottruth/diff/ConditionsDiffReport;Ljava/lang/String;ILjava/lang/Object;)Leu/grupavii/boottruth/diff/FleetServiceResult;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBaselinePath ()Ljava/lang/String;
+	public final fun getBaselineSha256 ()Ljava/lang/String;
+	public final fun getDiff ()Leu/grupavii/boottruth/diff/ConditionsDiffReport;
+	public final fun getErrorMessage ()Ljava/lang/String;
+	public final fun getHasRegressions ()Z
+	public final fun getServiceName ()Ljava/lang/String;
+	public final fun getStatus ()Leu/grupavii/boottruth/diff/FleetServiceStatus;
+	public final fun getTargetPath ()Ljava/lang/String;
+	public final fun getTargetSha256 ()Ljava/lang/String;
+	public final fun getTeam ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/FleetServiceSpec {
+	public fun <init> (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;)V
+	public fun <init> (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;Ljava/util/List;)V
+	public fun <init> (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;Ljava/util/List;Ljava/nio/file/Path;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;Ljava/util/List;Ljava/nio/file/Path;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/nio/file/Path;
+	public final fun component3 ()Ljava/nio/file/Path;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/nio/file/Path;
+	public final fun copy (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;Ljava/util/List;Ljava/nio/file/Path;)Leu/grupavii/boottruth/diff/FleetServiceSpec;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/diff/FleetServiceSpec;Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;Ljava/util/List;Ljava/nio/file/Path;ILjava/lang/Object;)Leu/grupavii/boottruth/diff/FleetServiceSpec;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBaselinePath ()Ljava/nio/file/Path;
+	public final fun getIgnoreFile ()Ljava/nio/file/Path;
+	public final fun getIgnorePatterns ()Ljava/util/List;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getTargetPath ()Ljava/nio/file/Path;
+	public final fun getTeam ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/FleetServiceStatus : java/lang/Enum {
+	public static final field CLEAN Leu/grupavii/boottruth/diff/FleetServiceStatus;
+	public static final field DRIFT_DETECTED Leu/grupavii/boottruth/diff/FleetServiceStatus;
+	public static final field ERROR Leu/grupavii/boottruth/diff/FleetServiceStatus;
+	public static final field MISSING_TARGET Leu/grupavii/boottruth/diff/FleetServiceStatus;
+	public static final field NEW_SERVICE Leu/grupavii/boottruth/diff/FleetServiceStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Leu/grupavii/boottruth/diff/FleetServiceStatus;
+	public static fun values ()[Leu/grupavii/boottruth/diff/FleetServiceStatus;
+}
+
+public final class eu/grupavii/boottruth/diff/FleetSummary {
+	public fun <init> (IIIIIIIIIIII)V
+	public final fun component1 ()I
+	public final fun component10 ()I
+	public final fun component11 ()I
+	public final fun component12 ()I
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()I
+	public final fun component7 ()I
+	public final fun component8 ()I
+	public final fun component9 ()I
+	public final fun copy (IIIIIIIIIIII)Leu/grupavii/boottruth/diff/FleetSummary;
+	public static synthetic fun copy$default (Leu/grupavii/boottruth/diff/FleetSummary;IIIIIIIIIIIIILjava/lang/Object;)Leu/grupavii/boottruth/diff/FleetSummary;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCleanServices ()I
+	public final fun getDriftedServices ()I
+	public final fun getErrorServices ()I
+	public final fun getMissingTargetServices ()I
+	public final fun getNewServices ()I
+	public final fun getTotalDisappeared ()I
+	public final fun getTotalNewlyActivated ()I
+	public final fun getTotalNewlyAdded ()I
+	public final fun getTotalRegressions ()I
+	public final fun getTotalServices ()I
+	public final fun getTotalSplitWarnings ()I
+	public final fun getTotalSuppressed ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class eu/grupavii/boottruth/diff/SarifReportFormatter {
+	public static final field HELP_URI Ljava/lang/String;
+	public static final field INSTANCE Leu/grupavii/boottruth/diff/SarifReportFormatter;
+	public static final field RULE_DISAPPEARED Ljava/lang/String;
+	public static final field RULE_FLEET_SNAPSHOT_ERROR Ljava/lang/String;
+	public static final field RULE_NEWLY_ACTIVATED Ljava/lang/String;
+	public static final field RULE_REGRESSION Ljava/lang/String;
+	public static final field RULE_SPLIT_WARNING Ljava/lang/String;
+	public static final field SARIF_SCHEMA Ljava/lang/String;
+	public static final field SARIF_VERSION Ljava/lang/String;
+	public static final field TOOL_INFORMATION_URI Ljava/lang/String;
+	public static final field TOOL_NAME Ljava/lang/String;
+	public static final fun formatFleet (Leu/grupavii/boottruth/diff/FleetDiffReport;)Ljava/lang/String;
+	public static final fun formatFleet (Leu/grupavii/boottruth/diff/FleetDiffReport;Ltools/jackson/databind/ObjectMapper;)Ljava/lang/String;
+	public static final fun formatFleet (Leu/grupavii/boottruth/diff/FleetDiffReport;Ltools/jackson/databind/ObjectMapper;Ljava/nio/file/Path;)Ljava/lang/String;
+	public static synthetic fun formatFleet$default (Leu/grupavii/boottruth/diff/FleetDiffReport;Ltools/jackson/databind/ObjectMapper;Ljava/nio/file/Path;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun formatSingle (Leu/grupavii/boottruth/diff/ConditionsDiffReport;)Ljava/lang/String;
+	public static final fun formatSingle (Leu/grupavii/boottruth/diff/ConditionsDiffReport;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun formatSingle (Leu/grupavii/boottruth/diff/ConditionsDiffReport;Ljava/lang/String;Ltools/jackson/databind/ObjectMapper;)Ljava/lang/String;
+	public static synthetic fun formatSingle$default (Leu/grupavii/boottruth/diff/ConditionsDiffReport;Ljava/lang/String;Ltools/jackson/databind/ObjectMapper;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun relativeArtifactUri (Ljava/nio/file/Path;Ljava/nio/file/Path;)Ljava/lang/String;
+}
+

@@ -131,7 +131,16 @@ boot-truth:
 Try the included Boot 3 vs. Boot 4 snapshots in [`samples/`](samples):
 
 ```bash
+# Via Gradle in this repo
 ./gradlew :boot-truth-diff:run --args="samples/baseline-boot3.json samples/target-boot4.json --format markdown --fail-on-regression"
+
+# Zero-install via JBang (Java 21+)
+jbang boot-truth-diff@grupavii/boot-truth samples/baseline-boot3.json samples/target-boot4.json --format markdown --fail-on-regression
+jbang boot-truth-autofix@grupavii/boot-truth --project . --dry-run
+
+# Or standalone executable fat-JAR from GitHub Releases
+java -jar boot-truth-diff-0.9.0-all.jar samples/baseline-boot3.json samples/target-boot4.json --format markdown --fail-on-regression
+java -jar boot-truth-autofix-0.9.0-all.jar --project . --dry-run
 ```
 
 Or drop the reusable composite GitHub Action into any PR workflow:

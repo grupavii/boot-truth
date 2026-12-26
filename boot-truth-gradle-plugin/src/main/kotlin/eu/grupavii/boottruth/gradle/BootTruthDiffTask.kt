@@ -27,42 +27,42 @@ import java.nio.file.Path
  * Configuration-cache-friendly Gradle task comparing two `/actuator/conditions` JSON snapshots
  * using `boot-truth-diff`.
  */
-abstract class BootTruthDiffTask : DefaultTask() {
+public abstract class BootTruthDiffTask : DefaultTask() {
 
     @get:InputFile
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val baseline: RegularFileProperty
+    public abstract val baseline: RegularFileProperty
 
     @get:InputFile
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val target: RegularFileProperty
+    public abstract val target: RegularFileProperty
 
     @get:Input
-    abstract val format: Property<String>
+    public abstract val format: Property<String>
 
     @get:Input
-    abstract val failOnRegression: Property<Boolean>
+    public abstract val failOnRegression: Property<Boolean>
 
     @get:Input
-    abstract val normalizeBoot3ToBoot4Packages: Property<Boolean>
+    public abstract val normalizeBoot3ToBoot4Packages: Property<Boolean>
 
     @get:Input
-    abstract val ignorePatterns: ListProperty<String>
+    public abstract val ignorePatterns: ListProperty<String>
 
     @get:Optional
     @get:InputFile
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val ignoreFile: RegularFileProperty
+    public abstract val ignoreFile: RegularFileProperty
 
     @get:Optional
     @get:OutputFile
-    abstract val outputFile: RegularFileProperty
+    public abstract val outputFile: RegularFileProperty
 
     @get:Internal
-    abstract val projectDirectory: DirectoryProperty
+    public abstract val projectDirectory: DirectoryProperty
 
     @TaskAction
-    fun diff() {
+    public fun diff() {
         val baselinePath = baseline.get().asFile.toPath()
         val targetPath = target.get().asFile.toPath()
 

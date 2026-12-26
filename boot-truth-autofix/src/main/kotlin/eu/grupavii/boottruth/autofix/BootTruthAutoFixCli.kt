@@ -355,7 +355,7 @@ private fun formatRecipeCatalog(): String = buildString {
 private fun resolveAutoFixVersion(): String =
     AutoFixEngine::class.java.`package`?.implementationVersion ?: "dev"
 
-fun main(args: Array<String>) {
+public fun main(args: Array<String>) {
     val exitCode = runAutoFixCli(args)
     if (exitCode != 0) {
         exitProcess(exitCode)

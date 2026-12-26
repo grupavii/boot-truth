@@ -8,23 +8,23 @@ import java.nio.file.Path
  * Generates GitHub Code Scanning–compatible SARIF 2.1.0 reports from single-service
  * [ConditionsDiffReport] and multi-service [FleetDiffReport] results.
  */
-object SarifReportFormatter {
+public object SarifReportFormatter {
 
-    const val SARIF_SCHEMA: String = "https://json.schemastore.org/sarif-2.1.0.json"
-    const val SARIF_VERSION: String = "2.1.0"
-    const val TOOL_NAME: String = "BootTruth"
-    const val TOOL_INFORMATION_URI: String = "https://github.com/grupavii/boot-truth"
-    const val HELP_URI: String = "https://github.com/grupavii/boot-truth/blob/main/TRAP_CATALOG.md"
+    public const val SARIF_SCHEMA: String = "https://json.schemastore.org/sarif-2.1.0.json"
+    public const val SARIF_VERSION: String = "2.1.0"
+    public const val TOOL_NAME: String = "BootTruth"
+    public const val TOOL_INFORMATION_URI: String = "https://github.com/grupavii/boot-truth"
+    public const val HELP_URI: String = "https://github.com/grupavii/boot-truth/blob/main/TRAP_CATALOG.md"
 
-    const val RULE_REGRESSION: String = "BT-DIFF-001"
-    const val RULE_DISAPPEARED: String = "BT-DIFF-002"
-    const val RULE_SPLIT_WARNING: String = "BT-DIFF-003"
-    const val RULE_NEWLY_ACTIVATED: String = "BT-DIFF-004"
-    const val RULE_FLEET_SNAPSHOT_ERROR: String = "BT-DIFF-005"
+    public const val RULE_REGRESSION: String = "BT-DIFF-001"
+    public const val RULE_DISAPPEARED: String = "BT-DIFF-002"
+    public const val RULE_SPLIT_WARNING: String = "BT-DIFF-003"
+    public const val RULE_NEWLY_ACTIVATED: String = "BT-DIFF-004"
+    public const val RULE_FLEET_SNAPSHOT_ERROR: String = "BT-DIFF-005"
 
     @JvmStatic
     @JvmOverloads
-    fun formatSingle(
+    public fun formatSingle(
         report: ConditionsDiffReport,
         targetArtifactUri: String = "target-conditions.json",
         objectMapper: ObjectMapper = ObjectMapper(),
@@ -56,7 +56,7 @@ object SarifReportFormatter {
 
     @JvmStatic
     @JvmOverloads
-    fun formatFleet(
+    public fun formatFleet(
         report: FleetDiffReport,
         objectMapper: ObjectMapper = ObjectMapper(),
         workingDirectory: Path? = null,
@@ -313,7 +313,7 @@ object SarifReportFormatter {
     }
 
     @JvmStatic
-    fun relativeArtifactUri(targetPath: Path, workingDirectory: Path): String =
+    public fun relativeArtifactUri(targetPath: Path, workingDirectory: Path): String =
         runCatching {
             val normalizedTarget = targetPath.toAbsolutePath().normalize()
             val normalizedWorkDir = workingDirectory.toAbsolutePath().normalize()

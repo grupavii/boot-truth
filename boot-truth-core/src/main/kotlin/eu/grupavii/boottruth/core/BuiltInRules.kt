@@ -4,9 +4,10 @@ package eu.grupavii.boottruth.core
  * Curated Spring Boot 4.0 (and Boot 3.x compatible) rules covering high-blast-radius
  * silent @Conditional traps where valid YAML properties bind while their consumer backs off.
  */
-object BuiltInRules {
+public object BuiltInRules {
 
-    val CACHE_CAFFEINE_FALLBACK = PropertyConsumerRule(
+    @JvmField
+    public val CACHE_CAFFEINE_FALLBACK: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-CACHE-001",
         propertyPrefixes = listOf("spring.cache.caffeine"),
         expectedConsumers = listOf("CaffeineCacheConfiguration"),
@@ -16,7 +17,8 @@ object BuiltInRules {
         disabledWhenPropertyValues = mapOf("spring.cache.type" to "none"),
     )
 
-    val CACHE_REDIS_FALLBACK = PropertyConsumerRule(
+    @JvmField
+    public val CACHE_REDIS_FALLBACK: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-CACHE-002",
         propertyPrefixes = listOf("spring.cache.redis"),
         expectedConsumers = listOf("RedisCacheConfiguration"),
@@ -26,7 +28,8 @@ object BuiltInRules {
         disabledWhenPropertyValues = mapOf("spring.cache.type" to "none"),
     )
 
-    val DATASOURCE_HIKARI_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val DATASOURCE_HIKARI_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-JDBC-001",
         propertyPrefixes = listOf("spring.datasource.hikari"),
         expectedConsumers = listOf("DataSourceConfiguration\$Hikari"),
@@ -35,7 +38,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val RSOCKET_FRAGMENT_SIZE_ORPHANED = PropertyConsumerRule(
+    @JvmField
+    public val RSOCKET_FRAGMENT_SIZE_ORPHANED: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-RSOCKET-001",
         propertyPrefixes = listOf("spring.rsocket.server.fragment-size"),
         expectedConsumers = listOf("RSocketServerAutoConfiguration\$EmbeddedServerConfiguration"),
@@ -44,7 +48,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val KAFKA_LISTENER_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val KAFKA_LISTENER_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-KAFKA-001",
         propertyPrefixes = listOf("spring.kafka.listener"),
         expectedConsumers = listOf(
@@ -55,7 +60,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val SECURITY_WEB_CHAIN_SKIPPED = PropertyConsumerRule(
+    @JvmField
+    public val SECURITY_WEB_CHAIN_SKIPPED: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-SEC-001",
         propertyPrefixes = listOf("spring.security"),
         expectedConsumers = listOf(
@@ -68,7 +74,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val OBSERVABILITY_OTLP_METRICS_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val OBSERVABILITY_OTLP_METRICS_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-OBS-001",
         propertyPrefixes = listOf("management.otlp.metrics.export"),
         expectedConsumers = listOf("OtlpMetricsExportAutoConfiguration"),
@@ -81,7 +88,8 @@ object BuiltInRules {
         ),
     )
 
-    val OBSERVABILITY_PROMETHEUS_METRICS_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val OBSERVABILITY_PROMETHEUS_METRICS_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-OBS-002",
         propertyPrefixes = listOf("management.prometheus.metrics.export"),
         expectedConsumers = listOf("PrometheusMetricsExportAutoConfiguration"),
@@ -94,7 +102,8 @@ object BuiltInRules {
         ),
     )
 
-    val R2DBC_POOL_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val R2DBC_POOL_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-R2DBC-001",
         propertyPrefixes = listOf("spring.r2dbc.pool"),
         expectedConsumers = listOf("ConnectionFactoryConfigurations\$PoolConfiguration\$PooledConnectionFactoryConfiguration"),
@@ -104,7 +113,8 @@ object BuiltInRules {
         disabledWhenPropertyValues = mapOf("spring.r2dbc.pool.enabled" to "false"),
     )
 
-    val AMQP_RABBIT_LISTENER_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val AMQP_RABBIT_LISTENER_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-AMQP-001",
         propertyPrefixes = listOf("spring.rabbitmq.listener"),
         expectedConsumers = listOf(
@@ -116,7 +126,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val VIRTUAL_THREADS_EXECUTOR_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val VIRTUAL_THREADS_EXECUTOR_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-VTHREADS-001",
         propertyPrefixes = listOf("spring.threads.virtual.enabled"),
         expectedConsumers = listOf("TaskExecutorConfigurations\$TaskExecutorConfiguration#applicationTaskExecutorVirtualThreads"),
@@ -127,7 +138,8 @@ object BuiltInRules {
         ignoreWhenAbsentFromReport = true,
     )
 
-    val TASK_EXECUTION_POOL_ORPHANED = PropertyConsumerRule(
+    @JvmField
+    public val TASK_EXECUTION_POOL_ORPHANED: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-TASK-001",
         propertyPrefixes = listOf("spring.task.execution.pool"),
         expectedConsumers = listOf("TaskExecutorConfigurations\$TaskExecutorConfiguration#applicationTaskExecutor"),
@@ -137,7 +149,8 @@ object BuiltInRules {
         ignoreWhenAbsentFromReport = true,
     )
 
-    val TASK_SCHEDULING_POOL_ORPHANED = PropertyConsumerRule(
+    @JvmField
+    public val TASK_SCHEDULING_POOL_ORPHANED: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-SCHED-001",
         propertyPrefixes = listOf("spring.task.scheduling.pool"),
         expectedConsumers = listOf(
@@ -150,7 +163,8 @@ object BuiltInRules {
         ignoreWhenAbsentFromReport = true,
     )
 
-    val JACKSON_MAPPER_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val JACKSON_MAPPER_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-JACKSON-001",
         propertyPrefixes = listOf("spring.jackson"),
         expectedConsumers = listOf(
@@ -162,7 +176,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val JACKSON2_BRIDGE_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val JACKSON2_BRIDGE_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-JACKSON-002",
         propertyPrefixes = listOf("spring.jackson2"),
         expectedConsumers = listOf(
@@ -173,7 +188,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val FLYWAY_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val FLYWAY_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-FLYWAY-001",
         propertyPrefixes = listOf("spring.flyway"),
         expectedConsumers = listOf(
@@ -185,7 +201,8 @@ object BuiltInRules {
         disabledWhenPropertyValues = mapOf("spring.flyway.enabled" to "false"),
     )
 
-    val LIQUIBASE_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val LIQUIBASE_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-LIQUIBASE-001",
         propertyPrefixes = listOf("spring.liquibase"),
         expectedConsumers = listOf(
@@ -197,7 +214,8 @@ object BuiltInRules {
         disabledWhenPropertyValues = mapOf("spring.liquibase.enabled" to "false"),
     )
 
-    val OAUTH2_RESOURCE_SERVER_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val OAUTH2_RESOURCE_SERVER_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-OAUTH2-001",
         propertyPrefixes = listOf(
             "spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
@@ -228,7 +246,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val OAUTH2_CLIENT_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val OAUTH2_CLIENT_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-OAUTH2-002",
         propertyPrefixes = listOf("spring.security.oauth2.client"),
         expectedConsumers = listOf(
@@ -241,7 +260,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val SSL_BUNDLES_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val SSL_BUNDLES_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-SSL-001",
         propertyPrefixes = listOf("spring.ssl.bundle", "server.ssl.bundle"),
         expectedConsumers = listOf(
@@ -252,7 +272,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val OBSERVABILITY_OTLP_TRACING_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val OBSERVABILITY_OTLP_TRACING_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-OBS-003",
         propertyPrefixes = listOf(
             "management.otlp.tracing",
@@ -276,7 +297,8 @@ object BuiltInRules {
         ),
     )
 
-    val OBSERVABILITY_OTLP_LOGGING_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val OBSERVABILITY_OTLP_LOGGING_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-OBS-004",
         propertyPrefixes = listOf(
             "management.otlp.logging",
@@ -299,7 +321,8 @@ object BuiltInRules {
         ),
     )
 
-    val HTTP_CLIENT_SETTINGS_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val HTTP_CLIENT_SETTINGS_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-HTTP-001",
         propertyPrefixes = listOf(
             "spring.http.clients",
@@ -317,7 +340,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val HTTP_CLIENT_IMPERATIVE_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val HTTP_CLIENT_IMPERATIVE_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-HTTP-002",
         propertyPrefixes = listOf(
             "spring.http.clients.imperative",
@@ -332,7 +356,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val HTTP_CLIENT_REACTIVE_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val HTTP_CLIENT_REACTIVE_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-HTTP-003",
         propertyPrefixes = listOf(
             "spring.http.clients.reactive",
@@ -347,7 +372,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val RESILIENCE4J_CIRCUIT_BREAKER_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val RESILIENCE4J_CIRCUIT_BREAKER_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-R4J-001",
         propertyPrefixes = listOf("resilience4j.circuitbreaker"),
         expectedConsumers = listOf(
@@ -360,7 +386,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val RESILIENCE4J_RETRY_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val RESILIENCE4J_RETRY_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-R4J-002",
         propertyPrefixes = listOf("resilience4j.retry"),
         expectedConsumers = listOf(
@@ -373,7 +400,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val RESILIENCE4J_RATE_LIMITER_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val RESILIENCE4J_RATE_LIMITER_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-R4J-003",
         propertyPrefixes = listOf("resilience4j.ratelimiter"),
         expectedConsumers = listOf(
@@ -386,7 +414,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val RESILIENCE4J_BULKHEAD_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val RESILIENCE4J_BULKHEAD_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-R4J-004",
         propertyPrefixes = listOf("resilience4j.bulkhead"),
         expectedConsumers = listOf(
@@ -399,7 +428,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val RESILIENCE4J_TIME_LIMITER_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val RESILIENCE4J_TIME_LIMITER_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-R4J-005",
         propertyPrefixes = listOf("resilience4j.timelimiter"),
         expectedConsumers = listOf(
@@ -412,7 +442,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val RESILIENCE4J_THREAD_POOL_BULKHEAD_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val RESILIENCE4J_THREAD_POOL_BULKHEAD_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-R4J-006",
         propertyPrefixes = listOf("resilience4j.thread-pool-bulkhead"),
         expectedConsumers = listOf(
@@ -425,7 +456,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val JPA_HIBERNATE_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val JPA_HIBERNATE_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-JPA-001",
         propertyPrefixes = listOf("spring.jpa"),
         expectedConsumers = listOf(
@@ -436,7 +468,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val DATA_REDIS_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val DATA_REDIS_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-REDIS-001",
         propertyPrefixes = listOf("spring.data.redis"),
         expectedConsumers = listOf(
@@ -450,7 +483,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val DATA_MONGODB_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val DATA_MONGODB_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-MONGO-001",
         propertyPrefixes = listOf("spring.mongodb", "spring.data.mongodb"),
         expectedConsumers = listOf(
@@ -462,7 +496,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val SPRING_SESSION_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val SPRING_SESSION_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-SESSION-001",
         propertyPrefixes = listOf("spring.session"),
         expectedConsumers = listOf(
@@ -487,7 +522,8 @@ object BuiltInRules {
         disabledWhenPropertyValues = mapOf("spring.session.store-type" to "none"),
     )
 
-    val QUARTZ_SCHEDULER_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val QUARTZ_SCHEDULER_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-QUARTZ-001",
         propertyPrefixes = listOf("spring.quartz"),
         expectedConsumers = listOf(
@@ -498,7 +534,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val QUARTZ_JDBC_STORE_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val QUARTZ_JDBC_STORE_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-QUARTZ-002",
         propertyPrefixes = listOf("spring.quartz.job-store-type", "spring.quartz.jdbc"),
         expectedConsumers = listOf(
@@ -510,7 +547,8 @@ object BuiltInRules {
         disabledWhenPropertyValues = mapOf("spring.quartz.job-store-type" to "memory"),
     )
 
-    val MAIL_SENDER_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val MAIL_SENDER_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-MAIL-001",
         propertyPrefixes = listOf("spring.mail"),
         expectedConsumers = listOf(
@@ -522,7 +560,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val GRAPHQL_AUTO_CONFIG_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val GRAPHQL_AUTO_CONFIG_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-GRAPHQL-001",
         propertyPrefixes = listOf("spring.graphql"),
         expectedConsumers = listOf(
@@ -533,7 +572,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val BATCH_AUTO_CONFIG_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val BATCH_AUTO_CONFIG_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-BATCH-001",
         propertyPrefixes = listOf("spring.batch"),
         expectedConsumers = listOf(
@@ -545,7 +585,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val BATCH_JDBC_STORE_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val BATCH_JDBC_STORE_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-BATCH-002",
         propertyPrefixes = listOf("spring.batch.jdbc"),
         expectedConsumers = listOf(
@@ -557,7 +598,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val JMS_LISTENER_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val JMS_LISTENER_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-JMS-001",
         propertyPrefixes = listOf("spring.jms.listener"),
         expectedConsumers = listOf(
@@ -568,7 +610,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val JMS_TEMPLATE_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val JMS_TEMPLATE_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-JMS-002",
         propertyPrefixes = listOf("spring.jms.template", "spring.jms.pub-sub-domain"),
         expectedConsumers = listOf(
@@ -580,7 +623,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val AMQP_10_CONNECTION_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val AMQP_10_CONNECTION_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-AMQP-002",
         propertyPrefixes = listOf("spring.amqp"),
         expectedConsumers = listOf(
@@ -591,7 +635,8 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
-    val AMQP_10_LISTENER_BACKOFF = PropertyConsumerRule(
+    @JvmField
+    public val AMQP_10_LISTENER_BACKOFF: PropertyConsumerRule = PropertyConsumerRule(
         id = "BT-AMQP-003",
         propertyPrefixes = listOf("spring.amqp.listener"),
         expectedConsumers = listOf(
@@ -603,7 +648,7 @@ object BuiltInRules {
     )
 
     @JvmStatic
-    fun defaults(): List<PropertyConsumerRule> = listOf(
+    public fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
         CACHE_REDIS_FALLBACK,
         DATASOURCE_HIKARI_BACKOFF,

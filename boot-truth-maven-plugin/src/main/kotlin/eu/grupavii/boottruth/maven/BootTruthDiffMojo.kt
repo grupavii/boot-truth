@@ -26,37 +26,37 @@ import java.nio.file.Path
     requiresProject = false,
     threadSafe = true,
 )
-class BootTruthDiffMojo : AbstractMojo() {
+public class BootTruthDiffMojo : AbstractMojo() {
 
     @field:Parameter(property = "bootTruth.baseline", required = true)
-    var baseline: File? = null
+    public var baseline: File? = null
 
     @field:Parameter(property = "bootTruth.target", required = true)
-    var target: File? = null
+    public var target: File? = null
 
     @field:Parameter(property = "bootTruth.format", defaultValue = "text")
-    var format: String = "text"
+    public var format: String = "text"
 
     @field:Parameter(property = "bootTruth.failOnRegression", defaultValue = "true")
-    var failOnRegression: Boolean = true
+    public var failOnRegression: Boolean = true
 
     @field:Parameter(property = "bootTruth.normalizeBoot3ToBoot4Packages", defaultValue = "true")
-    var normalizeBoot3ToBoot4Packages: Boolean = true
+    public var normalizeBoot3ToBoot4Packages: Boolean = true
 
     @field:Parameter(property = "bootTruth.ignorePatterns")
-    var ignorePatterns: List<String>? = null
+    public var ignorePatterns: List<String>? = null
 
     @field:Parameter(property = "bootTruth.ignoreFile")
-    var ignoreFile: File? = null
+    public var ignoreFile: File? = null
 
     @field:Parameter(property = "bootTruth.outputFile")
-    var outputFile: File? = null
+    public var outputFile: File? = null
 
     @field:Parameter(property = "bootTruth.skip", defaultValue = "false")
-    var skip: Boolean = false
+    public var skip: Boolean = false
 
     @field:Parameter(defaultValue = "\${project.basedir}", readonly = true)
-    var projectBaseDir: File? = null
+    public var projectBaseDir: File? = null
 
     @Throws(MojoExecutionException::class, MojoFailureException::class)
     override fun execute() {

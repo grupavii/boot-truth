@@ -2,7 +2,7 @@
 
 This roadmap tracks completed milestones and upcoming work for **BootTruth** (`eu.grupavii.boottruth`) on the path from core foundation to `v1.0.0`.
 
-> **Current status:** `v0.5.0` released to [Maven Central](https://central.sonatype.com/search?q=g:eu.grupavii.boottruth) — `v0.6.0` through `v0.9.0` completed on `main`, actively preparing `v1.0.0`.
+> **Current status:** `v0.5.0` released to [Maven Central](https://central.sonatype.com/search?q=g:eu.grupavii.boottruth) — `v0.6.0` through `v0.9.0` completed on `main`; preparing agentic remediation prompts & final API freeze before `v1.0.0`.
 > **Runtime scope:** BootTruth runtime modules (`boot-truth-core`, `boot-truth-junit`, `boot-truth-starter`) stay cleanly **Spring Boot 4.0+ native** (no legacy Boot 3 runtime compatibility layer). Spring Boot 3.x teams follow the zero-dependency Boot 3 baseline-capture guide in [`docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md`](docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md) and diff against Boot 4 using standalone `boot-truth-diff`.
 
 ---
@@ -126,18 +126,20 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ---
 
-## v0.9.0 — CI, Platform Parity, Auto-Fix & Core Modularization ✅
+## v0.9.0 — CI, Platform Parity, Auto-Fix, ABI Guard & CLI Distribution ✅
 
 - [x] New auto-remediation module (`boot-truth-autofix`) generating deterministic, opt-in patches (`--dry-run` / unified diff preview & `--apply`) from static project scans, `boot-truth-diff` reports, and `/actuator/boottruth` diagnostics (Boot 3 → 4 YAML/`.properties` key renames such as `spring.data.mongodb.*` → `spring.mongodb.*`, `spring.session.redis.*` → `spring.session.data.redis.*`, `spring.http.client.*` → `spring.http.clients.*`, `management.otlp.{tracing,logging}.*` → `management.opentelemetry.{tracing,logging}.export.otlp.*`, `spring.graphql.path` → `spring.graphql.http.path`, pinning `spring.cache.type`, and opt-in `--include-build-files` patches for missing Boot 4 modular starters)
 - [x] Add `fleet` mode and `--attestation-out` support to the reusable composite GitHub Action, `boot-truth-gradle-plugin` (`bootTruthFleetDiff`), and `boot-truth-maven-plugin` (`boot-truth:fleet-diff`)
 - [x] Modularize internal `*LiveCheckHelper` classes out of `BuiltInLiveChecks.kt` and fill remaining `boot-truth-core` unit test symmetry gaps
+- [x] Enable Kotlin `explicitApi()`, Kotlin ABI Validation (`checkKotlinAbi` with checked-in `.api` baselines across all 7 publishable modules), `@JvmField`/`@JvmStatic` ergonomics, fluent Java 21 `Builder` APIs, and pure Java 21 interop tests across every library module
+- [x] Configure `eu.grupavii.boottruth.diff` for the Gradle Plugin Portal (`com.gradle.plugin-publish`) and ship standalone CLI distribution channels: executable fat-JARs (`-all.jar` + `.sha256`), JBang catalog (`jbang-catalog.json` + `cli/`), and GitHub Release archives
 
 ---
 
-## v1.0.0 — Stable API & Extended Ecosystem 🎯
+## v1.0.0 — Agentic Remediation Prompts & Stable 1.0 Release 🎯
 
-- [ ] Finalize & freeze stable `1.0` public API across `boot-truth-core`, `boot-truth-junit`, `boot-truth-starter`, and `boot-truth-diff` (enable Kotlin `explicitApi()`, add `kotlinx-binary-compatibility-validator` `.api` baseline in CI, audit frozen `data class` constructors & additive evolution strategy, and add comprehensive Java 21 `@JvmStatic`/`@JvmOverloads` interop tests across all modules)
-- [ ] Publish `eu.grupavii.boottruth.diff` to the Gradle Plugin Portal and provide standalone CLI distribution channels (fat-JAR / JBang / GitHub Release archives)
+- [ ] Agentic remediation prompt & instruction pack generator in `boot-truth-autofix` for non-deterministic code-level traps (`ADVISORY_ONLY` back-offs, Boot 4 split exclusions, `@EnableBatchProcessing`, `LIVE-SCHED-002`, `BT-CLASSIC-001`, Gradle Version Catalogs, and `SKIPPED_CONFLICT` YAML/properties entries): deterministic read-only Java/Kotlin source-location scanner, prompt-injection-safe & secret-redacted Markdown/JSON briefs (`--format agent-prompt` / `--agent-prompt-out`), Spring Boot 4 refactor playbooks, anti-patterns, and executable verification commands
+- [ ] Final 1.0.0 public API audit & freeze across all 7 publishable modules (updating `.api` baselines after agentic remediation additions and cutting `v1.0.0` to Maven Central & Gradle Plugin Portal)
 
 ---
 

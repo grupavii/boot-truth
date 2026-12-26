@@ -1,0 +1,77 @@
+public abstract class eu/grupavii/boottruth/gradle/BootTruthDiffExtension {
+	public fun <init> ()V
+	public final fun fleet (Lorg/gradle/api/Action;)V
+	public abstract fun getBaseline ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getFailOnRegression ()Lorg/gradle/api/provider/Property;
+	public abstract fun getFleet ()Leu/grupavii/boottruth/gradle/BootTruthFleetDiffExtension;
+	public abstract fun getFormat ()Lorg/gradle/api/provider/Property;
+	public abstract fun getIgnoreFile ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getIgnorePatterns ()Lorg/gradle/api/provider/ListProperty;
+	public abstract fun getNormalizeBoot3ToBoot4Packages ()Lorg/gradle/api/provider/Property;
+	public abstract fun getOutputFile ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getTarget ()Lorg/gradle/api/file/RegularFileProperty;
+}
+
+public final class eu/grupavii/boottruth/gradle/BootTruthDiffPlugin : org/gradle/api/Plugin {
+	public static final field Companion Leu/grupavii/boottruth/gradle/BootTruthDiffPlugin$Companion;
+	public static final field EXTENSION_NAME Ljava/lang/String;
+	public static final field FLEET_TASK_NAME Ljava/lang/String;
+	public static final field TASK_NAME Ljava/lang/String;
+	public fun <init> ()V
+	public synthetic fun apply (Ljava/lang/Object;)V
+	public fun apply (Lorg/gradle/api/Project;)V
+}
+
+public final class eu/grupavii/boottruth/gradle/BootTruthDiffPlugin$Companion {
+}
+
+public abstract class eu/grupavii/boottruth/gradle/BootTruthDiffTask : org/gradle/api/DefaultTask {
+	public fun <init> ()V
+	public final fun diff ()V
+	public abstract fun getBaseline ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getFailOnRegression ()Lorg/gradle/api/provider/Property;
+	public abstract fun getFormat ()Lorg/gradle/api/provider/Property;
+	public abstract fun getIgnoreFile ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getIgnorePatterns ()Lorg/gradle/api/provider/ListProperty;
+	public abstract fun getNormalizeBoot3ToBoot4Packages ()Lorg/gradle/api/provider/Property;
+	public abstract fun getOutputFile ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getProjectDirectory ()Lorg/gradle/api/file/DirectoryProperty;
+	public abstract fun getTarget ()Lorg/gradle/api/file/RegularFileProperty;
+}
+
+public abstract class eu/grupavii/boottruth/gradle/BootTruthFleetDiffExtension {
+	public fun <init> ()V
+	public abstract fun getAttestationOutputFile ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getBaselineDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public abstract fun getBaselineLabel ()Lorg/gradle/api/provider/Property;
+	public abstract fun getFailOnRegression ()Lorg/gradle/api/provider/Property;
+	public abstract fun getFleetName ()Lorg/gradle/api/provider/Property;
+	public abstract fun getFormat ()Lorg/gradle/api/provider/Property;
+	public abstract fun getIgnoreFile ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getIgnorePatterns ()Lorg/gradle/api/provider/ListProperty;
+	public abstract fun getManifest ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getNormalizeBoot3ToBoot4Packages ()Lorg/gradle/api/provider/Property;
+	public abstract fun getOutputFile ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getTargetDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public abstract fun getTargetLabel ()Lorg/gradle/api/provider/Property;
+}
+
+public abstract class eu/grupavii/boottruth/gradle/BootTruthFleetDiffTask : org/gradle/api/DefaultTask {
+	public fun <init> ()V
+	public final fun diffFleet ()V
+	public abstract fun getAttestationOutputFile ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getBaselineDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public abstract fun getBaselineLabel ()Lorg/gradle/api/provider/Property;
+	public abstract fun getFailOnRegression ()Lorg/gradle/api/provider/Property;
+	public abstract fun getFleetName ()Lorg/gradle/api/provider/Property;
+	public abstract fun getFormat ()Lorg/gradle/api/provider/Property;
+	public abstract fun getIgnoreFile ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getIgnorePatterns ()Lorg/gradle/api/provider/ListProperty;
+	public abstract fun getManifest ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getNormalizeBoot3ToBoot4Packages ()Lorg/gradle/api/provider/Property;
+	public abstract fun getOutputFile ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getProjectDirectory ()Lorg/gradle/api/file/DirectoryProperty;
+	public abstract fun getTargetDir ()Lorg/gradle/api/file/DirectoryProperty;
+	public abstract fun getTargetLabel ()Lorg/gradle/api/provider/Property;
+}
+

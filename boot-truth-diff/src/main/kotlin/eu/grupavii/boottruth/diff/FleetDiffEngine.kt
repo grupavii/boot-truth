@@ -12,7 +12,7 @@ import java.util.HexFormat
 import kotlin.io.path.extension
 import kotlin.io.path.nameWithoutExtension
 
-enum class FleetServiceStatus {
+public enum class FleetServiceStatus {
     CLEAN,
     DRIFT_DETECTED,
     MISSING_TARGET,
@@ -20,134 +20,135 @@ enum class FleetServiceStatus {
     ERROR,
 }
 
-data class FleetServiceSpec(
-    val name: String,
-    val baselinePath: Path?,
-    val targetPath: Path?,
-    val team: String? = null,
-    val ignorePatterns: List<String> = emptyList(),
-    val ignoreFile: Path? = null,
+public data class FleetServiceSpec @JvmOverloads constructor(
+    public val name: String,
+    public val baselinePath: Path?,
+    public val targetPath: Path?,
+    public val team: String? = null,
+    public val ignorePatterns: List<String> = emptyList(),
+    public val ignoreFile: Path? = null,
 )
 
-data class FleetManifest(
-    val fleetName: String = "default-fleet",
-    val baselineLabel: String = "baseline",
-    val targetLabel: String = "target",
-    val services: List<FleetServiceSpec>,
+public data class FleetManifest @JvmOverloads constructor(
+    public val fleetName: String = "default-fleet",
+    public val baselineLabel: String = "baseline",
+    public val targetLabel: String = "target",
+    public val services: List<FleetServiceSpec>,
 )
 
-data class FleetServiceResult(
-    val serviceName: String,
-    val team: String? = null,
-    val status: FleetServiceStatus,
-    val baselinePath: String? = null,
-    val targetPath: String? = null,
-    val baselineSha256: String? = null,
-    val targetSha256: String? = null,
-    val diff: ConditionsDiffReport? = null,
-    val errorMessage: String? = null,
+public data class FleetServiceResult @JvmOverloads constructor(
+    public val serviceName: String,
+    public val team: String? = null,
+    public val status: FleetServiceStatus,
+    public val baselinePath: String? = null,
+    public val targetPath: String? = null,
+    public val baselineSha256: String? = null,
+    public val targetSha256: String? = null,
+    public val diff: ConditionsDiffReport? = null,
+    public val errorMessage: String? = null,
 ) {
-    val hasRegressions: Boolean
+    public val hasRegressions: Boolean
         get() = status == FleetServiceStatus.DRIFT_DETECTED ||
             status == FleetServiceStatus.MISSING_TARGET ||
             status == FleetServiceStatus.ERROR
 }
 
-data class FleetSummary(
-    val totalServices: Int,
-    val cleanServices: Int,
-    val driftedServices: Int,
-    val missingTargetServices: Int,
-    val newServices: Int,
-    val errorServices: Int,
-    val totalRegressions: Int,
-    val totalDisappeared: Int,
-    val totalSplitWarnings: Int,
-    val totalNewlyActivated: Int,
-    val totalNewlyAdded: Int,
-    val totalSuppressed: Int,
+public data class FleetSummary(
+    public val totalServices: Int,
+    public val cleanServices: Int,
+    public val driftedServices: Int,
+    public val missingTargetServices: Int,
+    public val newServices: Int,
+    public val errorServices: Int,
+    public val totalRegressions: Int,
+    public val totalDisappeared: Int,
+    public val totalSplitWarnings: Int,
+    public val totalNewlyActivated: Int,
+    public val totalNewlyAdded: Int,
+    public val totalSuppressed: Int,
 )
 
-data class FleetHotspot(
-    val source: String,
-    val kind: DriftKind,
-    val affectedServices: List<String>,
-    val starterHint: String? = null,
+public data class FleetHotspot @JvmOverloads constructor(
+    public val source: String,
+    public val kind: DriftKind,
+    public val affectedServices: List<String>,
+    public val starterHint: String? = null,
 )
 
-data class FleetDiffReport(
-    val schemaVersion: String = "1.0",
-    val fleetName: String,
-    val baselineLabel: String,
-    val targetLabel: String,
-    val generatedAt: String,
-    val toolVersion: String,
-    val normalizeBoot3ToBoot4Packages: Boolean,
-    val verdict: String,
-    val summary: FleetSummary,
-    val hotspots: List<FleetHotspot>,
-    val services: List<FleetServiceResult>,
+public data class FleetDiffReport(
+    public val schemaVersion: String = "1.0",
+    public val fleetName: String,
+    public val baselineLabel: String,
+    public val targetLabel: String,
+    public val generatedAt: String,
+    public val toolVersion: String,
+    public val normalizeBoot3ToBoot4Packages: Boolean,
+    public val verdict: String,
+    public val summary: FleetSummary,
+    public val hotspots: List<FleetHotspot>,
+    public val services: List<FleetServiceResult>,
 ) {
-    val hasRegressions: Boolean
+    public val hasRegressions: Boolean
         get() = summary.driftedServices > 0 || summary.missingTargetServices > 0 || summary.errorServices > 0
 }
 
-data class FleetAttestationServiceRecord(
-    val serviceName: String,
-    val team: String? = null,
-    val status: FleetServiceStatus,
-    val baselinePath: String? = null,
-    val baselineSha256: String? = null,
-    val targetPath: String? = null,
-    val targetSha256: String? = null,
-    val regressionCount: Int,
-    val disappearedCount: Int,
-    val splitWarningCount: Int,
-    val newlyActivatedCount: Int,
-    val newlyAddedCount: Int,
-    val suppressedCount: Int,
-    val errorMessage: String? = null,
-    val diff: ConditionsDiffReport? = null,
+public data class FleetAttestationServiceRecord(
+    public val serviceName: String,
+    public val team: String? = null,
+    public val status: FleetServiceStatus,
+    public val baselinePath: String? = null,
+    public val baselineSha256: String? = null,
+    public val targetPath: String? = null,
+    public val targetSha256: String? = null,
+    public val regressionCount: Int,
+    public val disappearedCount: Int,
+    public val splitWarningCount: Int,
+    public val newlyActivatedCount: Int,
+    public val newlyAddedCount: Int,
+    public val suppressedCount: Int,
+    public val errorMessage: String? = null,
+    public val diff: ConditionsDiffReport? = null,
 )
 
-data class FleetAttestationPayload(
-    val schemaVersion: String = "1.0",
-    val predicateType: String = ATTESTATION_PREDICATE_TYPE,
-    val fleetName: String,
-    val baselineLabel: String,
-    val targetLabel: String,
-    val generatedAt: String,
-    val toolVersion: String,
-    val normalizeBoot3ToBoot4Packages: Boolean,
-    val verdict: String,
-    val summary: FleetSummary,
-    val hotspots: List<FleetHotspot>,
-    val services: List<FleetAttestationServiceRecord>,
+public data class FleetAttestationPayload(
+    public val schemaVersion: String = "1.0",
+    public val predicateType: String = ATTESTATION_PREDICATE_TYPE,
+    public val fleetName: String,
+    public val baselineLabel: String,
+    public val targetLabel: String,
+    public val generatedAt: String,
+    public val toolVersion: String,
+    public val normalizeBoot3ToBoot4Packages: Boolean,
+    public val verdict: String,
+    public val summary: FleetSummary,
+    public val hotspots: List<FleetHotspot>,
+    public val services: List<FleetAttestationServiceRecord>,
 ) {
-    companion object {
-        const val ATTESTATION_PREDICATE_TYPE: String = "https://grupavii.eu/boottruth/fleet-attestation/v1"
+    public companion object {
+        public const val ATTESTATION_PREDICATE_TYPE: String = "https://grupavii.eu/boottruth/fleet-attestation/v1"
     }
 }
 
-data class FleetAttestationDocument(
-    val schemaVersion: String,
-    val predicateType: String,
-    val reportSha256: String,
-    val payload: FleetAttestationPayload,
+public data class FleetAttestationDocument(
+    public val schemaVersion: String,
+    public val predicateType: String,
+    public val reportSha256: String,
+    public val payload: FleetAttestationPayload,
 )
 
 /**
  * Multi-service `/actuator/conditions` fleet diff aggregator for platform teams
  * running staging -> prod drift checks or Spring Boot 3 -> 4 fleet cutover gates.
  */
-class FleetDiffEngine @JvmOverloads constructor(
+public class FleetDiffEngine @JvmOverloads constructor(
     private val normalizeBoot3ToBoot4Packages: Boolean = true,
     private val globalIgnoreRules: DriftIgnoreRules = DriftIgnoreRules.EMPTY,
     private val clock: Clock = Clock.systemUTC(),
     private val parser: ActuatorConditionsParser = ActuatorConditionsParser(),
 ) {
 
-    fun diffDirectories(
+    @JvmOverloads
+    public fun diffDirectories(
         baselineDir: Path,
         targetDir: Path,
         fleetName: String = "default-fleet",
@@ -177,7 +178,7 @@ class FleetDiffEngine @JvmOverloads constructor(
     }
 
     @JvmOverloads
-    fun diffManifest(
+    public fun diffManifest(
         manifestPath: Path,
         fleetNameOverride: String? = null,
         baselineLabelOverride: String? = null,
@@ -193,7 +194,8 @@ class FleetDiffEngine @JvmOverloads constructor(
         )
     }
 
-    fun diffServices(
+    @JvmOverloads
+    public fun diffServices(
         specs: List<FleetServiceSpec>,
         fleetName: String = "default-fleet",
         baselineLabel: String = "baseline",
@@ -458,13 +460,13 @@ class FleetDiffEngine @JvmOverloads constructor(
         return result
     }
 
-    companion object {
+    public companion object {
         private const val MAX_MANIFEST_BYTES: Long = 5L * 1024L * 1024L
         private const val MAX_SNAPSHOT_BYTES: Long = 50L * 1024L * 1024L
 
         @JvmStatic
         @JvmOverloads
-        fun parseManifest(
+        public fun parseManifest(
             manifestPath: Path,
             objectMapper: ObjectMapper = ObjectMapper(),
             allowExternalPaths: Boolean = false,
@@ -530,7 +532,8 @@ class FleetDiffEngine @JvmOverloads constructor(
         }
 
         @JvmStatic
-        fun buildAttestation(
+        @JvmOverloads
+        public fun buildAttestation(
             report: FleetDiffReport,
             objectMapper: ObjectMapper = ObjectMapper(),
         ): FleetAttestationDocument {

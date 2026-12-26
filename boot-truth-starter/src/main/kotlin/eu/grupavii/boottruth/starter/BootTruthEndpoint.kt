@@ -32,7 +32,7 @@ import java.util.concurrent.atomic.AtomicReference
  * for applications that do not include `spring-boot-starter-actuator`).
  */
 @Endpoint(id = "boottruth", defaultAccess = Access.READ_ONLY)
-class BootTruthEndpoint(
+public class BootTruthEndpoint(
     private val context: ConfigurableApplicationContext,
     private val guard: OrphanedPropertyGuard,
     private val liveVerifier: LivePropertyVerifier,
@@ -49,7 +49,7 @@ class BootTruthEndpoint(
     private val cachedDescriptors = ConcurrentHashMap<Boolean, CachedEntry>()
 
     @ReadOperation
-    fun diagnostics(includeLiveVerification: @Nullable Boolean? = null): BootTruthDiagnosticsDescriptor {
+    public fun diagnostics(includeLiveVerification: @Nullable Boolean? = null): BootTruthDiagnosticsDescriptor {
         val requestedLive = includeLiveVerification ?: properties.liveVerification.enabled
         val runLiveVerification = if (requestedLive && !properties.liveVerification.enabled && !properties.endpoint.allowLiveOverride) {
             false
@@ -206,73 +206,73 @@ class BootTruthEndpoint(
             location = SensitiveValueSanitizer.sanitizeClasspathLocation(artifact.location),
         )
 
-    data class BootTruthDiagnosticsDescriptor(
-        val status: String,
-        val mode: String,
-        val evaluatedAt: Instant,
-        val summary: DiagnosticsSummary,
-        val orphanedProperties: OrphanedPropertiesSection,
-        val liveVerification: LiveVerificationSection,
-        val classicBridge: ClassicBridgeSection,
+    public data class BootTruthDiagnosticsDescriptor(
+        public val status: String,
+        public val mode: String,
+        public val evaluatedAt: Instant,
+        public val summary: DiagnosticsSummary,
+        public val orphanedProperties: OrphanedPropertiesSection,
+        public val liveVerification: LiveVerificationSection,
+        public val classicBridge: ClassicBridgeSection,
     ) : OperationResponseBody
 
-    data class DiagnosticsSummary(
-        val totalViolations: Int,
-        val errorCount: Int,
-        val warningCount: Int,
-        val evaluatedRules: Int,
-        val evaluatedLiveChecks: Int,
-        val classicBridgeArtifacts: Int,
+    public data class DiagnosticsSummary(
+        public val totalViolations: Int,
+        public val errorCount: Int,
+        public val warningCount: Int,
+        public val evaluatedRules: Int,
+        public val evaluatedLiveChecks: Int,
+        public val classicBridgeArtifacts: Int,
     )
 
-    data class OrphanedPropertiesSection(
-        val evaluatedRules: Int,
-        val violationCount: Int,
-        val violations: List<OrphanedPropertyViolationView>,
+    public data class OrphanedPropertiesSection(
+        public val evaluatedRules: Int,
+        public val violationCount: Int,
+        public val violations: List<OrphanedPropertyViolationView>,
     )
 
-    data class OrphanedPropertyViolationView(
-        val ruleId: String,
-        val severity: String,
-        val description: String,
-        val configuredProperties: List<String>,
-        val expectedConsumers: List<String>,
-        val consumerStatus: String,
-        val unmetReasons: List<String>,
-        val remediation: String,
+    public data class OrphanedPropertyViolationView(
+        public val ruleId: String,
+        public val severity: String,
+        public val description: String,
+        public val configuredProperties: List<String>,
+        public val expectedConsumers: List<String>,
+        public val consumerStatus: String,
+        public val unmetReasons: List<String>,
+        public val remediation: String,
     )
 
-    data class LiveVerificationSection(
-        val enabled: Boolean,
-        val evaluatedChecks: Int,
-        val violationCount: Int,
-        val violations: List<LiveVerificationViolationView>,
+    public data class LiveVerificationSection(
+        public val enabled: Boolean,
+        public val evaluatedChecks: Int,
+        public val violationCount: Int,
+        public val violations: List<LiveVerificationViolationView>,
     )
 
-    data class LiveVerificationViolationView(
-        val checkId: String,
-        val severity: String,
-        val propertyKey: String,
-        val expectedValue: String,
-        val actualValue: String,
-        val beanName: String?,
-        val description: String,
-        val remediation: String,
+    public data class LiveVerificationViolationView(
+        public val checkId: String,
+        public val severity: String,
+        public val propertyKey: String,
+        public val expectedValue: String,
+        public val actualValue: String,
+        public val beanName: String?,
+        public val description: String,
+        public val remediation: String,
     )
 
-    data class ClassicBridgeSection(
-        val enabled: Boolean,
-        val severity: String,
-        val detectedCount: Int,
-        val artifacts: List<ClassicBridgeArtifactView>,
+    public data class ClassicBridgeSection(
+        public val enabled: Boolean,
+        public val severity: String,
+        public val detectedCount: Int,
+        public val artifacts: List<ClassicBridgeArtifactView>,
     )
 
-    data class ClassicBridgeArtifactView(
-        val artifactId: String,
-        val coordinates: String,
-        val automaticModuleName: String,
-        val version: String?,
-        val kind: String,
-        val location: String,
+    public data class ClassicBridgeArtifactView(
+        public val artifactId: String,
+        public val coordinates: String,
+        public val automaticModuleName: String,
+        public val version: String?,
+        public val kind: String,
+        public val location: String,
     )
 }
