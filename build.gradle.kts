@@ -17,6 +17,7 @@ val publishableModuleDescriptions = mapOf(
     "boot-truth-junit" to "Fluent JUnit 5 & AssertJ infrastructure contract assertions for Spring Boot tests.",
     "boot-truth-starter" to "Opt-in Spring Boot 4 auto-configuration starter verifying orphaned properties and live bean state at startup.",
     "boot-truth-diff" to "Standalone zero-Spring /actuator/conditions JSON snapshot diff engine and CLI for Spring Boot 3 to 4 upgrades.",
+    "boot-truth-autofix" to "Standalone zero-Spring deterministic, format-preserving auto-remediation engine and CLI for Spring Boot 3 to 4 config and starter traps.",
     "boot-truth-gradle-plugin" to "Gradle plugin (eu.grupavii.boottruth.diff) for running /actuator/conditions drift checks in Gradle builds.",
     "boot-truth-maven-plugin" to "Maven plugin (boot-truth:diff) for running /actuator/conditions drift checks in Maven verify builds.",
 )

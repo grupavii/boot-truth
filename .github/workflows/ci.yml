@@ -62,3 +62,7 @@ jobs:
           set -e
           test "$FLEET_STATUS" -eq 2
           grep -q '"reportSha256"' "${TMP_DIR}/fleet-attestation.json"
+
+          ./gradlew :boot-truth-autofix:installDist --quiet
+          AUTOFIX_CLI="./boot-truth-autofix/build/install/boot-truth-autofix/bin/boot-truth-autofix"
+          "$AUTOFIX_CLI" --list-recipes | grep -q "FIX-MONGO-001"

@@ -128,9 +128,9 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ## v0.9.0 — CI, Platform Parity, Auto-Fix & Core Modularization 🚧
 
-- [ ] New auto-remediation module (`boot-truth-autofix`) generating deterministic, opt-in patches (`--dry-run` / unified diff preview & apply) from detected BootTruth traps and `boot-truth-diff` reports (e.g., Boot 3 → 4 YAML key renames such as `spring.data.mongodb.*` → `spring.mongodb.*`, `spring.session.redis.*` → `spring.session.data.redis.*`, `spring.http.client.*` → `spring.http.clients.*`, `management.otlp.{tracing,logging}.*` → `management.opentelemetry.{tracing,logging}.export.otlp.*`, pinning `spring.cache.type`, and suggesting/patching missing Boot 4 modular starters)
+- [x] New auto-remediation module (`boot-truth-autofix`) generating deterministic, opt-in patches (`--dry-run` / unified diff preview & `--apply`) from static project scans, `boot-truth-diff` reports, and `/actuator/boottruth` diagnostics (Boot 3 → 4 YAML/`.properties` key renames such as `spring.data.mongodb.*` → `spring.mongodb.*`, `spring.session.redis.*` → `spring.session.data.redis.*`, `spring.http.client.*` → `spring.http.clients.*`, `management.otlp.{tracing,logging}.*` → `management.opentelemetry.{tracing,logging}.export.otlp.*`, `spring.graphql.path` → `spring.graphql.http.path`, pinning `spring.cache.type`, and opt-in `--include-build-files` patches for missing Boot 4 modular starters)
 - [ ] Add `fleet` mode and `--attestation-out` support to the reusable composite GitHub Action, `boot-truth-gradle-plugin`, and `boot-truth-maven-plugin`
-- [ ] Modularize internal `*LiveCheckHelper` classes out of `BuiltInLiveChecks.kt` and fill remaining `boot-truth-core` unit test symmetry gaps
+- [x] Modularize internal `*LiveCheckHelper` classes out of `BuiltInLiveChecks.kt` and fill remaining `boot-truth-core` unit test symmetry gaps
 
 ---
 
