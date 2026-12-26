@@ -30,7 +30,7 @@ import java.util.Properties
 import java.util.function.Supplier
 import javax.sql.DataSource
 
-class Pre090HardeningAndSymmetryTest {
+class GuardAndLiveVerifierHardeningTest {
 
     private class DummyCondition : SpringBootCondition() {
         override fun getMatchOutcome(context: ConditionContext, metadata: AnnotatedTypeMetadata): ConditionOutcome =
