@@ -128,6 +128,10 @@
         { "value": "BT-GRAPHQL-001", "description": "spring.graphql.* orphaned (missing spring-boot-starter-graphql, missing .graphqls schema files, or custom GraphQlSource back-off)." },
         { "value": "BT-BATCH-001", "description": "spring.batch.* orphaned (missing spring-boot-starter-batch or @EnableBatchProcessing / DefaultBatchConfiguration disabling BatchAutoConfiguration)." },
         { "value": "BT-BATCH-002", "description": "spring.batch.jdbc.* orphaned (missing Boot 4 spring-boot-starter-batch-jdbc, missing DataSource/TransactionManager, or @EnableBatchProcessing silently reverting to ResourcelessJobRepository)." },
+        { "value": "BT-JMS-001", "description": "spring.jms.listener.* orphaned (missing spring-boot-starter-jms, missing ConnectionFactory, or custom jmsListenerContainerFactory back-off)." },
+        { "value": "BT-JMS-002", "description": "spring.jms.template.* / spring.jms.pub-sub-domain orphaned (missing spring-boot-starter-jms, missing ConnectionFactory, or custom JmsTemplate back-off)." },
+        { "value": "BT-AMQP-002", "description": "Spring Boot 4.2 AMQP 1.0 spring.amqp.* orphaned (missing spring-boot-starter-amqp or custom AmqpConnectionFactory back-off)." },
+        { "value": "BT-AMQP-003", "description": "Spring Boot 4.2 AMQP 1.0 spring.amqp.listener.* orphaned (missing spring-boot-starter-amqp or custom amqpMessageListenerContainerFactory back-off)." },
         { "value": "BT-CLASSIC-001", "description": "Spring Boot 4 classic migration bridge JARs detected on classpath." }
       ]
     },
@@ -161,7 +165,9 @@
         { "value": "LIVE-QUARTZ-001", "description": "Verify live Quartz Scheduler presence, scheduler-name, JDBC vs. RAMJobStore persistence, clustering, threadPool threadCount, and auto-startup." },
         { "value": "LIVE-MAIL-001", "description": "Verify live JavaMailSenderImpl presence, host, port, username, protocol, encoding, TLS/SSL bundle wiring, and spring.mail.properties.* settings." },
         { "value": "LIVE-GRAPHQL-001", "description": "Verify live GraphQlSource, Servlet/WebFlux/WebSocket/RSocket handler wiring, Boot 3 spring.graphql.path drift, and schema introspection disablement." },
-        { "value": "LIVE-BATCH-001", "description": "Verify live JobRepository presence, non-ResourcelessJobRepository JDBC persistence when spring.batch.jdbc.* is configured, and JobLauncherApplicationRunner parity." }
+        { "value": "LIVE-BATCH-001", "description": "Verify live JobRepository presence, non-ResourcelessJobRepository JDBC persistence when spring.batch.jdbc.* is configured, and JobLauncherApplicationRunner parity." },
+        { "value": "LIVE-JMS-001", "description": "Verify live JmsTemplate (destination, timeouts, QoS, pub-sub-domain) and DefaultJmsListenerContainerFactory (concurrency, max-messages-per-task, auto-startup)." },
+        { "value": "LIVE-AMQP-002", "description": "Verify live Spring Boot 4.2 AMQP 1.0 AmqpConnectionFactory, AmqpClient, and AmqpMessageListenerContainerFactory auto-startup." }
       ]
     }
   ]

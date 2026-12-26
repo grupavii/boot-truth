@@ -549,6 +549,51 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
+    val JMS_LISTENER_BACKOFF = PropertyConsumerRule(
+        id = "BT-JMS-001",
+        propertyPrefixes = listOf("spring.jms.listener"),
+        expectedConsumers = listOf(
+            "JmsAnnotationDrivenConfiguration#jmsListenerContainerFactory",
+        ),
+        description = "spring.jms.listener.* properties are configured, but Spring Boot's JmsAnnotationDrivenConfiguration#jmsListenerContainerFactory did not match (commonly triggered by omitting spring-boot-starter-jms, missing a jakarta.jms.ConnectionFactory bean, or defining a bare custom @Bean jmsListenerContainerFactory that silently ignores concurrency, auto-startup, receive-timeout, and pub-sub settings).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-jms (plus broker starter such as spring-boot-starter-artemis or spring-boot-starter-activemq), and inject DefaultJmsListenerContainerFactoryConfigurer instead of constructing a bare DefaultJmsListenerContainerFactory bean.",
+        severity = RuleSeverity.ERROR,
+    )
+
+    val JMS_TEMPLATE_BACKOFF = PropertyConsumerRule(
+        id = "BT-JMS-002",
+        propertyPrefixes = listOf("spring.jms.template", "spring.jms.pub-sub-domain"),
+        expectedConsumers = listOf(
+            "JmsClientConfigurations\$JmsTemplateConfiguration#jmsTemplate",
+            "JmsAutoConfiguration\$JmsTemplateConfiguration#jmsTemplate",
+        ),
+        description = "spring.jms.template.* or spring.jms.pub-sub-domain properties are configured, but Spring Boot's JmsTemplate auto-configuration did not match (commonly triggered by omitting spring-boot-starter-jms, missing a jakarta.jms.ConnectionFactory bean, or defining a bare custom @Bean JmsTemplate that silently drops receive-timeout, delivery-delay, QoS, and pub-sub-domain settings).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-jms, ensure a ConnectionFactory bean is present, and avoid shadowing Boot's auto-configured JmsTemplate bean (or mark auxiliary JmsTemplate beans with @Bean(defaultCandidate = false)).",
+        severity = RuleSeverity.ERROR,
+    )
+
+    val AMQP_10_CONNECTION_BACKOFF = PropertyConsumerRule(
+        id = "BT-AMQP-002",
+        propertyPrefixes = listOf("spring.amqp"),
+        expectedConsumers = listOf(
+            "AmqpAutoConfiguration\$AmqpConnectionFactoryConfiguration#amqpConnectionFactory",
+        ),
+        description = "Spring Boot 4.2 AMQP 1.0 properties (spring.amqp.*) are configured, but AmqpAutoConfiguration.AmqpConnectionFactoryConfiguration#amqpConnectionFactory did not match (commonly triggered by omitting spring-boot-starter-amqp, confusing RabbitMQ 0-9-1 spring-boot-starter-rabbitmq with AMQP 1.0 spring-boot-starter-amqp, or defining a custom @Bean AmqpConnectionFactory).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-amqp (for AMQP 1.0 under spring.amqp.* in Spring Boot 4.2+), and customize connections via ConnectionOptionsCustomizer instead of replacing AmqpConnectionFactory.",
+        severity = RuleSeverity.ERROR,
+    )
+
+    val AMQP_10_LISTENER_BACKOFF = PropertyConsumerRule(
+        id = "BT-AMQP-003",
+        propertyPrefixes = listOf("spring.amqp.listener"),
+        expectedConsumers = listOf(
+            "AmqpAnnotationDrivenConfiguration#amqpMessageListenerContainerFactory",
+        ),
+        description = "Spring Boot 4.2 AMQP 1.0 listener properties (spring.amqp.listener.*) are configured, but AmqpAnnotationDrivenConfiguration#amqpMessageListenerContainerFactory did not match (commonly triggered by missing spring-boot-starter-amqp or a bare custom @Bean amqpMessageListenerContainerFactory silently dropping concurrency, initial-credits, auto-startup, and Virtual Threads).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-amqp and inject AmqpMessageListenerContainerFactoryConfigurer instead of constructing a bare AmqpMessageListenerContainerFactory bean.",
+        severity = RuleSeverity.ERROR,
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -592,5 +637,9 @@ object BuiltInRules {
         GRAPHQL_AUTO_CONFIG_BACKOFF,
         BATCH_AUTO_CONFIG_BACKOFF,
         BATCH_JDBC_STORE_BACKOFF,
+        JMS_LISTENER_BACKOFF,
+        JMS_TEMPLATE_BACKOFF,
+        AMQP_10_CONNECTION_BACKOFF,
+        AMQP_10_LISTENER_BACKOFF,
     )
 }

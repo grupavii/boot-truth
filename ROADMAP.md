@@ -2,7 +2,7 @@
 
 This roadmap tracks completed milestones and upcoming work for **BootTruth** (`eu.grupavii.boottruth`) on the path from core foundation to `v1.0.0`.
 
-> **Current status:** `v0.5.0` released to [Maven Central](https://central.sonatype.com/search?q=g:eu.grupavii.boottruth) — `v0.6.0` & `v0.7.0` completed on `main`, actively building `v0.8.0` on the path to `v1.0.0`.
+> **Current status:** `v0.5.0` released to [Maven Central](https://central.sonatype.com/search?q=g:eu.grupavii.boottruth) — `v0.6.0`, `v0.7.0`, and `v0.8.0` completed on `main`, actively preparing `v0.9.0` on the path to `v1.0.0`.
 > **Runtime scope:** BootTruth runtime modules (`boot-truth-core`, `boot-truth-junit`, `boot-truth-starter`) stay cleanly **Spring Boot 4.0+ native** (no legacy Boot 3 runtime compatibility layer). Spring Boot 3.x teams follow the zero-dependency Boot 3 baseline-capture guide in [`docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md`](docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md) and diff against Boot 4 using standalone `boot-truth-diff`.
 
 ---
@@ -116,17 +116,17 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ---
 
-## v0.8.0 — Extended Spring Boot 4 Starters Pack 🚧
+## v0.8.0 — Extended Spring Boot 4 Starters Pack ✅
 
 - [x] Quartz Scheduler (`spring.quartz.*`) rules & live check (`BT-QUARTZ-001`, `BT-QUARTZ-002`, `LIVE-QUARTZ-001`) catching missing `spring-boot-starter-quartz`, custom `SchedulerFactoryBean`, or JDBC job-store back-off silently reverting to `RAMJobStore`
 - [x] JavaMail (`spring.mail.*`) rule & live check (`BT-MAIL-001`, `LIVE-MAIL-001`) catching missing `spring-boot-starter-mail` or custom `JavaMailSender` dropping host/port/TLS properties
 - [x] Spring GraphQL (`spring.graphql.*`) rule & live check (`BT-GRAPHQL-001`, `LIVE-GRAPHQL-001`) catching missing `spring-boot-starter-graphql` or Servlet vs. WebFlux transport back-off
 - [x] Spring Batch (`spring.batch.*`, `spring.batch.jdbc.*`) rules & live check (`BT-BATCH-001`, `BT-BATCH-002`, `LIVE-BATCH-001`) catching missing `spring-boot-starter-batch` / `spring-boot-starter-batch-jdbc` (silent `ResourcelessJobRepository` fallback) or `@EnableBatchProcessing` unexpectedly disabling Boot's `BatchAutoConfiguration` & job execution
-- [ ] JMS & Spring Boot 4.2 AMQP 1.0 (`spring.jms.*`, `spring.amqp.*`) rules & live checks (`BT-JMS-001`, `BT-AMQP-002`) catching missing modular starters and custom connection/listener factory back-off
+- [x] JMS & Spring Boot 4.2 AMQP 1.0 (`spring.jms.*`, `spring.amqp.*`) rules & live checks (`BT-JMS-001`, `BT-JMS-002`, `BT-AMQP-002`, `BT-AMQP-003`, `LIVE-JMS-001`, `LIVE-AMQP-002`) catching missing modular starters and custom connection/listener/template factory back-offs
 
 ---
 
-## v0.9.0 — CI, Platform Parity, Auto-Fix & Core Modularization 🗓️
+## v0.9.0 — CI, Platform Parity, Auto-Fix & Core Modularization 🚧
 
 - [ ] New auto-remediation module (`boot-truth-autofix`) generating deterministic, opt-in patches (`--dry-run` / unified diff preview & apply) from detected BootTruth traps and `boot-truth-diff` reports (e.g., Boot 3 → 4 YAML key renames such as `spring.data.mongodb.*` → `spring.mongodb.*`, `spring.session.redis.*` → `spring.session.data.redis.*`, `spring.http.client.*` → `spring.http.clients.*`, `management.otlp.{tracing,logging}.*` → `management.opentelemetry.{tracing,logging}.export.otlp.*`, pinning `spring.cache.type`, and suggesting/patching missing Boot 4 modular starters)
 - [ ] Add `fleet` mode and `--attestation-out` support to the reusable composite GitHub Action, `boot-truth-gradle-plugin`, and `boot-truth-maven-plugin`

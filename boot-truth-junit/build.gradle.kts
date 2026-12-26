@@ -37,6 +37,8 @@ dependencies {
     testImplementation(libs.spring.boot.starter.security.oauth2.client)
     testImplementation(libs.spring.boot.starter.kafka)
     testImplementation(libs.spring.boot.starter.rabbitmq)
+    testImplementation(libs.spring.boot.starter.jms)
+    testImplementation(libs.spring.boot.starter.amqp)
     testImplementation(libs.spring.boot.starter.r2dbc)
     testImplementation(libs.spring.boot.starter.actuator)
     testImplementation(libs.spring.boot.starter.opentelemetry)

@@ -1510,4 +1510,30 @@ class LivePropertyVerifierTest {
             assertThat(report.violations.single().actualValue).contains("ResourcelessJobRepository")
         }
     }
+
+    @Test
+    fun `LIVE-JMS-001 and LIVE-AMQP-002 detect missing JMS and AMQP 1_0 beans with zero false positives`() {
+        GenericApplicationContext().use { context ->
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.jms.listener.min-concurrency" to "3",
+                        "spring.jms.template.receive-timeout" to "2s",
+                        "spring.amqp.host" to "broker.internal",
+                    ),
+                ),
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId })
+                .containsExactlyInAnyOrder("LIVE-JMS-001", "LIVE-JMS-001", "LIVE-AMQP-002")
+        }
+    }
 }

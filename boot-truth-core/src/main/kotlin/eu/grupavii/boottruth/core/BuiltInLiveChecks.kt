@@ -885,6 +885,36 @@ object BuiltInLiveChecks {
         }
     }
 
+    val JMS_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-JMS-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            if (!hasAnyPrefix(configured, "spring.jms")) {
+                return emptyList()
+            }
+            if (!ClassUtils.isPresent("org.springframework.jms.core.JmsTemplate", context.classLoader)) {
+                return emptyList()
+            }
+            return JmsLiveCheckHelper.verify(id, severity, context, configured)
+        }
+    }
+
+    val AMQP_10_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-AMQP-002"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            if (!hasAnyPrefix(configured, "spring.amqp")) {
+                return emptyList()
+            }
+            if (!ClassUtils.isPresent("org.springframework.amqp.client.AmqpConnectionFactory", context.classLoader)) {
+                return emptyList()
+            }
+            return Amqp10LiveCheckHelper.verify(id, severity, context, configured)
+        }
+    }
+
     @JvmStatic
     fun defaults(): List<LivePropertyCheck> = listOf(
         HIKARI_POOL_CONFIG,
@@ -915,6 +945,8 @@ object BuiltInLiveChecks {
         MAIL_SENDER_CONFIG,
         GRAPHQL_CONFIG,
         BATCH_CONFIG,
+        JMS_CONFIG,
+        AMQP_10_CONFIG,
     )
 
     internal fun configuredKeys(

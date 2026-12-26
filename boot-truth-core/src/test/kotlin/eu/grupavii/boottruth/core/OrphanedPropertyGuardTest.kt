@@ -2044,4 +2044,66 @@ class OrphanedPropertyGuardTest {
         }
         assertThat(OrphanedPropertyGuard().inspect(jdbcBatchEnv, matchedJdbcBatch).hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-JMS-001, BT-JMS-002, BT-AMQP-002, and BT-AMQP-003 detect missing or backed-off JMS and AMQP 1_0 consumers with zero false positives`() {
+        val cleanEnv = StandardEnvironment()
+        assertThat(OrphanedPropertyGuard().inspect(cleanEnv, newReport()).hasViolations).isFalse()
+
+        val jmsEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.jms.listener.min-concurrency" to "3",
+                        "spring.jms.template.receive-timeout" to "2s",
+                    ),
+                ),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(jmsEnv, newReport()).violations.map { it.rule.id })
+            .containsExactlyInAnyOrder("BT-JMS-001", "BT-JMS-002")
+
+        val matchedJms = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.jms.autoconfigure.JmsAnnotationDrivenConfiguration#jmsListenerContainerFactory",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "org.springframework.boot.jms.autoconfigure.JmsClientConfigurations\$JmsTemplateConfiguration#jmsTemplate",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(jmsEnv, matchedJms).hasViolations).isFalse()
+
+        val amqp10Env = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf(
+                        "spring.amqp.host" to "broker.internal",
+                        "spring.amqp.listener.concurrency" to "4",
+                    ),
+                ),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(amqp10Env, newReport()).violations.map { it.rule.id })
+            .containsExactlyInAnyOrder("BT-AMQP-002", "BT-AMQP-003")
+
+        val matchedAmqp10 = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.amqp.autoconfigure.AmqpAutoConfiguration\$AmqpConnectionFactoryConfiguration#amqpConnectionFactory",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+            recordConditionEvaluation(
+                "org.springframework.boot.amqp.autoconfigure.AmqpAnnotationDrivenConfiguration#amqpMessageListenerContainerFactory",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(amqp10Env, matchedAmqp10).hasViolations).isFalse()
+    }
 }
