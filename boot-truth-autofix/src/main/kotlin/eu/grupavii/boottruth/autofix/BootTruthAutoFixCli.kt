@@ -24,8 +24,9 @@ internal const val AUTOFIX_CLI_USAGE =
         "  --exclude-recipe <id>         Exclude a recipe ID (repeatable)\n" +
         "  --dry-run                     Preview changes without modifying files (default)\n" +
         "  --apply                       Write deterministic patches atomically to disk\n" +
-        "  --format text|diff|markdown|json  Output format (default: text)\n" +
+        "  --format text|diff|markdown|json|agent-prompt|agent-json  Output format (default: text)\n" +
         "  --patch-out <file.patch>      Export combined `git apply`-compatible unified diff to a file\n" +
+        "  --agent-prompt-out <file>     Export harness-agnostic agent remediation brief (.md or .json)\n" +
         "  --list-recipes                List all built-in remediation recipes and exit\n" +
         "  --help, -h                    Show this help message\n" +
         "  --version, -v                 Show CLI version"
@@ -44,6 +45,7 @@ internal data class AutoFixCliOptions(
     val excludedRecipeIds: Set<String> = emptySet(),
     val format: String = "text",
     val patchOutPath: Path? = null,
+    val agentPromptOutPath: Path? = null,
 )
 
 internal sealed interface AutoFixCliParseResult {
@@ -68,6 +70,7 @@ internal fun parseAutoFixCliArgs(args: Array<String>): AutoFixCliParseResult {
     val excludedRecipes = linkedSetOf<String>()
     var format = "text"
     var patchOutPath: Path? = null
+    var agentPromptOutPath: Path? = null
     val positional = mutableListOf<String>()
 
     fun missingValue(flag: String): AutoFixCliParseResult.Error =
@@ -190,6 +193,17 @@ internal fun parseAutoFixCliArgs(args: Array<String>): AutoFixCliParseResult {
                 if (value.isBlank()) return missingValue("--patch-out")
                 patchOutPath = Path.of(value)
             }
+            arg == "--agent-prompt-out" -> {
+                if (index + 1 >= args.size || args[index + 1].startsWith("-")) return missingValue("--agent-prompt-out")
+                agentPromptOutPath = Path.of(args[index + 1])
+                index += 2
+                continue
+            }
+            arg.startsWith("--agent-prompt-out=") -> {
+                val value = arg.removePrefix("--agent-prompt-out=")
+                if (value.isBlank()) return missingValue("--agent-prompt-out")
+                agentPromptOutPath = Path.of(value)
+            }
             arg == "--include-build-files" -> includeBuildFiles = true
             arg == "--no-boot4-normalize" -> normalizeBoot4 = false
             arg == "--apply" -> apply = true
@@ -236,6 +250,7 @@ internal fun parseAutoFixCliArgs(args: Array<String>): AutoFixCliParseResult {
             excludedRecipeIds = excludedRecipes.toSet(),
             format = format,
             patchOutPath = patchOutPath,
+            agentPromptOutPath = agentPromptOutPath,
         ),
     )
 }
@@ -267,9 +282,9 @@ internal fun runAutoFixCli(
     }
 
     val normalizedFormat = options.format.trim().lowercase(Locale.ROOT)
-    if (normalizedFormat !in setOf("text", "txt", "diff", "patch", "markdown", "md", "json")) {
+    if (normalizedFormat !in setOf("text", "txt", "diff", "patch", "markdown", "md", "json", "agent-prompt", "agent", "agent-json")) {
         err.println(
-            "Unsupported BootTruth autofix format '${options.format}'. Supported values: text, diff (patch), markdown (md), json.",
+            "Unsupported BootTruth autofix format '${options.format}'. Supported values: text, diff (patch), markdown (md), json, agent-prompt, agent-json.",
         )
         return 1
     }
@@ -331,6 +346,25 @@ internal fun runAutoFixCli(
             Files.writeString(options.patchOutPath, plan.combinedUnifiedDiff(), StandardCharsets.UTF_8)
         } catch (ex: Exception) {
             err.println("Failed to write patch file '${options.patchOutPath}': ${ex.message}")
+            return 1
+        }
+    }
+
+    if (options.agentPromptOutPath != null) {
+        try {
+            if (Files.isSymbolicLink(options.agentPromptOutPath)) {
+                err.println("Refusing to write agent prompt to symbolic link '${options.agentPromptOutPath}'.")
+                return 1
+            }
+            options.agentPromptOutPath.toAbsolutePath().parent?.let { Files.createDirectories(it) }
+            val content = if (options.agentPromptOutPath.fileName.toString().lowercase(Locale.ROOT).endsWith(".json")) {
+                AutoFixReportFormatter.formatAgentJson(plan)
+            } else {
+                AutoFixReportFormatter.formatAgentPrompt(plan)
+            }
+            Files.writeString(options.agentPromptOutPath, content, StandardCharsets.UTF_8)
+        } catch (ex: Exception) {
+            err.println("Failed to write agent prompt file '${options.agentPromptOutPath}': ${ex.message}")
             return 1
         }
     }

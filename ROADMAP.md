@@ -128,7 +128,7 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ## v0.9.0 — CI, Platform Parity, Auto-Fix, ABI Guard & CLI Distribution ✅
 
-- [x] New auto-remediation module (`boot-truth-autofix`) generating deterministic, opt-in patches (`--dry-run` / unified diff preview & `--apply`) from static project scans, `boot-truth-diff` reports, and `/actuator/boottruth` diagnostics (Boot 3 → 4 YAML/`.properties` key renames such as `spring.data.mongodb.*` → `spring.mongodb.*`, `spring.session.redis.*` → `spring.session.data.redis.*`, `spring.http.client.*` → `spring.http.clients.*`, `management.otlp.{tracing,logging}.*` → `management.opentelemetry.{tracing,logging}.export.otlp.*`, `spring.graphql.path` → `spring.graphql.http.path`, pinning `spring.cache.type`, and opt-in `--include-build-files` patches for missing Boot 4 modular starters)
+- [x] New auto-remediation module (`boot-truth-autofix`) generating deterministic, opt-in patches (`--dry-run` / unified diff preview & `--apply`) from static project scans, `boot-truth-diff` reports, and `/actuator/boottruth` diagnostics, plus harness-agnostic **agent remediation briefs** (`--format agent-prompt|agent-json`, `--agent-prompt-out`) with read-only `path:line` source-evidence locating, secret redaction, and prompt-injection-safe fencing for non-deterministic code-level refactors (`ADVISORY_ONLY`, `SKIPPED_CONFLICT`, `SPLIT_CLASS_WARNING`, `LIVE-*` mismatches, and Version Catalog updates)
 - [x] Add `fleet` mode and `--attestation-out` support to the reusable composite GitHub Action, `boot-truth-gradle-plugin` (`bootTruthFleetDiff`), and `boot-truth-maven-plugin` (`boot-truth:fleet-diff`)
 - [x] Modularize internal `*LiveCheckHelper` classes out of `BuiltInLiveChecks.kt` and fill remaining `boot-truth-core` unit test symmetry gaps
 - [x] Enable Kotlin `explicitApi()`, Kotlin ABI Validation (`checkKotlinAbi` with checked-in `.api` baselines across all 7 publishable modules), `@JvmField`/`@JvmStatic` ergonomics, fluent Java 21 `Builder` APIs, and pure Java 21 interop tests across every library module
@@ -136,10 +136,9 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ---
 
-## v1.0.0 — Agentic Remediation Prompts & Stable 1.0 Release 🎯
+## v1.0.0 — Final 1.0 API Freeze & Public Release 🎯
 
-- [ ] Agentic remediation prompt & instruction pack generator in `boot-truth-autofix` for non-deterministic code-level traps (`ADVISORY_ONLY` back-offs, Boot 4 split exclusions, `@EnableBatchProcessing`, `LIVE-SCHED-002`, `BT-CLASSIC-001`, Gradle Version Catalogs, and `SKIPPED_CONFLICT` YAML/properties entries): deterministic read-only Java/Kotlin source-location scanner, prompt-injection-safe & secret-redacted Markdown/JSON briefs (`--format agent-prompt` / `--agent-prompt-out`), Spring Boot 4 refactor playbooks, anti-patterns, and executable verification commands
-- [ ] Final 1.0.0 public API audit & freeze across all 7 publishable modules (updating `.api` baselines after agentic remediation additions and cutting `v1.0.0` to Maven Central & Gradle Plugin Portal)
+- [ ] Final 1.0.0 public API audit & freeze across all 7 publishable modules (Maven Central + Gradle Plugin Portal + GitHub Releases)
 
 ---
 

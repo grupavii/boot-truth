@@ -20,10 +20,30 @@ public object AutoFixReportFormatter {
         "text", "txt" -> formatText(plan)
         "markdown", "md" -> formatMarkdown(plan)
         "json" -> formatJson(plan, objectMapper)
+        "agent-prompt", "agent" -> formatAgentPrompt(plan)
+        "agent-json" -> formatAgentJson(plan, objectMapper)
         else -> throw IllegalArgumentException(
-            "Unsupported BootTruth autofix format '$format'. Supported values: text, diff (patch), markdown (md), json.",
+            "Unsupported BootTruth autofix format '$format'. Supported values: text, diff (patch), markdown (md), json, agent-prompt, agent-json.",
         )
     }
+
+    @JvmStatic
+    public fun formatAgentPrompt(plan: AutoFixPlan): String =
+        AgentPromptFormatter.formatMarkdown(resolveAgentBrief(plan))
+
+    @JvmStatic
+    @JvmOverloads
+    public fun formatAgentJson(plan: AutoFixPlan, objectMapper: ObjectMapper = ObjectMapper()): String =
+        AgentPromptFormatter.formatJson(resolveAgentBrief(plan), objectMapper)
+
+    private fun resolveAgentBrief(plan: AutoFixPlan): AgentRemediationBrief =
+        plan.agentBrief ?: AgentRemediationBrief(
+            projectName = plan.projectRoot.substringAfterLast('/').substringAfterLast('\\').ifBlank { "spring-boot-project" },
+            buildTool = "unknown",
+            deterministicPatchCount = plan.patches.sumOf { it.actions.size },
+            deterministicPatchesApplied = plan.applied,
+            deterministicPatchedFiles = plan.patches.map { it.relativePath },
+        )
 
     @JvmStatic
     public fun formatDiff(plan: AutoFixPlan): String = plan.combinedUnifiedDiff()

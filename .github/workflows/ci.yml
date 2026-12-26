@@ -75,3 +75,8 @@ jobs:
           AUTOFIX_CLI="./boot-truth-autofix/build/install/boot-truth-autofix/bin/boot-truth-autofix"
           "$AUTOFIX_CLI" --list-recipes | grep -q "FIX-MONGO-001"
           java -jar "$AUTOFIX_FAT_JAR" --list-recipes | grep -q "FIX-MONGO-001"
+          java -jar "$AUTOFIX_FAT_JAR" --project boot-truth-examples \
+            --baseline samples/baseline-boot3.json --target samples/target-boot4.json \
+            --format agent-prompt --agent-prompt-out "${TMP_DIR}/agent-brief.md" >/dev/null
+          grep -q "BootTruth Agent Remediation Brief" "${TMP_DIR}/agent-brief.md"
+          grep -q "ServletWebSecurityAutoConfiguration" "${TMP_DIR}/agent-brief.md"

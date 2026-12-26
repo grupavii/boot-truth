@@ -82,5 +82,13 @@ class AutoFixJavaInteropTest {
         AutoFixPlan customPlan = new AutoFixEngine(List.of(customRecipe)).plan(tempDir);
         assertThat(customPlan.getAdvisories()).hasSize(1);
         assertThat(customPlan.getAdvisories().getFirst().getRecipeId()).isEqualTo("JAVA-FIX-001");
+        assertThat(customPlan.getHasAgentTasks()).isTrue();
+
+        AgentRemediationBrief brief = AgentRemediationBuilder.build(tempDir, customPlan);
+        assertThat(brief.getHasTasks()).isTrue();
+        assertThat(AgentPromptFormatter.formatMarkdown(brief)).contains("JAVA-RULE-001");
+        assertThat(AgentPromptFormatter.formatJson(brief)).contains("\"schemaVersion\"");
+        assertThat(AutoFixReportFormatter.formatAgentPrompt(customPlan)).contains("JAVA-RULE-001");
+        assertThat(AutoFixReportFormatter.formatAgentJson(customPlan)).contains("JAVA-RULE-001");
     }
 }

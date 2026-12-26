@@ -46,14 +46,16 @@ public data class FilePatch(
     public val hasChanges: Boolean get() = originalContent != patchedContent
 }
 
-public data class AutoFixPlan(
+public data class AutoFixPlan @JvmOverloads constructor(
     public val projectRoot: String,
     public val applied: Boolean,
     public val patches: List<FilePatch>,
     public val advisories: List<FixAction>,
     public val skippedConflicts: List<FixAction>,
+    public val agentBrief: AgentRemediationBrief? = null,
 ) {
     public val hasApplicablePatches: Boolean get() = patches.any { it.hasChanges }
+    public val hasAgentTasks: Boolean get() = agentBrief?.hasTasks == true
     public val totalActions: Int get() = patches.sumOf { it.actions.size } + advisories.size + skippedConflicts.size
 
     public fun combinedUnifiedDiff(): String =

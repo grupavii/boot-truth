@@ -50,12 +50,26 @@ public class AutoFixEngine @JvmOverloads constructor(
             rawPatches
         }
 
+        val advisories = workspace.advisories()
+        val skippedConflicts = workspace.skippedConflicts()
+        val applied = options.apply && finalPatches.isNotEmpty()
+        val agentBrief = AgentRemediationBuilder.buildFromScanned(
+            scanned = scanned,
+            patches = finalPatches,
+            applied = applied,
+            advisories = advisories,
+            skippedConflicts = skippedConflicts,
+            diffReport = diffReport,
+            diagnostics = diagnostics,
+        )
+
         return AutoFixPlan(
             projectRoot = scanned.projectRoot.toString(),
-            applied = options.apply && finalPatches.isNotEmpty(),
+            applied = applied,
             patches = finalPatches,
-            advisories = workspace.advisories(),
-            skippedConflicts = workspace.skippedConflicts(),
+            advisories = advisories,
+            skippedConflicts = skippedConflicts,
+            agentBrief = agentBrief,
         )
     }
 
