@@ -13,6 +13,7 @@ object BuiltInRules {
         description = "Caffeine cache properties are configured, but CaffeineCacheConfiguration did not match (risk of silent fallback to unbounded ConcurrentMapCacheManager).",
         remediation = "Add com.github.ben-manes.caffeine:caffeine to the classpath and pin spring.cache.type=caffeine so startup fails fast if Caffeine is unavailable.",
         severity = RuleSeverity.ERROR,
+        disabledWhenPropertyValues = mapOf("spring.cache.type" to "none"),
     )
 
     val CACHE_REDIS_FALLBACK = PropertyConsumerRule(
@@ -22,6 +23,7 @@ object BuiltInRules {
         description = "Redis cache properties are configured, but RedisCacheConfiguration did not match (risk of silent fallback to local ConcurrentMapCacheManager).",
         remediation = "Ensure spring-boot-starter-data-redis is present, RedisConnectionFactory is configured, and pin spring.cache.type=redis.",
         severity = RuleSeverity.ERROR,
+        disabledWhenPropertyValues = mapOf("spring.cache.type" to "none"),
     )
 
     val DATASOURCE_HIKARI_BACKOFF = PropertyConsumerRule(
@@ -73,7 +75,10 @@ object BuiltInRules {
         description = "management.otlp.metrics.export.* properties are configured, but OtlpMetricsExportAutoConfiguration did not match (in Spring Boot 4, OTLP metrics export requires both micrometer-registry-otlp and spring-boot-starter-opentelemetry).",
         remediation = "Add org.springframework.boot:spring-boot-starter-opentelemetry and io.micrometer:micrometer-registry-otlp (plus spring-boot-starter-actuator) so metrics do not silently fall back to SimpleMeterRegistry.",
         severity = RuleSeverity.ERROR,
-        disabledWhenPropertyValues = mapOf("management.otlp.metrics.export.enabled" to "false"),
+        disabledWhenPropertyValues = mapOf(
+            "management.otlp.metrics.export.enabled" to "false",
+            "management.defaults.metrics.export.enabled" to "false",
+        ),
     )
 
     val OBSERVABILITY_PROMETHEUS_METRICS_BACKOFF = PropertyConsumerRule(
@@ -83,7 +88,10 @@ object BuiltInRules {
         description = "management.prometheus.metrics.export.* properties are configured, but PrometheusMetricsExportAutoConfiguration did not match (metrics may silently fall back to SimpleMeterRegistry).",
         remediation = "Add io.micrometer:micrometer-registry-prometheus and spring-boot-starter-actuator to the classpath and verify a PrometheusMeterRegistry bean is active.",
         severity = RuleSeverity.ERROR,
-        disabledWhenPropertyValues = mapOf("management.prometheus.metrics.export.enabled" to "false"),
+        disabledWhenPropertyValues = mapOf(
+            "management.prometheus.metrics.export.enabled" to "false",
+            "management.defaults.metrics.export.enabled" to "false",
+        ),
     )
 
     val R2DBC_POOL_BACKOFF = PropertyConsumerRule(

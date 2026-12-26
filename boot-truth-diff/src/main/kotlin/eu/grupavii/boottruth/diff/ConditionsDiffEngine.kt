@@ -51,10 +51,14 @@ class ConditionsDiffEngine @JvmOverloads constructor(
         val newlyAdded = mutableListOf<ConditionDrift>()
 
         val splitHandledSources = mutableSetOf<String>()
+        val splitHandledTargetSources = mutableSetOf<String>()
         if (normalizeBoot3ToBoot4Packages) {
             for (split in Boot3To4PackageMap.classSplitWarnings) {
                 val boot3Sources = listOf(split.boot3Class) + split.boot3Aliases
-                val matchedBoot3Sources = boot3Sources.filter { it in baseline.positiveMatches }
+                val matchedBoot3Sources = baseline.positiveMatches.keys.filter { key ->
+                    val baseClass = key.substringBefore('#').substringBefore('$')
+                    baseClass in boot3Sources
+                }
                 val baselineMatchedSplit = matchedBoot3Sources.isNotEmpty()
                 val baselineExcludedSplit = boot3Sources.any { it in baseline.exclusions }
                 val targetExcludedCore = boot3Sources.any { it in target.exclusions } ||
@@ -62,7 +66,8 @@ class ConditionsDiffEngine @JvmOverloads constructor(
 
                 val activeReplacements = split.boot4Replacements.filter { it in target.positiveMatches }
                 val backedOffReplacements = split.boot4Replacements.filter { it in target.negativeMatches }
-                val displayBoot3Class = matchedBoot3Sources.firstOrNull()
+                val displayBoot3Class = boot3Sources.firstOrNull { it in baseline.positiveMatches }
+                    ?: matchedBoot3Sources.firstOrNull()?.substringBefore('#')?.substringBefore('$')
                     ?: boot3Sources.firstOrNull { it in baseline.exclusions || it in target.exclusions }
                     ?: split.boot3Class
 
@@ -85,9 +90,13 @@ class ConditionsDiffEngine @JvmOverloads constructor(
 
                 if (baselineMatchedSplit) {
                     if (activeReplacements.isNotEmpty()) {
-                        // Recognized Boot 4 class split: avoid false-positive DISAPPEARED when replacements matched.
+                        // Recognized Boot 4 class split: avoid false-positive DISAPPEARED when replacements matched,
+                        // and suppress split replacement classes from appearing as spurious NEWLY_ADDED noise.
                         for (matched in matchedBoot3Sources) {
                             splitHandledSources += Boot3To4PackageMap.canonicalize(matched)
+                        }
+                        for (replacement in activeReplacements) {
+                            splitHandledTargetSources += Boot3To4PackageMap.canonicalize(replacement)
                         }
                         val missingRequired = split.requiredReplacements.filterNot { it in target.positiveMatches }
                         if (missingRequired.isNotEmpty() && !emittedSplitWarning) {
@@ -134,12 +143,16 @@ class ConditionsDiffEngine @JvmOverloads constructor(
                     details = targetNeg[canonical]?.reasons.orEmpty(),
                 )
                 else -> {
-                    val starterHint = Boot3To4PackageMap.starterHintFor(entry.displayName)
+                    val starterHint = if (normalizeBoot3ToBoot4Packages) {
+                        Boot3To4PackageMap.starterHintFor(entry.displayName)
+                    } else {
+                        null
+                    }
                     val detail = buildString {
                         append("Present in baseline positiveMatches, completely absent in target")
                         if (starterHint != null) {
                             append(" (verify Spring Boot 4 modular starter: $starterHint)")
-                        } else {
+                        } else if (normalizeBoot3ToBoot4Packages) {
                             append(" (possible missing Spring Boot 4 modular starter JAR)")
                         }
                         append(".")
@@ -154,6 +167,7 @@ class ConditionsDiffEngine @JvmOverloads constructor(
         }
 
         for ((canonical, entry) in targetPos) {
+            if (canonical in splitHandledTargetSources) continue
             when {
                 canonical in basePos -> Unit
                 canonical in baseNeg -> newlyActivated += ConditionDrift(
@@ -202,7 +216,12 @@ class ConditionsDiffEngine @JvmOverloads constructor(
         val result = linkedMapOf<String, NormalizedEntry>()
         for ((source, reasons) in raw) {
             val key = if (normalizeBoot3ToBoot4Packages) Boot3To4PackageMap.canonicalize(source) else source
-            result[key] = NormalizedEntry(displayName = source, reasons = reasons)
+            val existing = result[key]
+            if (existing == null) {
+                result[key] = NormalizedEntry(displayName = source, reasons = reasons)
+            } else {
+                result[key] = existing.copy(reasons = (existing.reasons + reasons).distinct())
+            }
         }
         return result
     }

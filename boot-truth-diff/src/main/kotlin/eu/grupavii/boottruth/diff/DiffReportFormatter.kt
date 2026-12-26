@@ -1,6 +1,7 @@
 package eu.grupavii.boottruth.diff
 
 import tools.jackson.databind.ObjectMapper
+import java.util.Locale
 
 object DiffReportFormatter {
 
@@ -9,7 +10,7 @@ object DiffReportFormatter {
         report: ConditionsDiffReport,
         format: String,
         targetArtifactUri: String = "target-conditions.json",
-    ): String = when (format.trim().lowercase()) {
+    ): String = when (format.trim().lowercase(Locale.ROOT)) {
         "text", "txt" -> formatText(report)
         "markdown", "md" -> formatMarkdown(report)
         "json" -> formatJson(report)
@@ -70,41 +71,79 @@ object DiffReportFormatter {
             appendLine()
             appendLine("### Regressions (Positive -> Negative)")
             report.regressions.forEach { d ->
-                appendLine("- **`${d.source}`**: ${d.details.joinToString("; ").ifBlank { "Condition no longer matched" }}")
+                val details = escapeMarkdownText(d.details.joinToString("; ").ifBlank { "Condition no longer matched" })
+                appendLine("- **${escapeInlineCode(d.source)}**: $details")
             }
         }
         if (report.disappeared.isNotEmpty()) {
             appendLine()
             appendLine("### Disappeared Auto-Configurations (Check Boot 4 Modular Starters)")
             report.disappeared.forEach { d ->
-                appendLine("- **`${d.source}`**: ${d.details.joinToString("; ")}")
+                appendLine("- **${escapeInlineCode(d.source)}**: ${escapeMarkdownText(d.details.joinToString("; "))}")
             }
         }
         if (report.splitWarnings.isNotEmpty()) {
             appendLine()
             appendLine("### Boot 4 Split Class Warnings (Review Exclusions & Replacements)")
             report.splitWarnings.forEach { d ->
-                appendLine("- **`${d.source}`**: ${d.details.joinToString("; ")}")
+                appendLine("- **${escapeInlineCode(d.source)}**: ${escapeMarkdownText(d.details.joinToString("; "))}")
             }
         }
         if (report.newlyActivated.isNotEmpty()) {
             appendLine()
             appendLine("### Newly Activated (Negative -> Positive)")
             report.newlyActivated.forEach { d ->
-                appendLine("- `${d.source}`")
+                appendLine("- ${escapeInlineCode(d.source)}")
             }
         }
         if (report.suppressed.isNotEmpty()) {
             appendLine()
             appendLine("### Suppressed (Allowlisted)")
             report.suppressed.forEach { d ->
-                appendLine("- `${d.source}` (`${d.kind}`)")
+                appendLine("- ${escapeInlineCode(d.source)} (${escapeInlineCode(d.kind.name)})")
             }
         }
     }.trimEnd()
 
     fun formatJson(report: ConditionsDiffReport, objectMapper: ObjectMapper = ObjectMapper()): String =
         objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(report)
+
+    internal fun escapeInlineCode(value: String): String {
+        val singleLine = value
+            .replace("\r\n", " ")
+            .replace('\n', ' ')
+            .replace('\r', ' ')
+            .replace('|', '/')
+            .replace("<", "")
+            .replace(">", "")
+        val maxTicks = Regex("`+").findAll(singleLine).maxOfOrNull { it.value.length } ?: 0
+        val fence = "`".repeat(maxTicks + 1)
+        val padded = if (singleLine.startsWith('`') || singleLine.endsWith('`')) " $singleLine " else singleLine
+        return "$fence$padded$fence"
+    }
+
+    internal fun escapeMarkdownText(value: String): String =
+        value
+            .replace("\r\n", " ")
+            .replace('\n', ' ')
+            .replace('\r', ' ')
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("|", "\\|")
+            .replace("[", "\\[")
+            .replace("]", "\\]")
+
+    internal fun escapeHtml(value: String): String =
+        value
+            .replace("\r\n", " ")
+            .replace('\n', ' ')
+            .replace('\r', ' ')
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&#39;")
 
     private fun StringBuilder.appendSection(title: String, items: List<ConditionDrift>) {
         if (items.isEmpty()) return

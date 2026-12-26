@@ -10,15 +10,11 @@ import org.gradle.api.Project
 class BootTruthDiffPlugin : Plugin<Project> {
 
     override fun apply(project: Project) {
-        val defaultIgnoreFile = project.layout.projectDirectory.file(DriftIgnoreRules.DEFAULT_IGNORE_FILE_NAME)
         val extension = project.extensions.create(EXTENSION_NAME, BootTruthDiffExtension::class.java).apply {
             format.convention("text")
             failOnRegression.convention(true)
             normalizeBoot3ToBoot4Packages.convention(true)
             ignorePatterns.convention(emptyList())
-            if (defaultIgnoreFile.asFile.isFile) {
-                ignoreFile.convention(defaultIgnoreFile)
-            }
         }
 
         project.tasks.register(TASK_NAME, BootTruthDiffTask::class.java) { task ->

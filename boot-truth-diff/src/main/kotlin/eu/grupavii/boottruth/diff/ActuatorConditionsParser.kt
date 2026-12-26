@@ -19,10 +19,20 @@ class ActuatorConditionsParser(
     private val objectMapper: ObjectMapper = ObjectMapper(),
 ) {
 
-    fun parse(path: Path): ConditionsSnapshot = parse(Files.readString(path))
+    fun parse(path: Path): ConditionsSnapshot {
+        require(Files.isRegularFile(path)) { "Conditions snapshot does not exist: $path" }
+        val size = Files.size(path)
+        require(size <= MAX_SNAPSHOT_BYTES) {
+            "Conditions snapshot exceeds maximum allowed size (${MAX_SNAPSHOT_BYTES / (1024 * 1024)} MB): $path"
+        }
+        return parse(Files.readString(path))
+    }
 
     fun parse(json: String): ConditionsSnapshot {
         val root = objectMapper.readTree(json)
+        require(root != null && root.isObject) {
+            "Invalid /actuator/conditions snapshot: root JSON value must be an object."
+        }
         val contextsNode = root.path("contexts")
 
         val positive = linkedMapOf<String, MutableList<String>>()
@@ -30,10 +40,24 @@ class ActuatorConditionsParser(
         val exclusions = linkedSetOf<String>()
 
         if (contextsNode.isObject) {
-            contextsNode.properties().forEach { (_, ctxNode) ->
+            require(contextsNode.size() > 0) {
+                "Invalid /actuator/conditions snapshot: 'contexts' object must contain at least one context."
+            }
+            contextsNode.properties().forEach { (ctxName, ctxNode) ->
+                require(ctxNode.isObject) {
+                    "Invalid /actuator/conditions snapshot: context '$ctxName' must be a JSON object."
+                }
                 readContext(ctxNode, positive, negative, exclusions)
             }
         } else {
+            val hasDirectConditionsField =
+                root.has("positiveMatches") ||
+                    root.has("negativeMatches") ||
+                    root.has("exclusions") ||
+                    root.has("unconditionalClasses")
+            require(hasDirectConditionsField) {
+                "Invalid /actuator/conditions snapshot: expected 'contexts' object or top-level 'positiveMatches'/'negativeMatches'/'exclusions'."
+            }
             readContext(root, positive, negative, exclusions)
         }
 
@@ -42,6 +66,10 @@ class ActuatorConditionsParser(
             negativeMatches = negative,
             exclusions = exclusions,
         )
+    }
+
+    companion object {
+        private const val MAX_SNAPSHOT_BYTES: Long = 50L * 1024L * 1024L
     }
 
     private fun readContext(

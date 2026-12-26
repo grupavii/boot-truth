@@ -141,6 +141,42 @@ class BootTruthContractIntegrationTest {
     }
 
     @Test
+    fun `catches silent Redis cache fallback to ConcurrentMapCacheManager and skips cleanly when cache type=none`() {
+        ApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(CacheAutoConfiguration::class.java))
+            .withUserConfiguration(CachingEnabledConfig::class.java)
+            .withClassLoader(FilteredClassLoader(Caffeine::class.java))
+            .withPropertyValues("spring.cache.redis.time-to-live=5m")
+            .run { context ->
+                assertThatThrownBy {
+                    BootTruthAssertions.verify(context).assertNoOrphanedProperties()
+                }
+                    .isInstanceOf(AssertionError::class.java)
+                    .hasMessageContaining("BT-CACHE-002")
+
+                assertThatThrownBy {
+                    BootTruthAssertions.verify(context).assertLivePropertiesApplied()
+                }
+                    .isInstanceOf(AssertionError::class.java)
+                    .hasMessageContaining("LIVE-CACHE-001")
+                    .hasMessageContaining("ConcurrentMapCacheManager")
+            }
+
+        ApplicationContextRunner()
+            .withConfiguration(AutoConfigurations.of(CacheAutoConfiguration::class.java))
+            .withUserConfiguration(CachingEnabledConfig::class.java)
+            .withPropertyValues(
+                "spring.cache.redis.time-to-live=5m",
+                "spring.cache.type=none",
+            )
+            .run { context ->
+                BootTruthAssertions.verify(context)
+                    .assertNoOrphanedProperties()
+                    .assertLivePropertiesApplied()
+            }
+    }
+
+    @Test
     fun `passes cleanly when auto-configured HikariDataSource applies pool tuning`() {
         ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(DataSourceAutoConfiguration::class.java))

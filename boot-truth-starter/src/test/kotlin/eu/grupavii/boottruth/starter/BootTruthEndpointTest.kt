@@ -238,4 +238,45 @@ class BootTruthEndpointTest {
                     .andExpect(jsonPath("$.liveVerification.violations[0].actualValue").value("10"))
             }
     }
+
+    @Test
+    fun `honors endpoint allow-live-override=false and sanitizes classic bridge host paths`(@TempDir tempDir: Path) {
+        val jarPath = tempDir.resolve("spring-boot-autoconfigure-classic-4.2.0.jar")
+        val manifest = Manifest().apply {
+            mainAttributes[Attributes.Name.MANIFEST_VERSION] = "1.0"
+            mainAttributes.putValue("Automatic-Module-Name", "spring.boot.autoconfigure.classic")
+            mainAttributes.putValue("Implementation-Title", "Spring Boot AutoConfigure Classic")
+            mainAttributes.putValue("Implementation-Version", "4.2.0")
+        }
+        JarOutputStream(Files.newOutputStream(jarPath), manifest).use { }
+
+        URLClassLoader(arrayOf(jarPath.toUri().toURL()), this::class.java.classLoader).use { loader ->
+            ApplicationContextRunner()
+                .withClassLoader(loader)
+                .withConfiguration(
+                    AutoConfigurations.of(
+                        DataSourceAutoConfiguration::class.java,
+                        BootTruthAutoConfiguration::class.java,
+                        BootTruthEndpointAutoConfiguration::class.java,
+                    ),
+                )
+                .withUserConfiguration(CustomDataSourceConfig::class.java)
+                .withPropertyValues(
+                    "boot-truth.mode=WARN",
+                    "boot-truth.live-verification.enabled=false",
+                    "boot-truth.endpoint.allow-live-override=false",
+                    "management.endpoints.web.exposure.include=boottruth",
+                    "spring.datasource.hikari.maximum-pool-size=30",
+                )
+                .run { context ->
+                    val endpoint = context.getBean(BootTruthEndpoint::class.java)
+                    val diagnostics = endpoint.diagnostics(includeLiveVerification = true)
+                    assertThat(diagnostics.liveVerification.enabled).isFalse()
+                    assertThat(diagnostics.liveVerification.violationCount).isEqualTo(0)
+                    val location = diagnostics.classicBridge.artifacts.single().location
+                    assertThat(location).isEqualTo("spring-boot-autoconfigure-classic-4.2.0.jar")
+                    assertThat(location).doesNotContain(tempDir.toAbsolutePath().toString())
+                }
+        }
+    }
 }

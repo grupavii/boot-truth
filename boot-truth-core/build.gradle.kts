@@ -4,7 +4,6 @@ plugins {
 
 dependencies {
     api(libs.spring.boot.autoconfigure)
-    compileOnly(libs.assertj.core)
     compileOnly(libs.hikaricp)
     compileOnly(libs.spring.boot.starter.data.jpa)
     compileOnly(libs.spring.boot.starter.data.redis)

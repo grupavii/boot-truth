@@ -9,9 +9,17 @@ inputs:
     description: "Path to target /actuator/conditions JSON snapshot (e.g. Spring Boot 4 or candidate build)."
     required: true
   version:
-    description: "BootTruth CLI release version to download (e.g. '0.5.0', 'latest', or 'source' to build from the action checkout)."
+    description: "BootTruth CLI release version to download (e.g. '0.8.0', 'latest', or 'source' to build from the action checkout)."
     required: false
     default: "0.5.0"
+  sha256:
+    description: "Optional expected SHA-256 hex digest of boot-truth-diff-<version>.zip (overrides downloading the release .sha256 sidecar)."
+    required: false
+    default: ""
+  verify-checksum:
+    description: "Verify SHA-256 integrity of downloaded boot-truth-diff release archives before extraction (requires .sha256 release asset or explicit sha256 input)."
+    required: false
+    default: "true"
   format:
     description: "Output report format: markdown, text, json, or sarif."
     required: false
@@ -42,7 +50,7 @@ outputs:
     description: "Path to the generated diff report file."
     value: ${{ steps.diff.outputs.report_path }}
   exit-code:
-    description: "Exit code returned by boot-truth-diff (0 = clean, 2 = drift detected)."
+    description: "Exit code returned by boot-truth-diff (0 = clean, 1 = CLI/input error, 2 = drift detected)."
     value: ${{ steps.diff.outputs.exit_code }}
 
 runs:
@@ -53,6 +61,8 @@ runs:
       shell: bash
       env:
         BT_VERSION: ${{ inputs.version }}
+        BT_SHA256: ${{ inputs.sha256 }}
+        VERIFY_CHECKSUM: ${{ inputs.verify-checksum }}
         ACTION_PATH: ${{ github.action_path }}
       run: |
         set -euo pipefail
@@ -69,8 +79,7 @@ runs:
           if [ "${RESOLVED_VERSION}" = "latest" ]; then
             LATEST_TAG="$(curl --fail --silent --show-error --location \
               "https://api.github.com/repos/grupavii/boot-truth/releases/latest" \
-              | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
-              | head -n 1)"
+              | jq -r '.tag_name // empty')"
             if [ -z "${LATEST_TAG}" ]; then
               echo "::error::Failed to resolve latest BootTruth release tag from GitHub."
               exit 1
@@ -78,13 +87,43 @@ runs:
             RESOLVED_VERSION="${LATEST_TAG#v}"
           fi
 
+          if [[ ! "${RESOLVED_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid BootTruth version '${RESOLVED_VERSION}'. Expected a SemVer release (e.g. 0.8.0), 'latest', or 'source'."
+            exit 1
+          fi
+
           INSTALL_DIR="${RUNNER_TEMP}/boot-truth-diff-${RESOLVED_VERSION}"
           CLI_BIN="${INSTALL_DIR}/boot-truth-diff-${RESOLVED_VERSION}/bin/boot-truth-diff"
           if [ ! -x "${CLI_BIN}" ]; then
-            ARCHIVE="${RUNNER_TEMP}/boot-truth-diff-${RESOLVED_VERSION}.zip"
-            DOWNLOAD_URL="https://github.com/grupavii/boot-truth/releases/download/v${RESOLVED_VERSION}/boot-truth-diff-${RESOLVED_VERSION}.zip"
+            ARCHIVE_NAME="boot-truth-diff-${RESOLVED_VERSION}.zip"
+            ARCHIVE="${RUNNER_TEMP}/${ARCHIVE_NAME}"
+            DOWNLOAD_URL="https://github.com/grupavii/boot-truth/releases/download/v${RESOLVED_VERSION}/${ARCHIVE_NAME}"
             echo "Downloading boot-truth-diff ${RESOLVED_VERSION} from ${DOWNLOAD_URL}"
             curl --fail --silent --show-error --location --output "${ARCHIVE}" "${DOWNLOAD_URL}"
+
+            if [ "${VERIFY_CHECKSUM}" = "true" ]; then
+              if [ -n "${BT_SHA256}" ]; then
+                if [[ ! "${BT_SHA256}" =~ ^[0-9a-fA-F]{64}$ ]]; then
+                  echo "::error::Invalid sha256 input (expected 64 hex characters)."
+                  exit 1
+                fi
+                echo "${BT_SHA256}  ${ARCHIVE}" | sha256sum -c -
+              else
+                CHECKSUM_URL="${DOWNLOAD_URL}.sha256"
+                CHECKSUM_FILE="${RUNNER_TEMP}/${ARCHIVE_NAME}.sha256"
+                if ! curl --fail --silent --show-error --location --output "${CHECKSUM_FILE}" "${CHECKSUM_URL}"; then
+                  echo "::error::Failed to download SHA-256 checksum sidecar from ${CHECKSUM_URL}. Pin an explicit 'sha256' input, upgrade to a release publishing .sha256 checksums, or explicitly set 'verify-checksum: false' for legacy releases."
+                  exit 1
+                fi
+                EXPECTED_HASH="$(awk '{print $1}' "${CHECKSUM_FILE}")"
+                if [[ ! "${EXPECTED_HASH}" =~ ^[0-9a-fA-F]{64}$ ]]; then
+                  echo "::error::Invalid SHA-256 checksum format in ${CHECKSUM_URL}."
+                  exit 1
+                fi
+                echo "${EXPECTED_HASH}  ${ARCHIVE}" | sha256sum -c -
+              fi
+            fi
+
             rm -rf "${INSTALL_DIR}"
             mkdir -p "${INSTALL_DIR}"
             unzip -q "${ARCHIVE}" -d "${INSTALL_DIR}"
@@ -121,7 +160,7 @@ runs:
         esac
         REPORT_FILE="${RUNNER_TEMP}/boot-truth-diff-report.${REPORT_EXT}"
 
-        ARGS=("${BASELINE_PATH}" "${TARGET_PATH}" "--format" "${REPORT_FORMAT}")
+        ARGS=("--format" "${REPORT_FORMAT}")
         if [ "${FAIL_ON_REGRESSION}" = "true" ]; then
           ARGS+=("--fail-on-regression")
         fi
@@ -139,6 +178,7 @@ runs:
             fi
           done <<< "${IGNORE_PATTERNS}"
         fi
+        ARGS+=("--" "${BASELINE_PATH}" "${TARGET_PATH}")
 
         set +e
         "${CLI_BIN}" "${ARGS[@]}" > "${REPORT_FILE}"
@@ -149,9 +189,14 @@ runs:
         echo "report_path=${REPORT_FILE}" >> "${GITHUB_OUTPUT}"
         echo "exit_code=${EXIT_CODE}" >> "${GITHUB_OUTPUT}"
 
+        if [ "${EXIT_CODE}" -ne 0 ] && [ "${EXIT_CODE}" -ne 2 ]; then
+          echo "::error::boot-truth-diff failed with execution/input error (exit code ${EXIT_CODE})."
+          exit "${EXIT_CODE}"
+        fi
+
         if [ "${COMMENT_ON_PR}" = "true" ] && [ "${REPORT_FORMAT}" != "markdown" ] && [ "${REPORT_FORMAT}" != "md" ]; then
           MARKDOWN_REPORT_FILE="${RUNNER_TEMP}/boot-truth-diff-comment.md"
-          MD_ARGS=("${BASELINE_PATH}" "${TARGET_PATH}" "--format" "markdown")
+          MD_ARGS=("--format" "markdown")
           if [ "${NORMALIZE_BOOT4}" = "false" ]; then
             MD_ARGS+=("--no-boot4-normalize")
           fi
@@ -166,6 +211,7 @@ runs:
               fi
             done <<< "${IGNORE_PATTERNS}"
           fi
+          MD_ARGS+=("--" "${BASELINE_PATH}" "${TARGET_PATH}")
           "${CLI_BIN}" "${MD_ARGS[@]}" > "${MARKDOWN_REPORT_FILE}" || true
           echo "comment_report_path=${MARKDOWN_REPORT_FILE}" >> "${GITHUB_OUTPUT}"
         else
@@ -189,7 +235,7 @@ runs:
         } > "${COMMENT_FILE}"
 
         EXISTING_ID="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
-          --jq ".[] | select(.body | contains(\"${MARKER}\")) | .id" | head -n 1 || true)"
+          --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"${MARKER}\"))) | .id" | head -n 1 || true)"
 
         if [ -n "${EXISTING_ID}" ]; then
           gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${EXISTING_ID}" \
@@ -200,7 +246,7 @@ runs:
         fi
 
     - name: Fail workflow on detected condition drift
-      if: inputs.fail-on-regression == 'true' && steps.diff.outputs.exit_code != '0'
+      if: inputs.fail-on-regression == 'true' && steps.diff.outputs.exit_code == '2'
       shell: bash
       env:
         DIFF_EXIT_CODE: ${{ steps.diff.outputs.exit_code }}

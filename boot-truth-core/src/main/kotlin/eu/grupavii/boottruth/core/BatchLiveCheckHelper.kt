@@ -26,7 +26,7 @@ internal object BatchLiveCheckHelper {
         val violations = mutableListOf<LiveVerificationViolation>()
 
         // 1. Verify live JobRepository bean exists
-        val repositories = context.getBeansOfType(JobRepository::class.java)
+        val repositories = LiveCheckSupport.findActiveSingletons(context, JobRepository::class.java)
         if (repositories.isEmpty()) {
             violations += LiveVerificationViolation(
                 checkId = checkId,
@@ -43,7 +43,8 @@ internal object BatchLiveCheckHelper {
 
         // 2. Detect silent fallback from JDBC persistence to in-memory ResourcelessJobRepository
         if (BuiltInLiveChecks.hasAnyPrefix(configured, "spring.batch.jdbc")) {
-            val (beanName, repo) = selectPrimaryRepository(context, repositories)
+            val (beanName, repo) = LiveCheckSupport.selectPrimaryOrNull(context, repositories, JobRepository::class.java)
+                ?: return violations
             val targetClass = AopUtils.getTargetClass(repo)
             if (targetClass.name == RESOURCELESS_REPO_CLASS) {
                 violations += LiveVerificationViolation(

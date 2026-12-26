@@ -75,7 +75,7 @@ All behaviors, package names, exceptions, and fixes below are verified against *
 
 ---
 
-## Part 3: Full Spring Boot 3.x → 4.x Auto-Configuration Package Relocation & Class-Split Catalog (79 Relocations + 19 Splits)
+## Part 3: Full Spring Boot 3.x → 4.x Auto-Configuration Package Relocation & Class-Split Catalog (92 Relocations + 19 Splits)
 
 Implemented in [`Boot3To4PackageMap.kt`](boot-truth-diff/src/main/kotlin/eu/grupavii/boottruth/diff/Boot3To4PackageMap.kt) and used by `boot-truth-diff` to distinguish harmless Boot 4 package moves and clean class splits from genuinely lost auto-configurations or stale exclusions.
 

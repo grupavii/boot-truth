@@ -26,7 +26,8 @@ internal const val FLEET_CLI_USAGE =
         "  --no-boot4-normalize          Disable Spring Boot 3 -> 4 package normalization\n" +
         "  --ignore <pattern>            Repeatable fleet-wide drift allowlist pattern\n" +
         "  --ignore-file <path>          Fleet-wide allowlist file (auto-loads .boot-truth-ignore)\n" +
-        "  --help, -h                    Show this help message"
+        "  --help, -h                    Show this help message\n" +
+        "  --version, -v                 Show CLI version"
 
 internal data class FleetCliOptions(
     val baselineDir: Path? = null,
@@ -357,6 +358,14 @@ internal fun runCli(
         is CliParseResult.Success -> parsed.options
     }
 
+    val normalizedFormat = options.format.trim().lowercase(java.util.Locale.ROOT)
+    if (normalizedFormat !in setOf("text", "txt", "markdown", "md", "json", "sarif")) {
+        err.println(
+            "Unsupported BootTruth diff format '${options.format}'. Supported values: text, markdown (md), json, sarif.",
+        )
+        return 1
+    }
+
     if (!Files.isRegularFile(options.baselinePath)) {
         err.println("Baseline conditions snapshot does not exist: ${options.baselinePath}")
         return 1
@@ -366,41 +375,12 @@ internal fun runCli(
         return 1
     }
 
-    val fileIgnoreRules = when {
-        options.ignoreFilePath != null -> {
-            if (!Files.isRegularFile(options.ignoreFilePath)) {
-                err.println("Ignore file does not exist: ${options.ignoreFilePath}")
-                return 1
-            }
-            try {
-                DriftIgnoreRules.fromFile(options.ignoreFilePath)
-            } catch (ex: Exception) {
-                err.println("Failed to parse ignore file '${options.ignoreFilePath}': ${ex.message}")
-                return 1
-            }
-        }
-        else -> {
-            val defaultIgnoreFile = workingDirectory.resolve(DriftIgnoreRules.DEFAULT_IGNORE_FILE_NAME)
-            if (Files.isRegularFile(defaultIgnoreFile)) {
-                try {
-                    DriftIgnoreRules.fromFile(defaultIgnoreFile)
-                } catch (ex: Exception) {
-                    err.println("Failed to parse ignore file '$defaultIgnoreFile': ${ex.message}")
-                    return 1
-                }
-            } else {
-                DriftIgnoreRules.EMPTY
-            }
-        }
-    }
-
-    val cliIgnoreRules = try {
-        DriftIgnoreRules.fromPatterns(options.ignorePatterns)
-    } catch (ex: Exception) {
-        err.println("Invalid --ignore pattern: ${ex.message}")
-        return 1
-    }
-    val combinedIgnoreRules = fileIgnoreRules + cliIgnoreRules
+    val combinedIgnoreRules = loadIgnoreRules(
+        ignoreFilePath = options.ignoreFilePath,
+        ignorePatterns = options.ignorePatterns,
+        workingDirectory = workingDirectory,
+        err = err,
+    ) ?: return 1
 
     val parser = ActuatorConditionsParser()
     val baseline = try {
@@ -455,6 +435,14 @@ private fun runFleetCli(
         is FleetCliParseResult.Success -> parsed.options
     }
 
+    val normalizedFormat = options.format.trim().lowercase(java.util.Locale.ROOT)
+    if (normalizedFormat !in setOf("text", "txt", "markdown", "md", "json", "attestation", "sarif")) {
+        err.println(
+            "Unsupported BootTruth fleet diff format '${options.format}'. Supported values: text, markdown (md), json, attestation, sarif.",
+        )
+        return 1
+    }
+
     val combinedIgnoreRules = loadIgnoreRules(
         ignoreFilePath = options.ignoreFilePath,
         ignorePatterns = options.ignorePatterns,
@@ -493,7 +481,7 @@ private fun runFleetCli(
     }
 
     val output = try {
-        FleetReportFormatter.format(report, options.format)
+        FleetReportFormatter.format(report, options.format, workingDirectory = workingDirectory)
     } catch (ex: IllegalArgumentException) {
         err.println(ex.message)
         return 1
@@ -501,6 +489,10 @@ private fun runFleetCli(
 
     if (options.attestationOutPath != null) {
         try {
+            if (Files.isSymbolicLink(options.attestationOutPath)) {
+                err.println("Refusing to write attestation report to symbolic link '${options.attestationOutPath}'.")
+                return 1
+            }
             val attestationJson = FleetReportFormatter.formatAttestationJson(report)
             options.attestationOutPath.toAbsolutePath().parent?.let { Files.createDirectories(it) }
             Files.writeString(options.attestationOutPath, attestationJson)

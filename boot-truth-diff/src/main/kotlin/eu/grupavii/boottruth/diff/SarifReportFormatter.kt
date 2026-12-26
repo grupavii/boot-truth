@@ -59,13 +59,17 @@ object SarifReportFormatter {
     fun formatFleet(
         report: FleetDiffReport,
         objectMapper: ObjectMapper = ObjectMapper(),
+        workingDirectory: Path? = null,
     ): String {
         val results = mutableListOf<Map<String, Any>>()
 
         for (service in report.services) {
-            val uri = normalizeArtifactUri(
-                service.targetPath ?: service.baselinePath ?: "${service.serviceName}.json",
-            )
+            val rawPath = service.targetPath ?: service.baselinePath ?: "${service.serviceName}.json"
+            val uri = if (workingDirectory != null && (service.targetPath != null || service.baselinePath != null)) {
+                relativeArtifactUri(Path.of(rawPath), workingDirectory)
+            } else {
+                normalizeArtifactUri(rawPath)
+            }
             val servicePrefix = buildString {
                 append("[")
                 append(service.serviceName)
@@ -158,7 +162,7 @@ object SarifReportFormatter {
         if (suppressed) {
             result["suppressions"] = listOf(
                 mapOf(
-                    "kind" to "inSource",
+                    "kind" to "external",
                     "justification" to "Allowlisted via BootTruth --ignore / .boot-truth-ignore.",
                 ),
             )
@@ -305,7 +309,7 @@ object SarifReportFormatter {
         } else {
             cleaned
         }
-        return withoutDrive.trimStart('/').ifEmpty { "target-conditions.json" }
+        return withoutDrive.trimStart('/').replace(" ", "%20").ifEmpty { "target-conditions.json" }
     }
 
     @JvmStatic

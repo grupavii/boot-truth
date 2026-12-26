@@ -182,7 +182,7 @@ bootTruthDiff {
 
 ---
 
-## Built-In Rule Catalog (34 Rules + `BT-CLASSIC-001` + 23 Live Checks)
+## Built-In Rule Catalog (45 Rules + `BT-CLASSIC-001` + 30 Live Checks + Opt-In `LIVE-JPA-002`)
 
 | Rule ID | Watched Property Prefix | Expected Consumer | Silent Production Trap Prevented |
 |---|---|---|---|
@@ -192,6 +192,13 @@ bootTruthDiff {
 | `BT-JPA-001` | `spring.jpa` | `JpaBaseConfiguration#entityManagerFactory` | Missing Boot 4 `spring-boot-starter-data-jpa`, custom `EntityManagerFactory` dropping `spring.jpa.properties.*` / `hibernate.ddl-auto`, or manual OSIV bypassing `open-in-view=false` (paired with `LIVE-JPA-001` & opt-in `LIVE-JPA-002`) |
 | `BT-REDIS-001` | `spring.data.redis` | `LettuceConnectionConfiguration#redisConnectionFactory*` / `JedisConnectionConfiguration#redisConnectionFactory*` | Missing Boot 4 `spring-boot-starter-data-redis`, custom `RedisConnectionFactory` dropping timeouts/TLS/pool settings, or missing `commons-pool2` silently running unpooled (paired with `LIVE-REDIS-001`) |
 | `BT-MONGO-001` | `spring.mongodb`, `spring.data.mongodb` | `MongoAutoConfiguration#mongo` / `MongoReactiveAutoConfiguration#reactiveStreamsMongoClient` | Missing Boot 4 `spring-boot-starter-data-mongodb`, legacy Boot 3 `spring.data.mongodb.*` connection keys silently ignored on Boot 4 (`spring.mongodb.*`), or custom `MongoClient` dropping URI/database/TLS (paired with `LIVE-MONGO-001`) |
+| `BT-SESSION-001` | `spring.session` | `JdbcSessionAutoConfiguration` / `SessionDataRedisAutoConfiguration$*RedisSessionConfiguration` | Missing Boot 4 `spring-boot-starter-session-data-redis`/`jdbc`, legacy Boot 3 `spring.session.redis.*` / `store-type` drift, or custom `SessionRepository` reverting sessions to in-memory storage (paired with `LIVE-SESSION-001`) |
+| `BT-QUARTZ-001`..`002` | `spring.quartz`, `spring.quartz.job-store-type`, `spring.quartz.jdbc` | `QuartzAutoConfiguration#quartzScheduler` / `QuartzAutoConfiguration$JdbcStoreTypeConfiguration` | Missing `spring-boot-starter-quartz`, custom `SchedulerFactoryBean`, or JDBC job-store back-off silently reverting to in-memory `RAMJobStore` (paired with `LIVE-QUARTZ-001`) |
+| `BT-MAIL-001` | `spring.mail` | `MailSenderPropertiesConfiguration#mailSender` / `MailSenderJndiConfiguration#mailSender` | Missing `spring-boot-starter-mail`, missing `spring.mail.host`, or bare custom `JavaMailSender` dropping host, port, credentials, and TLS/SSL bundle settings (paired with `LIVE-MAIL-001`) |
+| `BT-GRAPHQL-001` | `spring.graphql` | `GraphQlAutoConfiguration#graphQlSource` | Missing `spring-boot-starter-graphql`, missing `.graphqls` schemas, Boot 3 `spring.graphql.path` drift, transport back-off, or bare `GraphQlSource` leaving introspection enabled (paired with `LIVE-GRAPHQL-001`) |
+| `BT-BATCH-001`..`002` | `spring.batch`, `spring.batch.jdbc` | `BatchAutoConfiguration` / `BatchJdbcAutoConfiguration` | Missing `spring-boot-starter-batch` / Boot 4 `spring-boot-starter-batch-jdbc` (silent `ResourcelessJobRepository` fallback) or `@EnableBatchProcessing` disabling Boot's Batch auto-configuration (paired with `LIVE-BATCH-001`) |
+| `BT-JMS-001`..`002` | `spring.jms.listener`, `spring.jms.template`, `spring.jms.pub-sub-domain` | `JmsAnnotationDrivenConfiguration#jmsListenerContainerFactory` / `JmsTemplateConfiguration#jmsTemplate` | Missing `spring-boot-starter-jms` or bare custom `JmsTemplate` / `DefaultJmsListenerContainerFactory` dropping concurrency, timeouts, QoS, and `pub-sub-domain` (paired with `LIVE-JMS-001`) |
+| `BT-AMQP-002`..`003` | `spring.amqp`, `spring.amqp.listener` | `AmqpConnectionFactoryConfiguration#amqpConnectionFactory` / `AmqpAnnotationDrivenConfiguration#amqpMessageListenerContainerFactory` | Missing Boot 4.2 AMQP 1.0 `spring-boot-starter-amqp` or bare custom `AmqpConnectionFactory` / `AmqpMessageListenerContainerFactory` back-off (paired with `LIVE-AMQP-002`) |
 | `BT-RSOCKET-001` | `spring.rsocket.server.fragment-size` | `RSocketServerAutoConfiguration$EmbeddedServerConfiguration` | WebFlux WebSocket RSocket ignoring `fragment-size` (`16MB` frame crash; paired with `LIVE-RSOCKET-001`) |
 | `BT-KAFKA-001` | `spring.kafka.listener` | `KafkaAnnotationDrivenConfiguration#kafkaListenerContainerFactory` | Custom listener factory dropping YAML concurrency & Virtual Threads (paired with `LIVE-KAFKA-001`) |
 | `BT-SEC-001` | `spring.security` | `ServletWebSecurityAutoConfiguration` / `ReactiveWebSecurityAutoConfiguration` | Servlet security chain silently skipped in reactive WebFlux context (paired with `LIVE-SEC-001`) |

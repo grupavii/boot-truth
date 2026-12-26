@@ -55,6 +55,9 @@ class BootTruthDiffMojo : AbstractMojo() {
     @field:Parameter(property = "bootTruth.skip", defaultValue = "false")
     var skip: Boolean = false
 
+    @field:Parameter(defaultValue = "\${project.basedir}", readonly = true)
+    var projectBaseDir: File? = null
+
     @Throws(MojoExecutionException::class, MojoFailureException::class)
     override fun execute() {
         if (skip) {
@@ -86,6 +89,9 @@ class BootTruthDiffMojo : AbstractMojo() {
             throw MojoExecutionException("Failed to parse target snapshot: ${targetFile.absolutePath}", ex)
         }
 
+        val effectiveBaseDir: Path = projectBaseDir?.toPath()?.toAbsolutePath()?.normalize()
+            ?: Path.of("").toAbsolutePath().normalize()
+
         val fileRules = when {
             ignoreFile != null -> {
                 val file = ignoreFile!!
@@ -99,12 +105,12 @@ class BootTruthDiffMojo : AbstractMojo() {
                 }
             }
             else -> {
-                val defaultFile = File(DriftIgnoreRules.DEFAULT_IGNORE_FILE_NAME)
-                if (defaultFile.isFile) {
+                val defaultFile = effectiveBaseDir.resolve(DriftIgnoreRules.DEFAULT_IGNORE_FILE_NAME)
+                if (Files.isRegularFile(defaultFile)) {
                     try {
-                        DriftIgnoreRules.fromFile(defaultFile.toPath())
+                        DriftIgnoreRules.fromFile(defaultFile)
                     } catch (ex: Exception) {
-                        throw MojoExecutionException("Failed to parse BootTruth ignore file: ${defaultFile.absolutePath}", ex)
+                        throw MojoExecutionException("Failed to parse BootTruth ignore file: $defaultFile", ex)
                     }
                 } else {
                     DriftIgnoreRules.EMPTY
@@ -125,7 +131,7 @@ class BootTruthDiffMojo : AbstractMojo() {
 
         val targetUri = SarifReportFormatter.relativeArtifactUri(
             targetFile.toPath(),
-            Path.of("").toAbsolutePath().normalize(),
+            effectiveBaseDir,
         )
         val rendered = try {
             DiffReportFormatter.format(report, format, targetArtifactUri = targetUri)

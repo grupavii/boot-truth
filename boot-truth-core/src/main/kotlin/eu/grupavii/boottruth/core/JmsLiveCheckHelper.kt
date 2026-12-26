@@ -34,7 +34,7 @@ internal object JmsLiveCheckHelper {
 
         // 1. Verify JmsTemplate live properties
         if (hasTemplateProps) {
-            val templates = context.getBeansOfType(JmsTemplate::class.java)
+            val templates = LiveCheckSupport.findActiveSingletons(context, JmsTemplate::class.java)
             if (templates.isEmpty()) {
                 violations += LiveVerificationViolation(
                     checkId = checkId,
@@ -47,7 +47,8 @@ internal object JmsLiveCheckHelper {
                     severity = severity,
                 )
             } else {
-                val (beanName, template) = selectPrimary(context, templates, JmsTemplate::class.java)
+                val (beanName, template) = LiveCheckSupport.selectPrimaryOrNull(context, templates, JmsTemplate::class.java)
+                    ?: return violations
 
                 val expectedDest = BuiltInLiveChecks.resolveProperty(env, configured, "spring.jms.template.default-destination")
                     ?.trim()?.takeIf { it.isNotEmpty() }
@@ -135,7 +136,7 @@ internal object JmsLiveCheckHelper {
 
         // 2. Verify JmsListenerContainerFactory live properties via public createListenerContainer API
         if (hasListenerProps) {
-            val factories = context.getBeansOfType(JmsListenerContainerFactory::class.java)
+            val factories = LiveCheckSupport.findActiveSingletons(context, JmsListenerContainerFactory::class.java)
             if (factories.isEmpty()) {
                 violations += LiveVerificationViolation(
                     checkId = checkId,
@@ -148,11 +149,12 @@ internal object JmsLiveCheckHelper {
                     severity = severity,
                 )
             } else {
-                val (beanName, factory) = if (factories.containsKey("jmsListenerContainerFactory")) {
-                    "jmsListenerContainerFactory" to factories.getValue("jmsListenerContainerFactory")
-                } else {
-                    selectPrimary(context, factories, JmsListenerContainerFactory::class.java)
-                }
+                val (beanName, factory) = LiveCheckSupport.selectPreferredOrPrimary(
+                    context,
+                    factories,
+                    JmsListenerContainerFactory::class.java,
+                    "jmsListenerContainerFactory",
+                ) ?: return violations
 
                 if (factory is DefaultJmsListenerContainerFactory) {
                     val probeEndpoint = SimpleJmsListenerEndpoint().apply {

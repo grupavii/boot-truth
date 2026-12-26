@@ -25,11 +25,9 @@ class DriftIgnoreRules(
         val kindFilter: DriftKind?,
         val sourcePattern: String,
     ) {
-        private val regex: Regex? = if ('*' in sourcePattern || '?' in sourcePattern) {
-            globToRegex(sourcePattern)
-        } else {
-            null
-        }
+        private val hasWildcard: Boolean = '*' in sourcePattern || '?' in sourcePattern
+        private val canonicalPattern: String? = Boot3To4PackageMap.canonicalize(sourcePattern)
+            .takeIf { it != sourcePattern }
 
         fun matches(drift: ConditionDrift, normalizeBoot3ToBoot4Packages: Boolean): Boolean {
             if (kindFilter != null && drift.kind != kindFilter) {
@@ -46,24 +44,21 @@ class DriftIgnoreRules(
             }
             val candidatePatterns = buildList {
                 add(sourcePattern)
-                if (normalizeBoot3ToBoot4Packages && regex == null) {
-                    val canonicalPattern = Boot3To4PackageMap.canonicalize(sourcePattern)
-                    if (canonicalPattern != sourcePattern) {
-                        add(canonicalPattern)
-                    }
+                if (normalizeBoot3ToBoot4Packages && canonicalPattern != null) {
+                    add(canonicalPattern)
                 }
             }
-            if (regex != null) {
-                val canonicalRegex = if (normalizeBoot3ToBoot4Packages) {
-                    val canonicalPattern = Boot3To4PackageMap.canonicalize(sourcePattern)
-                    if (canonicalPattern != sourcePattern) globToRegex(canonicalPattern) else null
-                } else {
-                    null
-                }
+            if (hasWildcard) {
+                val simpleGlob = '.' !in sourcePattern
+                val innerSimpleGlob = simpleGlob && '$' !in sourcePattern
                 return candidateSources.any { source ->
-                    regex.matches(source) ||
-                        (canonicalRegex != null && canonicalRegex.matches(source)) ||
-                        (!sourcePattern.contains('.') && regex.matches(source.substringAfterLast('.')))
+                    val simpleName = source.substringAfterLast('.')
+                    val innerName = if ('$' in simpleName) simpleName.substringAfterLast('$') else null
+                    candidatePatterns.any { pattern ->
+                        matchesGlob(source, pattern) ||
+                            (simpleGlob && matchesGlob(simpleName, pattern)) ||
+                            (innerSimpleGlob && innerName != null && matchesGlob(innerName, pattern))
+                    }
                 }
             }
             return candidateSources.any { source ->
@@ -86,6 +81,7 @@ class DriftIgnoreRules(
 
     companion object {
         const val DEFAULT_IGNORE_FILE_NAME: String = ".boot-truth-ignore"
+        private const val MAX_IGNORE_FILE_BYTES: Long = 2L * 1024L * 1024L
 
         val EMPTY: DriftIgnoreRules = DriftIgnoreRules(emptyList())
 
@@ -102,6 +98,11 @@ class DriftIgnoreRules(
 
         @JvmStatic
         fun fromFile(path: Path): DriftIgnoreRules {
+            require(Files.isRegularFile(path)) { "BootTruth ignore file does not exist: $path" }
+            val size = Files.size(path)
+            require(size <= MAX_IGNORE_FILE_BYTES) {
+                "BootTruth ignore file exceeds maximum allowed size (${MAX_IGNORE_FILE_BYTES / (1024 * 1024)} MB): $path"
+            }
             val lines = Files.readAllLines(path, StandardCharsets.UTF_8)
             val parsed = lines.mapNotNull(::parseLine)
             return DriftIgnoreRules(parsed)
@@ -130,24 +131,48 @@ class DriftIgnoreRules(
         private fun stripComment(line: String): String {
             val trimmed = line.trimStart()
             if (trimmed.startsWith("#")) return ""
-            val hashIdx = line.indexOf(" #")
-            return if (hashIdx >= 0) line.substring(0, hashIdx) else line
-        }
-
-        private fun globToRegex(glob: String): Regex {
-            val sb = StringBuilder("^")
-            for (ch in glob) {
-                when (ch) {
-                    '*' -> sb.append(".*")
-                    '?' -> sb.append('.')
-                    '.', '(', ')', '+', '|', '^', '$', '@', '%', '[', ']', '{', '}', '\\' -> {
-                        sb.append('\\').append(ch)
-                    }
-                    else -> sb.append(ch)
+            for (i in 1 until line.length) {
+                if (line[i] == '#' && line[i - 1].isWhitespace()) {
+                    return line.substring(0, i)
                 }
             }
-            sb.append('$')
-            return Regex(sb.toString())
+            return line
+        }
+
+        /**
+         * Linear-time O(N*M) wildcard matcher supporting `*` and `?` with zero regex
+         * backtracking (immune to ReDoS regardless of consecutive `*` characters).
+         */
+        internal fun matchesGlob(text: String, pattern: String): Boolean {
+            var t = 0
+            var p = 0
+            var starIdx = -1
+            var matchIdx = 0
+
+            while (t < text.length) {
+                when {
+                    p < pattern.length && (pattern[p] == '?' || pattern[p] == text[t]) -> {
+                        t++
+                        p++
+                    }
+                    p < pattern.length && pattern[p] == '*' -> {
+                        starIdx = p
+                        matchIdx = t
+                        p++
+                    }
+                    starIdx != -1 -> {
+                        p = starIdx + 1
+                        matchIdx++
+                        t = matchIdx
+                    }
+                    else -> return false
+                }
+            }
+
+            while (p < pattern.length && pattern[p] == '*') {
+                p++
+            }
+            return p == pattern.length
         }
 
         private val KIND_PREFIXES: Map<String, DriftKind> = mapOf(

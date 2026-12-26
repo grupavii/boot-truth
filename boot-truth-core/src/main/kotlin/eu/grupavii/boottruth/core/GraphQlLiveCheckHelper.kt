@@ -47,8 +47,8 @@ internal object GraphQlLiveCheckHelper {
         }
 
         // 2. Verify live GraphQlSource and ExecutionGraphQlService beans exist
-        val sources = context.getBeansOfType(GraphQlSource::class.java)
-        val services = context.getBeansOfType(ExecutionGraphQlService::class.java)
+        val sources = LiveCheckSupport.findActiveSingletons(context, GraphQlSource::class.java)
+        val services = LiveCheckSupport.findActiveSingletons(context, ExecutionGraphQlService::class.java)
         if (sources.isEmpty() && services.isEmpty()) {
             violations += LiveVerificationViolation(
                 checkId = checkId,
@@ -63,8 +63,13 @@ internal object GraphQlLiveCheckHelper {
             return violations
         }
 
-        // 3. Verify HTTP transport wiring when HTTP / GraphiQL / CORS properties are configured
-        val hasHttpProps = BuiltInLiveChecks.hasAnyPrefix(
+        // 3. Verify HTTP transport wiring when HTTP / GraphiQL (not explicitly disabled) / CORS properties are configured
+        val graphiqlExplicitlyDisabledOnly =
+            BuiltInLiveChecks.hasAnyPrefix(configured, "spring.graphql.graphiql") &&
+                !BuiltInLiveChecks.hasAnyPrefix(configured, "spring.graphql.http", "spring.graphql.path", "spring.graphql.cors") &&
+                BuiltInLiveChecks.resolveProperty(env, configured, "spring.graphql.graphiql.enabled")
+                    ?.trim()?.equals("false", ignoreCase = true) == true
+        val hasHttpProps = !graphiqlExplicitlyDisabledOnly && BuiltInLiveChecks.hasAnyPrefix(
             configured,
             "spring.graphql.http",
             "spring.graphql.path",
@@ -73,8 +78,8 @@ internal object GraphQlLiveCheckHelper {
         )
         if (hasHttpProps) {
             val httpHandlerCount =
-                countBeans(context, "org.springframework.graphql.server.webmvc.GraphQlHttpHandler") +
-                    countBeans(context, "org.springframework.graphql.server.webflux.GraphQlHttpHandler")
+                LiveCheckSupport.countBeansOfClass(context, "org.springframework.graphql.server.webmvc.GraphQlHttpHandler") +
+                    LiveCheckSupport.countBeansOfClass(context, "org.springframework.graphql.server.webflux.GraphQlHttpHandler")
             if (httpHandlerCount == 0) {
                 violations += LiveVerificationViolation(
                     checkId = checkId,
@@ -142,7 +147,8 @@ internal object GraphQlLiveCheckHelper {
             "spring.graphql.schema.introspection.enabled",
         )?.trim()?.lowercase()?.toBooleanStrictOrNull()
         if (introspectionEnabled == false && sources.isNotEmpty()) {
-            val (beanName, source) = selectPrimarySource(context, sources)
+            val (beanName, source) = LiveCheckSupport.selectPrimaryOrNull(context, sources, GraphQlSource::class.java)
+                ?: return violations
             val probeResult = runCatching {
                 source.graphQl().execute("{ __schema { queryType { name } } }")
             }.getOrNull()

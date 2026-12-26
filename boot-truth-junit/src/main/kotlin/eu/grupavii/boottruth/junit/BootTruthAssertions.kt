@@ -103,16 +103,29 @@ class BootTruthAssertions private constructor(
         ConditionReportAssert.from(context).assertAutoConfigBackedOff(classNameOrSuffix)
     }
 
+    fun assertNotExcluded(classNameOrSuffix: String): BootTruthAssertions = apply {
+        ConditionReportAssert.from(context).assertNotExcluded(classNameOrSuffix)
+    }
+
     /**
      * Verifies that the active [CacheManager] did NOT silently degrade to an unbounded
      * [ConcurrentMapCacheManager] (SimpleCacheConfiguration fallback).
      */
     fun assertNoSilentCacheFallback(): BootTruthAssertions = apply {
-        val managers = context.getBeansOfType(CacheManager::class.java)
+        val managers = context.getBeansOfType(CacheManager::class.java, false, false)
         if (managers.isEmpty()) {
             throw AssertionError("Expected a CacheManager bean to be registered, but none was found.")
         }
-        val fallbackBeans = managers.filterValues { it is ConcurrentMapCacheManager }
+        val primary = runCatching { context.getBean(CacheManager::class.java) }.getOrNull()
+        val fallbackBeans = if (primary != null) {
+            if (primary is ConcurrentMapCacheManager) {
+                managers.filterValues { it === primary }.ifEmpty { mapOf("cacheManager" to primary) }
+            } else {
+                emptyMap()
+            }
+        } else {
+            managers.filterValues { it is ConcurrentMapCacheManager }
+        }
         if (fallbackBeans.isNotEmpty()) {
             throw AssertionError(
                 "Silent cache fallback detected! Active CacheManager bean(s) ${fallbackBeans.keys} " +
@@ -129,10 +142,13 @@ class BootTruthAssertions private constructor(
         expectedMaxPoolSize: Int,
         expectedConnectionTimeoutMs: Long? = null,
     ): BootTruthAssertions = apply {
-        val dataSource = context.getBean(DataSource::class.java)
-        if (dataSource !is HikariDataSource) {
-            throw AssertionError(
-                "Expected primary DataSource to be HikariDataSource, but got ${dataSource.javaClass.name}.",
+        val rawDataSource = context.getBean(DataSource::class.java)
+        val dataSource: HikariDataSource = when {
+            rawDataSource is HikariDataSource -> rawDataSource
+            runCatching { rawDataSource.isWrapperFor(HikariDataSource::class.java) }.getOrDefault(false) ->
+                rawDataSource.unwrap(HikariDataSource::class.java)
+            else -> throw AssertionError(
+                "Expected primary DataSource to be HikariDataSource, but got ${rawDataSource.javaClass.name}.",
             )
         }
         if (dataSource.maximumPoolSize != expectedMaxPoolSize) {
@@ -216,18 +232,7 @@ private object KafkaContractChecks {
         }
         if (expectVirtualThreads) {
             val executor = factory.containerProperties.listenerTaskExecutor
-            val isVirtual = when (executor) {
-                is org.springframework.core.task.VirtualThreadTaskExecutor -> true
-                is org.springframework.core.task.SimpleAsyncTaskExecutor -> {
-                    val hasDelegate = runCatching {
-                        org.springframework.beans.DirectFieldAccessor(executor)
-                            .getPropertyValue("virtualThreadDelegate") != null
-                    }.getOrDefault(false)
-                    val hasVirtualFactory = executor.threadFactory?.newThread { }?.isVirtual == true
-                    hasDelegate || hasVirtualFactory
-                }
-                else -> false
-            }
+            val isVirtual = eu.grupavii.boottruth.core.BuiltInLiveChecks.isVirtualThreadExecutor(executor)
             if (!isVirtual) {
                 throw AssertionError(
                     "Expected Kafka listener '$beanName' to use a virtual-thread TaskExecutor (SimpleAsyncTaskExecutor with virtualThreads=true or VirtualThreadTaskExecutor), " +

@@ -4,8 +4,6 @@ import org.springframework.beans.factory.config.ConfigurableListableBeanFactory
 import org.springframework.boot.autoconfigure.condition.ConditionEvaluationReport
 import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.core.env.ConfigurableEnvironment
-import org.springframework.core.env.EnumerablePropertySource
-import java.util.Locale
 
 /**
  * Evaluates configured properties in a Spring [ConfigurableEnvironment] against
@@ -44,17 +42,16 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
         beanFactory: ConfigurableListableBeanFactory?,
     ): GuardReport {
         val activeRules = rules.filterNot { it.id in disabledRuleIds }
-        val watchedNormalizedPrefixes = activeRules
+        val watchedPrefixes = activeRules
             .flatMap { rule ->
                 rule.propertyPrefixes + rule.requiredPropertyValues.keys + rule.disabledWhenPropertyValues.keys
             }
-            .map(::normalizeKey)
             .distinct()
-        val configuredKeys = collectConfiguredKeys(environment, watchedNormalizedPrefixes)
+        val configuredKeys = EnvironmentPropertyLookup.collectConfiguredKeys(environment, watchedPrefixes)
         val violations = mutableListOf<OrphanedPropertyViolation>()
 
         for (rule in activeRules) {
-            val matchedKeys = findKeysMatchingPrefixes(configuredKeys, rule.propertyPrefixes)
+            val matchedKeys = EnvironmentPropertyLookup.findKeysMatchingPrefixes(configuredKeys, rule.propertyPrefixes)
             if (matchedKeys.isEmpty()) {
                 // Zero-false-positive invariant: never alert when the user didn't configure the prefix.
                 continue
@@ -116,12 +113,7 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
         environment: ConfigurableEnvironment,
         configuredKeys: Set<String>,
         canonicalKey: String,
-    ): String? {
-        environment.getProperty(canonicalKey)?.let { return it }
-        val normalizedTarget = normalizeKey(canonicalKey)
-        val matchingRawKey = configuredKeys.firstOrNull { normalizeKey(it) == normalizedTarget } ?: return null
-        return environment.getProperty(matchingRawKey)
-    }
+    ): String? = EnvironmentPropertyLookup.resolveProperty(environment, configuredKeys, canonicalKey)
 
     private data class ConsumerEvaluation(
         val status: ConsumerStatus,
@@ -133,7 +125,18 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
         report: ConditionEvaluationReport,
         beanFactory: ConfigurableListableBeanFactory?,
     ): ConsumerEvaluation {
-        val outcomesBySource = report.conditionAndOutcomesBySource
+        val reportChain = generateSequence(report) { it.parent }.toList()
+        val outcomesBySource = linkedMapOf<String, ConditionEvaluationReport.ConditionAndOutcomes>()
+        val allExclusions = linkedSetOf<String>()
+        for (currentReport in reportChain) {
+            for ((source, outcomes) in currentReport.conditionAndOutcomesBySource) {
+                val existing = outcomesBySource[source]
+                if (existing == null || (!existing.isFullMatch && outcomes.isFullMatch)) {
+                    outcomesBySource[source] = outcomes
+                }
+            }
+            allExclusions += currentReport.exclusions
+        }
         val matchedSources = mutableListOf<String>()
         val backedOffReasons = mutableListOf<String>()
 
@@ -172,7 +175,7 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
 
         val enclosingClassPatterns = enclosingClassPatternsFor(expectedConsumers)
 
-        val excludedMatches = report.exclusions.filter { exclusion ->
+        val excludedMatches = allExclusions.filter { exclusion ->
             expectedConsumers.any { matchesSourceName(exclusion, it) } ||
                 enclosingClassPatterns.any { matchesSourceName(exclusion, it) }
         }
@@ -245,23 +248,37 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
         matchedSources: List<String>,
         beanFactory: ConfigurableListableBeanFactory,
     ): Boolean {
-        val definitionNames = beanFactory.beanDefinitionNames
+        val factories = generateSequence<ConfigurableListableBeanFactory>(beanFactory) {
+            it.parentBeanFactory as? ConfigurableListableBeanFactory
+        }.toList()
+
         return matchedSources.any { source ->
             val className = source.substringBefore('#')
             val methodName = source.substringAfter('#', missingDelimiterValue = "")
-            definitionNames.any { beanName ->
-                val bd = beanFactory.getBeanDefinition(beanName)
-                val classMatches = bd.beanClassName == className ||
-                    beanName == className ||
-                    bd.factoryBeanName == className
-                if (methodName.isNotEmpty()) {
-                    bd.factoryMethodName == methodName &&
-                        factoryBeanMatchesClass(bd.factoryBeanName, className, beanFactory)
-                } else {
-                    classMatches
+            factories.any { currentFactory ->
+                currentFactory.beanDefinitionNames.any { beanName ->
+                    val bd = currentFactory.getBeanDefinition(beanName)
+                    val classMatches = bd.beanClassName == className ||
+                        beanName == className ||
+                        bd.factoryBeanName == className
+                    if (methodName.isNotEmpty()) {
+                        bd.factoryMethodName == methodName && (
+                            factoryBeanMatchesClass(bd.factoryBeanName, className, currentFactory) ||
+                                (bd.factoryBeanName == null && classNameMatches(bd.beanClassName, className))
+                            )
+                    } else {
+                        classMatches
+                    }
                 }
             }
         }
+    }
+
+    private fun classNameMatches(actualClassName: String?, expectedClassName: String): Boolean {
+        if (actualClassName == null) return false
+        if (actualClassName == expectedClassName) return true
+        val expectedSimple = shortSourceName(expectedClassName)
+        return actualClassName.endsWith(".$expectedSimple") || actualClassName.endsWith("\$$expectedSimple")
     }
 
     private fun factoryBeanMatchesClass(
@@ -308,65 +325,21 @@ class OrphanedPropertyGuard @JvmOverloads constructor(
         return highSignal.ifEmpty { allPackageNegatives.map { it.second }.distinct() }
     }
 
-    private fun collectConfiguredKeys(
-        environment: ConfigurableEnvironment,
-        watchedNormalizedPrefixes: List<String>,
-    ): Set<String> {
-        val keys = linkedSetOf<String>()
-        for (source in environment.propertySources) {
-            if (source is EnumerablePropertySource<*>) {
-                val sourceName = source.name
-                val isSystemNoise = sourceName == "systemProperties" || sourceName == "systemEnvironment"
-                for (name in source.propertyNames) {
-                    val normalized = normalizeKey(name)
-                    if (isSystemNoise && !matchesAnyWatchedPrefix(normalized, watchedNormalizedPrefixes)) {
-                        continue
-                    }
-                    keys += name
-                }
-            }
-        }
-        return keys
-    }
-
-    private fun matchesAnyWatchedPrefix(
-        normalizedKey: String,
-        watchedNormalizedPrefixes: List<String>,
-    ): Boolean = watchedNormalizedPrefixes.any { prefix ->
-        normalizedKey == prefix || normalizedKey.startsWith("$prefix.")
-    }
-
-    private fun findKeysMatchingPrefixes(keys: Set<String>, prefixes: List<String>): List<String> {
-        val normalizedPrefixes = prefixes.map(::normalizeKey)
-        return keys.filter { rawKey ->
-            val normalizedKey = normalizeKey(rawKey)
-            normalizedPrefixes.any { prefix ->
-                normalizedKey == prefix || normalizedKey.startsWith("$prefix.")
-            }
-        }
-    }
-
     companion object {
-        internal fun normalizeKey(key: String): String {
-            val dotted = key.replace('_', '.')
-            val sb = StringBuilder(dotted.length)
-            for (ch in dotted) {
-                when {
-                    ch == '-' -> continue
-                    ch.isUpperCase() -> sb.append(ch.lowercaseChar())
-                    else -> sb.append(ch)
-                }
-            }
-            return sb.toString().lowercase(Locale.ROOT)
-        }
+        internal fun normalizeKey(key: String): String =
+            EnvironmentPropertyLookup.normalizeKey(key)
 
         internal fun matchesSourceName(actualSource: String, expectedPattern: String): Boolean {
             if (actualSource == expectedPattern) return true
             if (actualSource.endsWith(".$expectedPattern")) return true
             if (actualSource.endsWith("\$$expectedPattern")) return true
-            if (expectedPattern.contains("#") && actualSource.endsWith(expectedPattern)) return true
             return false
         }
+
+        internal fun isAnySourceRegistered(
+            matchedSources: List<String>,
+            beanFactory: ConfigurableListableBeanFactory,
+        ): Boolean = OrphanedPropertyGuard(emptyList()).isAnySourceRegisteredInBeanFactory(matchedSources, beanFactory)
 
         private fun shortSourceName(source: String): String =
             source.substringAfterLast('.')

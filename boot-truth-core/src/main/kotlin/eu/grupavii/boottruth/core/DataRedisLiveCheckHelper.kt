@@ -21,7 +21,7 @@ internal object DataRedisLiveCheckHelper {
         context: ConfigurableApplicationContext,
         configured: Set<String>,
     ): List<LiveVerificationViolation> {
-        val factories = context.getBeansOfType(RedisConnectionFactory::class.java)
+        val factories = LiveCheckSupport.findActiveSingletons(context, RedisConnectionFactory::class.java)
         if (factories.isEmpty()) {
             return listOf(
                 LiveVerificationViolation(
@@ -37,7 +37,8 @@ internal object DataRedisLiveCheckHelper {
             )
         }
 
-        val (beanName, factory) = selectPrimaryBean(context, factories)
+        val (beanName, factory) = LiveCheckSupport.selectPrimaryOrNull(context, factories, RedisConnectionFactory::class.java)
+            ?: return emptyList()
         val cl = context.classLoader
         if (ClassUtils.isPresent("org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory", cl) &&
             factory is LettuceConnectionFactory

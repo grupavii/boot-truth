@@ -69,7 +69,7 @@ class SarifReportFormatterTest {
             if (result.path("properties").path("autoConfiguration").asString().contains("KafkaAutoConfiguration")) {
                 foundSuppressedKafka = true
                 assertThat(result.path("suppressions")).hasSize(1)
-                assertThat(result.path("suppressions").get(0).path("kind").asString()).isEqualTo("inSource")
+                assertThat(result.path("suppressions").get(0).path("kind").asString()).isEqualTo("external")
             }
         }
         assertThat(ruleIdsInResults).contains(

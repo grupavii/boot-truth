@@ -4,11 +4,11 @@ import com.mongodb.ConnectionString
 import com.mongodb.MongoClientSettings
 import com.mongodb.client.MongoClient
 import com.mongodb.client.internal.MongoClientImpl
-import org.springframework.beans.BeansException
 import org.springframework.boot.ssl.SslBundles
 import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.data.mongodb.MongoDatabaseFactory
 import org.springframework.util.ClassUtils
+import java.util.Locale
 
 internal object DataMongoLiveCheckHelper {
 
@@ -70,15 +70,12 @@ internal object DataMongoLiveCheckHelper {
         val syncClientPresent = ClassUtils.isPresent("com.mongodb.client.MongoClient", cl)
         val reactiveClientPresent = ClassUtils.isPresent("com.mongodb.reactivestreams.client.MongoClient", cl)
         val syncClients = if (syncClientPresent) {
-            context.getBeansOfType(MongoClient::class.java)
+            LiveCheckSupport.findActiveSingletons(context, MongoClient::class.java)
         } else {
             emptyMap()
         }
         val reactiveClientCount = if (reactiveClientPresent) {
-            runCatching {
-                val reactiveClass = ClassUtils.forName("com.mongodb.reactivestreams.client.MongoClient", cl)
-                context.getBeanNamesForType(reactiveClass).size
-            }.getOrDefault(0)
+            LiveCheckSupport.countBeansOfClass(context, "com.mongodb.reactivestreams.client.MongoClient")
         } else {
             0
         }
@@ -101,7 +98,8 @@ internal object DataMongoLiveCheckHelper {
             return violations
         }
 
-        val (beanName, client) = selectPrimaryClient(context, syncClients)
+        val (beanName, client) = LiveCheckSupport.selectPrimaryOrNull(context, syncClients, MongoClient::class.java)
+            ?: return violations
         val settings = extractSettings(context, client)
         val expectedUri = BuiltInLiveChecks.resolveProperty(env, configured, "spring.mongodb.uri")?.trim()
         val expectedDatabase = BuiltInLiveChecks.resolveProperty(env, configured, "spring.mongodb.database")?.trim()
@@ -121,18 +119,23 @@ internal object DataMongoLiveCheckHelper {
                 if (effectiveDatabase == null && !parsed.database.isNullOrBlank()) {
                     effectiveDatabase = parsed.database
                 }
-                if (parsed.sslEnabled == true || parsed.isSrvProtocol) {
+                if (parsed.sslEnabled == true || (parsed.isSrvProtocol && parsed.sslEnabled != false)) {
                     expectSsl = true
                 }
                 if (settings != null) {
                     if (!parsed.isSrvProtocol && parsed.hosts.isNotEmpty()) {
-                        val liveHosts = settings.clusterSettings.hosts.map { "${it.host}:${it.port}" }.toSet()
-                        val liveHostNames = settings.clusterSettings.hosts.map { it.host }.toSet()
+                        val liveHosts = settings.clusterSettings.hosts
+                            .map { "${normalizeHost(it.host)}:${it.port}" }
+                            .toSet()
+                        val liveHostNames = settings.clusterSettings.hosts
+                            .map { normalizeHost(it.host) }
+                            .toSet()
                         val anyExpectedMatched = parsed.hosts.any { rawHost ->
-                            if (':' in rawHost) {
-                                rawHost in liveHosts
+                            val normalizedRaw = normalizeHostPort(rawHost)
+                            if (normalizedRaw.second != null) {
+                                "${normalizedRaw.first}:${normalizedRaw.second}" in liveHosts
                             } else {
-                                rawHost in liveHostNames
+                                normalizedRaw.first in liveHostNames
                             }
                         }
                         if (!anyExpectedMatched) {
@@ -225,7 +228,9 @@ internal object DataMongoLiveCheckHelper {
         if (!sslBundleName.isNullOrEmpty() && sslEnabledProp != false &&
             ClassUtils.isPresent("org.springframework.boot.ssl.SslBundles", cl)
         ) {
-            val sslBundlesBean = runCatching { context.getBean(SslBundles::class.java) }.getOrNull()
+            val sslBundlesMap = LiveCheckSupport.findActiveSingletons(context, SslBundles::class.java)
+            val sslBundlesBean = LiveCheckSupport.selectPrimaryOrNull(context, sslBundlesMap, SslBundles::class.java)?.second
+                ?: sslBundlesMap.values.firstOrNull()
             val bundleExists = sslBundlesBean?.let { bundles ->
                 runCatching {
                     bundles.getBundle(sslBundleName)
@@ -272,23 +277,26 @@ internal object DataMongoLiveCheckHelper {
         return runCatching { context.getBean(MongoClientSettings::class.java) }.getOrNull()
     }
 
-    private fun selectPrimaryClient(
-        context: ConfigurableApplicationContext,
-        beans: Map<String, MongoClient>,
-    ): Pair<String, MongoClient> {
-        if (beans.size == 1) {
-            val only = beans.entries.first()
-            return only.key to only.value
+    private fun normalizeHost(host: String): String =
+        host.trim().removePrefix("[").removeSuffix("]").lowercase(Locale.ROOT)
+
+    private fun normalizeHostPort(rawHost: String): Pair<String, Int?> {
+        val trimmed = rawHost.trim()
+        if (trimmed.startsWith("[")) {
+            val closing = trimmed.indexOf(']')
+            if (closing > 0) {
+                val host = trimmed.substring(1, closing).lowercase(Locale.ROOT)
+                val port = trimmed.substring(closing + 1).removePrefix(":").toIntOrNull()
+                return host to port
+            }
         }
-        try {
-            val primary = context.getBean(MongoClient::class.java)
-            val matched = beans.entries.firstOrNull { it.value === primary }
-            if (matched != null) return matched.key to matched.value
-        } catch (_: BeansException) {
-            // Multiple non-primary clients
+        val colonIdx = trimmed.lastIndexOf(':')
+        if (colonIdx > 0 && trimmed.indexOf(':') == colonIdx) {
+            val host = trimmed.substring(0, colonIdx).lowercase(Locale.ROOT)
+            val port = trimmed.substring(colonIdx + 1).toIntOrNull()
+            if (port != null) return host to port
         }
-        val first = beans.entries.first()
-        return first.key to first.value
+        return trimmed.lowercase(Locale.ROOT) to null
     }
 
     private object DataMongoDatabaseHelper {
@@ -300,16 +308,13 @@ internal object DataMongoLiveCheckHelper {
             propertyKey: String,
             violations: MutableList<LiveVerificationViolation>,
         ) {
-            val factories = context.getBeansOfType(MongoDatabaseFactory::class.java)
+            val factories = LiveCheckSupport.findActiveSingletons(context, MongoDatabaseFactory::class.java)
             if (factories.isEmpty()) return
-            val (factoryBeanName, factory) = if (factories.size == 1) {
-                val only = factories.entries.first()
-                only.key to only.value
-            } else {
-                val primary = runCatching { context.getBean(MongoDatabaseFactory::class.java) }.getOrNull()
-                factories.entries.firstOrNull { it.value === primary }?.let { it.key to it.value }
-                    ?: factories.entries.first().let { it.key to it.value }
-            }
+            val (factoryBeanName, factory) = LiveCheckSupport.selectPrimaryOrNull(
+                context,
+                factories,
+                MongoDatabaseFactory::class.java,
+            ) ?: return
             val actualDatabase = runCatching { factory.mongoDatabase.name }.getOrNull()
             if (actualDatabase != null && actualDatabase != expectedDatabase) {
                 violations += mismatch(

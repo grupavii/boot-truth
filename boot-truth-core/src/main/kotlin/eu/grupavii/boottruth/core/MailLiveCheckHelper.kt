@@ -27,7 +27,7 @@ internal object MailLiveCheckHelper {
         val cl = context.classLoader
         val violations = mutableListOf<LiveVerificationViolation>()
 
-        val senders = context.getBeansOfType(JavaMailSender::class.java)
+        val senders = LiveCheckSupport.findActiveSingletons(context, JavaMailSender::class.java)
         if (senders.isEmpty()) {
             violations += LiveVerificationViolation(
                 checkId = checkId,
@@ -42,7 +42,8 @@ internal object MailLiveCheckHelper {
             return violations
         }
 
-        val (beanName, sender) = selectPrimarySender(context, senders)
+        val (beanName, sender) = LiveCheckSupport.selectPrimaryOrNull(context, senders, JavaMailSender::class.java)
+            ?: return violations
         if (sender !is JavaMailSenderImpl) {
             return violations
         }
@@ -142,7 +143,7 @@ internal object MailLiveCheckHelper {
 
         val sslBundleName = BuiltInLiveChecks.resolveProperty(env, configured, "spring.mail.ssl.bundle")
             ?.trim()?.takeIf { it.isNotEmpty() }
-        if (sslBundleName != null) {
+        if (sslBundleName != null && sslEnabled != false) {
             val socketFactoryKey = "mail.$activeProtocol.ssl.socketFactory"
             if (liveMailProps[socketFactoryKey] == null) {
                 violations += mismatch(
@@ -189,14 +190,17 @@ internal object MailLiveCheckHelper {
                 if (expectedVal.isNullOrBlank()) continue
                 val actualVal = liveMailProps.getProperty(mailPropKey)
                 if (actualVal == null || !actualVal.trim().equals(expectedVal.trim(), ignoreCase = true)) {
+                    val fullPropertyKey = "spring.mail.properties.$mailPropKey"
+                    val safeExpected = SensitiveValueSanitizer.sanitizeExpected(fullPropertyKey, expectedVal.trim())
+                    val safeActual = SensitiveValueSanitizer.sanitizeActual(fullPropertyKey, actualVal?.trim())
                     violations += mismatch(
                         checkId = checkId,
                         severity = severity,
                         beanName = beanName,
-                        propertyKey = "spring.mail.properties.$mailPropKey",
-                        expectedValue = expectedVal.trim(),
-                        actualValue = actualVal ?: "<unset>",
-                        description = "Live JavaMailSenderImpl '$beanName' javaMailProperties['$mailPropKey']=${actualVal ?: "<unset>"} does not match configured spring.mail.properties.$mailPropKey='$expectedVal'.",
+                        propertyKey = fullPropertyKey,
+                        expectedValue = safeExpected,
+                        actualValue = safeActual,
+                        description = "Live JavaMailSenderImpl '$beanName' javaMailProperties['$mailPropKey']=$safeActual does not match configured $fullPropertyKey=$safeExpected.",
                     )
                 }
             }

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.boot.autoconfigure.AutoConfigurations
 import org.springframework.boot.autoconfigure.task.TaskExecutionAutoConfiguration
+import org.springframework.boot.autoconfigure.task.TaskSchedulingAutoConfiguration
 import org.springframework.boot.jdbc.DataSourceBuilder
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
@@ -20,6 +21,8 @@ import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.scheduling.annotation.EnableScheduling
+import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
 import java.net.URLClassLoader
 import java.nio.file.Files
@@ -377,6 +380,46 @@ class BootTruthAutoConfigurationTest {
                     assertThat(context).hasNotFailed()
                 }
         }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @EnableScheduling
+    class MultipleFixedDelayTasksConfig {
+        @Scheduled(fixedDelay = 60_000L, initialDelay = 3_600_000L)
+        fun firstJob() {}
+
+        @Scheduled(fixedDelay = 60_000L, initialDelay = 3_600_000L)
+        fun secondJob() {}
+    }
+
+    @Test
+    fun `detects LIVE-SCHED-002 during real starter startup via ContextRefreshedEvent and formats FailureAnalysis cleanly`() {
+        ApplicationContextRunner()
+            .withConfiguration(
+                AutoConfigurations.of(
+                    TaskSchedulingAutoConfiguration::class.java,
+                    BootTruthAutoConfiguration::class.java,
+                ),
+            )
+            .withUserConfiguration(MultipleFixedDelayTasksConfig::class.java)
+            .withPropertyValues(
+                "boot-truth.mode=FAIL",
+                "boot-truth.live-verification.enabled=true",
+                "spring.threads.virtual.enabled=true",
+                "spring.task.scheduling.simple.concurrency-limit=4",
+            )
+            .run { context ->
+                assertThat(context).hasFailed()
+                val failure = context.startupFailure
+                assertThat(failure)
+                    .isInstanceOf(BootTruthStartupFailureException::class.java)
+                    .hasMessageContaining("LIVE-SCHED-002")
+
+                val analysis = BootTruthStartupFailureAnalyzer().analyze(failure!!)
+                assertThat(analysis).isNotNull
+                assertThat(analysis!!.description).contains("LIVE-SCHED-002")
+                assertThat(analysis.action).contains("boot-truth.mode=WARN")
+            }
     }
 
     private fun createClassicBridgeJar(

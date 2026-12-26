@@ -27,7 +27,7 @@ internal object JpaHibernateLiveCheckHelper {
         configured: Set<String>,
     ): List<LiveVerificationViolation> {
         val env = context.environment
-        val factories = context.getBeansOfType(EntityManagerFactory::class.java)
+        val factories = LiveCheckSupport.findActiveSingletons(context, EntityManagerFactory::class.java)
         if (factories.isEmpty()) {
             return listOf(
                 LiveVerificationViolation(
@@ -43,7 +43,8 @@ internal object JpaHibernateLiveCheckHelper {
             )
         }
 
-        val (beanName, emf) = selectPrimaryBean(context, factories)
+        val (beanName, emf) = LiveCheckSupport.selectPrimaryOrNull(context, factories, EntityManagerFactory::class.java)
+            ?: return emptyList()
         val liveProps = runCatching { emf.properties.orEmpty() }.getOrDefault(emptyMap())
         val violations = mutableListOf<LiveVerificationViolation>()
 
@@ -99,19 +100,24 @@ internal object JpaHibernateLiveCheckHelper {
 
             for ((key, expectedVal) in expectedMap) {
                 val trimmedExpected = expectedVal.trim()
-                val actualVal = findLiveProperty(liveProps, key)?.trim()
+                val rawActualObj = findLivePropertyRaw(liveProps, key)
+                val actualVal = rawActualObj?.toString()?.trim()
                 val matches = actualVal != null && (
                     actualVal == trimmedExpected ||
-                        actualVal.equals(trimmedExpected, ignoreCase = true)
+                        actualVal.equals(trimmedExpected, ignoreCase = true) ||
+                        rawActualObj.javaClass.name == trimmedExpected
                     )
                 if (!matches) {
+                    val fullPropertyKey = "spring.jpa.properties.$key"
+                    val safeExpected = SensitiveValueSanitizer.sanitizeExpected(fullPropertyKey, trimmedExpected)
+                    val safeActual = SensitiveValueSanitizer.sanitizeActual(fullPropertyKey, actualVal)
                     violations += LiveVerificationViolation(
                         checkId = checkId,
-                        propertyKey = "spring.jpa.properties.$key",
-                        expectedValue = trimmedExpected,
-                        actualValue = actualVal ?: "<unset>",
+                        propertyKey = fullPropertyKey,
+                        expectedValue = safeExpected,
+                        actualValue = safeActual,
                         beanName = beanName,
-                        description = "Live EntityManagerFactory '$beanName' property '$key'=${actualVal ?: "<unset>"} does not match configured spring.jpa.properties.$key=$trimmedExpected.",
+                        description = "Live EntityManagerFactory '$beanName' property '$key'=$safeActual does not match configured $fullPropertyKey=$safeExpected.",
                         remediation = REMEDIATION,
                         severity = severity,
                     )
@@ -183,16 +189,19 @@ internal object JpaHibernateLiveCheckHelper {
         return names.toList()
     }
 
-    private fun findLiveProperty(liveProps: Map<String, Any?>, vararg candidateKeys: String): String? {
+    private fun findLiveProperty(liveProps: Map<String, Any?>, vararg candidateKeys: String): String? =
+        findLivePropertyRaw(liveProps, *candidateKeys)?.toString()
+
+    private fun findLivePropertyRaw(liveProps: Map<String, Any?>, vararg candidateKeys: String): Any? {
         for (candidate in candidateKeys) {
             if (liveProps.containsKey(candidate)) {
-                return liveProps[candidate]?.toString()
+                return liveProps[candidate]
             }
         }
         val normalizedCandidates = candidateKeys.map(OrphanedPropertyGuard::normalizeKey).toSet()
         for ((k, v) in liveProps) {
             if (OrphanedPropertyGuard.normalizeKey(k) in normalizedCandidates) {
-                return v?.toString()
+                return v
             }
         }
         return null

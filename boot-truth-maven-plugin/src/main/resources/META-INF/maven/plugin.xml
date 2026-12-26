@@ -44,7 +44,7 @@
           <type>java.lang.String</type>
           <required>false</required>
           <editable>true</editable>
-          <description>Output format: text, markdown (md), or json.</description>
+          <description>Output format: text, markdown (md), json, or sarif.</description>
         </parameter>
         <parameter>
           <name>failOnRegression</name>
@@ -88,6 +88,13 @@
           <editable>true</editable>
           <description>Skip executing BootTruth conditions diff.</description>
         </parameter>
+        <parameter>
+          <name>projectBaseDir</name>
+          <type>java.io.File</type>
+          <required>false</required>
+          <editable>false</editable>
+          <description>Base directory of the current Maven module used to resolve default .boot-truth-ignore files and relative SARIF URIs.</description>
+        </parameter>
       </parameters>
       <configuration>
         <baseline implementation="java.io.File">${bootTruth.baseline}</baseline>
@@ -99,6 +106,7 @@
         <ignoreFile implementation="java.io.File">${bootTruth.ignoreFile}</ignoreFile>
         <outputFile implementation="java.io.File">${bootTruth.outputFile}</outputFile>
         <skip implementation="boolean" default-value="false">${bootTruth.skip}</skip>
+        <projectBaseDir implementation="java.io.File" default-value="${project.basedir}"/>
       </configuration>
     </mojo>
   </mojos>

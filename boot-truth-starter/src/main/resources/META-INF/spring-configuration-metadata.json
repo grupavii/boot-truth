@@ -19,6 +19,13 @@
       "sourceType": "eu.grupavii.boottruth.starter.BootTruthProperties",
       "sourceMethod": "getClassicBridge()",
       "description": "Spring Boot 4 classic migration bridge JAR detector (BT-CLASSIC-001) settings."
+    },
+    {
+      "name": "boot-truth.endpoint",
+      "type": "eu.grupavii.boottruth.starter.BootTruthProperties$EndpointProperties",
+      "sourceType": "eu.grupavii.boottruth.starter.BootTruthProperties",
+      "sourceMethod": "getEndpoint()",
+      "description": "Settings for the optional /actuator/boottruth diagnostics endpoint."
     }
   ],
   "properties": [
@@ -81,6 +88,20 @@
       "sourceType": "eu.grupavii.boottruth.starter.BootTruthProperties$ClassicBridgeProperties",
       "description": "Whether to also flag test-scoped classic bridge JARs (spring-boot-starter-test-classic, spring-boot-test-classic-modules).",
       "defaultValue": true
+    },
+    {
+      "name": "boot-truth.endpoint.allow-live-override",
+      "type": "java.lang.Boolean",
+      "sourceType": "eu.grupavii.boottruth.starter.BootTruthProperties$EndpointProperties",
+      "description": "Whether /actuator/boottruth?includeLiveVerification=true may execute live bean checks when boot-truth.live-verification.enabled=false.",
+      "defaultValue": true
+    },
+    {
+      "name": "boot-truth.endpoint.cache-ttl",
+      "type": "java.time.Duration",
+      "sourceType": "eu.grupavii.boottruth.starter.BootTruthProperties$EndpointProperties",
+      "description": "Cache duration for /actuator/boottruth diagnostics responses (set to 0s to disable caching).",
+      "defaultValue": "30s"
     }
   ],
   "hints": [

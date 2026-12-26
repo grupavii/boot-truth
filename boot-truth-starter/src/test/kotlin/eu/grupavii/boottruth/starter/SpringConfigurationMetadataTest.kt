@@ -23,6 +23,7 @@ class SpringConfigurationMetadataTest {
             "boot-truth",
             "boot-truth.live-verification",
             "boot-truth.classic-bridge",
+            "boot-truth.endpoint",
         )
 
         val propertyNames = buildList {
@@ -38,6 +39,8 @@ class SpringConfigurationMetadataTest {
             "boot-truth.classic-bridge.enabled",
             "boot-truth.classic-bridge.severity",
             "boot-truth.classic-bridge.include-test-bridges",
+            "boot-truth.endpoint.allow-live-override",
+            "boot-truth.endpoint.cache-ttl",
         )
 
         val hintsByName = buildMap<String, List<String>> {

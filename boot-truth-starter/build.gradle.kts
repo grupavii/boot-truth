@@ -5,8 +5,8 @@ plugins {
 dependencies {
     api(project(":boot-truth-core"))
     implementation(libs.spring.boot.starter)
-    compileOnly("org.springframework.boot:spring-boot-actuator")
-    compileOnly("org.springframework.boot:spring-boot-actuator-autoconfigure")
+    compileOnly(libs.spring.boot.actuator)
+    compileOnly(libs.spring.boot.actuator.autoconfigure)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.spring.boot.starter.jdbc)

@@ -89,12 +89,12 @@ internal object SessionLiveCheckHelper {
         }
 
         val servletRepos = if (ClassUtils.isPresent("org.springframework.session.SessionRepository", cl)) {
-            context.getBeansOfType(SessionRepository::class.java)
+            LiveCheckSupport.findActiveSingletons(context, SessionRepository::class.java)
         } else {
             emptyMap()
         }
         val reactiveRepos = if (ClassUtils.isPresent("org.springframework.session.ReactiveSessionRepository", cl)) {
-            context.getBeansOfType(ReactiveSessionRepository::class.java)
+            LiveCheckSupport.findActiveSingletons(context, ReactiveSessionRepository::class.java)
         } else {
             emptyMap()
         }
@@ -312,7 +312,9 @@ internal object SessionLiveCheckHelper {
             isReactiveRedisRepository(repo, cl)
         if (!isVerifiedZeroIo) return null
         return runCatching {
-            repo.createSession().block(Duration.ofSeconds(1))?.maxInactiveInterval
+            LiveCheckSupport.runBlockingSafely {
+                repo.createSession().block(Duration.ofSeconds(1))?.maxInactiveInterval
+            }
         }.getOrNull()
     }
 

@@ -24,7 +24,7 @@ internal object Amqp10LiveCheckHelper {
         val violations = mutableListOf<LiveVerificationViolation>()
 
         // 1. Verify AmqpConnectionFactory bean exists
-        val connectionFactories = context.getBeansOfType(AmqpConnectionFactory::class.java)
+        val connectionFactories = LiveCheckSupport.findActiveSingletons(context, AmqpConnectionFactory::class.java)
         if (connectionFactories.isEmpty()) {
             violations += LiveVerificationViolation(
                 checkId = checkId,
@@ -41,7 +41,7 @@ internal object Amqp10LiveCheckHelper {
 
         // 2. Verify AmqpClient exists when spring.amqp.client.* is configured
         if (BuiltInLiveChecks.hasAnyPrefix(configured, "spring.amqp.client")) {
-            val clients = context.getBeansOfType(AmqpClient::class.java)
+            val clients = LiveCheckSupport.findActiveSingletons(context, AmqpClient::class.java)
             if (clients.isEmpty()) {
                 violations += LiveVerificationViolation(
                     checkId = checkId,
@@ -58,7 +58,7 @@ internal object Amqp10LiveCheckHelper {
 
         // 3. Verify AmqpMessageListenerContainerFactory & listener auto-startup via public createContainer API
         if (BuiltInLiveChecks.hasAnyPrefix(configured, "spring.amqp.listener")) {
-            val factories = context.getBeansOfType(AmqpMessageListenerContainerFactory::class.java)
+            val factories = LiveCheckSupport.findActiveSingletons(context, AmqpMessageListenerContainerFactory::class.java)
             if (factories.isEmpty()) {
                 violations += LiveVerificationViolation(
                     checkId = checkId,
@@ -71,11 +71,12 @@ internal object Amqp10LiveCheckHelper {
                     severity = severity,
                 )
             } else {
-                val (beanName, factory) = if (factories.containsKey("amqpListenerContainerFactory")) {
-                    "amqpListenerContainerFactory" to factories.getValue("amqpListenerContainerFactory")
-                } else {
-                    selectPrimary(context, factories, AmqpMessageListenerContainerFactory::class.java)
-                }
+                val (beanName, factory) = LiveCheckSupport.selectPreferredOrPrimary(
+                    context,
+                    factories,
+                    AmqpMessageListenerContainerFactory::class.java,
+                    "amqpListenerContainerFactory",
+                ) ?: return violations
 
                 val expectedAutoStartup = BuiltInLiveChecks.resolveProperty(env, configured, "spring.amqp.listener.auto-startup")
                     ?.trim()?.lowercase()?.toBooleanStrictOrNull()

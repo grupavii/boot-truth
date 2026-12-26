@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
@@ -30,31 +33,32 @@ jobs:
 
       - name: Smoke-test boot-truth-diff CLI (markdown, sarif, and fleet attestation)
         run: |
+          set -euo pipefail
           ./gradlew :boot-truth-diff:installDist --quiet
           CLI="./boot-truth-diff/build/install/boot-truth-diff/bin/boot-truth-diff"
+          TMP_DIR="$(mktemp -d "${RUNNER_TEMP:-/tmp}/boot-truth-ci.XXXXXX")"
+          trap 'rm -rf "${TMP_DIR}"' EXIT
 
           set +e
-          "$CLI" samples/baseline-boot3.json samples/target-boot4.json \
-            --format markdown --fail-on-regression
+          "$CLI" --format markdown --fail-on-regression -- samples/baseline-boot3.json samples/target-boot4.json
           STATUS=$?
           set -e
           test "$STATUS" -eq 2
 
           set +e
-          "$CLI" samples/baseline-boot3.json samples/target-boot4.json \
-            --format sarif --fail-on-regression > /tmp/boot-truth.sarif
+          "$CLI" --format sarif --fail-on-regression -- samples/baseline-boot3.json samples/target-boot4.json > "${TMP_DIR}/boot-truth.sarif"
           SARIF_STATUS=$?
           set -e
           test "$SARIF_STATUS" -eq 2
-          grep -q '"version" : "2.1.0"' /tmp/boot-truth.sarif
+          grep -q '"version" : "2.1.0"' "${TMP_DIR}/boot-truth.sarif"
 
-          mkdir -p /tmp/fleet-base /tmp/fleet-target
-          cp samples/baseline-boot3.json /tmp/fleet-base/payments-service.json
-          cp samples/target-boot4.json /tmp/fleet-target/payments-service.json
+          mkdir -p "${TMP_DIR}/fleet-base" "${TMP_DIR}/fleet-target"
+          cp samples/baseline-boot3.json "${TMP_DIR}/fleet-base/payments-service.json"
+          cp samples/target-boot4.json "${TMP_DIR}/fleet-target/payments-service.json"
           set +e
-          "$CLI" fleet /tmp/fleet-base /tmp/fleet-target \
-            --format markdown --attestation-out /tmp/fleet-attestation.json --fail-on-regression
+          "$CLI" fleet "${TMP_DIR}/fleet-base" "${TMP_DIR}/fleet-target" \
+            --format markdown --attestation-out "${TMP_DIR}/fleet-attestation.json" --fail-on-regression
           FLEET_STATUS=$?
           set -e
           test "$FLEET_STATUS" -eq 2
-          grep -q '"attestationSha256"' /tmp/fleet-attestation.json
+          grep -q '"reportSha256"' "${TMP_DIR}/fleet-attestation.json"

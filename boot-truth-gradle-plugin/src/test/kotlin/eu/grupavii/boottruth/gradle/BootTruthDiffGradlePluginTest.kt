@@ -80,11 +80,22 @@ class BootTruthDiffGradlePluginTest {
         val result = GradleRunner.create()
             .withProjectDir(projectDir.toFile())
             .withPluginClasspath()
-            .withArguments("bootTruthDiff", "--stacktrace")
+            .withArguments("bootTruthDiff", "--configuration-cache", "--stacktrace")
             .build()
 
         assertThat(result.task(":bootTruthDiff")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
-        assertThat(result.output).contains("BootTruth Conditions Diff - `CLEAN`")
+        assertThat(result.output)
+            .contains("BootTruth Conditions Diff - `CLEAN`")
+            .contains("Configuration cache entry stored")
+
+        val secondRun = GradleRunner.create()
+            .withProjectDir(projectDir.toFile())
+            .withPluginClasspath()
+            .withArguments("bootTruthDiff", "--configuration-cache", "--rerun-tasks", "--stacktrace")
+            .build()
+
+        assertThat(secondRun.task(":bootTruthDiff")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+        assertThat(secondRun.output).contains("Configuration cache entry reused")
 
         val reportFile = projectDir.resolve("build/reports/boot-truth/diff.md")
         assertThat(reportFile).exists()

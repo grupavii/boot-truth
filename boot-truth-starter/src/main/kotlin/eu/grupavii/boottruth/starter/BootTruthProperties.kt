@@ -3,6 +3,7 @@ package eu.grupavii.boottruth.starter
 import eu.grupavii.boottruth.core.PropertyConsumerRule
 import eu.grupavii.boottruth.core.RuleSeverity
 import org.springframework.boot.context.properties.ConfigurationProperties
+import java.time.Duration
 
 @ConfigurationProperties("boot-truth")
 class BootTruthProperties {
@@ -10,8 +11,9 @@ class BootTruthProperties {
     var mode: Mode = Mode.WARN
     var disabledRules: MutableSet<String> = mutableSetOf()
     var customRules: MutableList<CustomRuleProperty> = mutableListOf()
-    var liveVerification: LiveVerificationProperties = LiveVerificationProperties()
-    var classicBridge: ClassicBridgeProperties = ClassicBridgeProperties()
+    val liveVerification: LiveVerificationProperties = LiveVerificationProperties()
+    val classicBridge: ClassicBridgeProperties = ClassicBridgeProperties()
+    val endpoint: EndpointProperties = EndpointProperties()
 
     enum class Mode {
         WARN,
@@ -27,6 +29,21 @@ class BootTruthProperties {
         var enabled: Boolean = true
         var severity: RuleSeverity = RuleSeverity.WARN
         var includeTestBridges: Boolean = true
+    }
+
+    class EndpointProperties {
+        /**
+         * Whether `/actuator/boottruth?includeLiveVerification=true` may execute live
+         * bean checks when `boot-truth.live-verification.enabled=false`.
+         */
+        var allowLiveOverride: Boolean = true
+
+        /**
+         * Cache TTL for `/actuator/boottruth` diagnostic responses to prevent repeated
+         * classpath scans and probe executions on frequent Actuator polls. Set to `0s`
+         * to disable caching.
+         */
+        var cacheTtl: Duration = Duration.ofSeconds(30)
     }
 
     class CustomRuleProperty {

@@ -67,17 +67,49 @@ abstract class BootTruthDiffTask : DefaultTask() {
         val targetPath = target.get().asFile.toPath()
 
         val parser = ActuatorConditionsParser()
-        val baselineSnapshot = parser.parse(baselinePath)
-        val targetSnapshot = parser.parse(targetPath)
+        val baselineSnapshot = try {
+            parser.parse(baselinePath)
+        } catch (ex: Exception) {
+            throw GradleException("Failed to parse baseline snapshot '$baselinePath': ${ex.message}", ex)
+        }
+        val targetSnapshot = try {
+            parser.parse(targetPath)
+        } catch (ex: Exception) {
+            throw GradleException("Failed to parse target snapshot '$targetPath': ${ex.message}", ex)
+        }
 
-        val fileRules = if (ignoreFile.isPresent) {
-            try {
-                DriftIgnoreRules.fromFile(ignoreFile.get().asFile.toPath())
-            } catch (ex: Exception) {
-                throw GradleException("Failed to load BootTruth ignore file '${ignoreFile.get().asFile}': ${ex.message}", ex)
-            }
+        val baseDir = if (projectDirectory.isPresent) {
+            projectDirectory.get().asFile.toPath()
         } else {
-            DriftIgnoreRules.EMPTY
+            Path.of("").toAbsolutePath().normalize()
+        }
+
+        val fileRules = when {
+            ignoreFile.isPresent -> {
+                try {
+                    DriftIgnoreRules.fromFile(ignoreFile.get().asFile.toPath())
+                } catch (ex: Exception) {
+                    throw GradleException(
+                        "Failed to load BootTruth ignore file '${ignoreFile.get().asFile}': ${ex.message}",
+                        ex,
+                    )
+                }
+            }
+            else -> {
+                val defaultIgnorePath = baseDir.resolve(DriftIgnoreRules.DEFAULT_IGNORE_FILE_NAME)
+                if (Files.isRegularFile(defaultIgnorePath)) {
+                    try {
+                        DriftIgnoreRules.fromFile(defaultIgnorePath)
+                    } catch (ex: Exception) {
+                        throw GradleException(
+                            "Failed to load BootTruth ignore file '$defaultIgnorePath': ${ex.message}",
+                            ex,
+                        )
+                    }
+                } else {
+                    DriftIgnoreRules.EMPTY
+                }
+            }
         }
         val inlineRules = try {
             DriftIgnoreRules.fromPatterns(ignorePatterns.getOrElse(emptyList()))
@@ -91,11 +123,6 @@ abstract class BootTruthDiffTask : DefaultTask() {
         )
         val report = engine.diff(baselineSnapshot, targetSnapshot)
 
-        val baseDir = if (projectDirectory.isPresent) {
-            projectDirectory.get().asFile.toPath()
-        } else {
-            Path.of("").toAbsolutePath().normalize()
-        }
         val targetUri = SarifReportFormatter.relativeArtifactUri(targetPath, baseDir)
         val rendered = try {
             DiffReportFormatter.format(report, format.get(), targetArtifactUri = targetUri)

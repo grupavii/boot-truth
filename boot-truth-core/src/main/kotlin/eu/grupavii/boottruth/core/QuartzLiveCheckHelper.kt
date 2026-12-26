@@ -23,7 +23,7 @@ internal object QuartzLiveCheckHelper {
         val cl = context.classLoader
         val violations = mutableListOf<LiveVerificationViolation>()
 
-        val schedulers = context.getBeansOfType(Scheduler::class.java)
+        val schedulers = LiveCheckSupport.findActiveSingletons(context, Scheduler::class.java)
         if (schedulers.isEmpty()) {
             violations += LiveVerificationViolation(
                 checkId = checkId,
@@ -38,7 +38,8 @@ internal object QuartzLiveCheckHelper {
             return violations
         }
 
-        val (beanName, scheduler) = selectPrimaryScheduler(context, schedulers)
+        val (beanName, scheduler) = LiveCheckSupport.selectPrimaryOrNull(context, schedulers, Scheduler::class.java)
+            ?: return violations
         val metaData = runCatching { scheduler.metaData }.getOrNull() ?: return violations
 
         // 1. Verify spring.quartz.scheduler-name
@@ -169,7 +170,7 @@ internal object QuartzLiveCheckHelper {
                 val fb = context.getBean(directName)
                 if (fb is SchedulerFactoryBean) return@runCatching fb.isAutoStartup
             }
-            val factoryBeans = context.getBeansOfType(SchedulerFactoryBean::class.java)
+            val factoryBeans = LiveCheckSupport.findActiveSingletons(context, SchedulerFactoryBean::class.java)
             if (factoryBeans.size == 1) {
                 return@runCatching factoryBeans.values.single().isAutoStartup
             }

@@ -7,11 +7,13 @@ import org.springframework.context.ConfigurableApplicationContext
 /**
  * Fluent assertion wrapper around Spring Boot's [ConditionEvaluationReport].
  */
-class ConditionReportAssert(
+class ConditionReportAssert @JvmOverloads constructor(
     private val report: ConditionEvaluationReport,
+    private val beanFactory: ConfigurableListableBeanFactory? = null,
 ) {
     fun assertAutoConfigMatched(classNameOrSuffix: String): ConditionReportAssert {
-        val matchingEntries = report.conditionAndOutcomesBySource.entries
+        val allOutcomes = mergedOutcomes()
+        val matchingEntries = allOutcomes.entries
             .filter { OrphanedPropertyGuard.matchesSourceName(it.key, classNameOrSuffix) }
 
         if (matchingEntries.isEmpty()) {
@@ -21,8 +23,8 @@ class ConditionReportAssert(
             )
         }
 
-        val anyFullMatch = matchingEntries.any { it.value.isFullMatch }
-        if (!anyFullMatch) {
+        val fullMatchSources = matchingEntries.filter { it.value.isFullMatch }.map { it.key }
+        if (fullMatchSources.isEmpty()) {
             val reasons = matchingEntries.flatMap { (source, outcomes) ->
                 outcomes.filter { !it.outcome.isMatch }.map { "$source -> ${it.outcome.message}" }
             }
@@ -31,11 +33,19 @@ class ConditionReportAssert(
                     "but it backed off:\n  - ${reasons.joinToString("\n  - ")}",
             )
         }
+
+        if (beanFactory != null && !OrphanedPropertyGuard.isAnySourceRegistered(fullMatchSources, beanFactory)) {
+            throw AssertionError(
+                "Expected auto-configuration matching '$classNameOrSuffix' to be active, " +
+                    "but ${fullMatchSources.joinToString()} only matched parse-phase conditions and registered no bean definition in the BeanFactory (importing parent configuration backed off).",
+            )
+        }
         return this
     }
 
     fun assertAutoConfigBackedOff(classNameOrSuffix: String): ConditionReportAssert {
-        val matchingEntries = report.conditionAndOutcomesBySource.entries
+        val allOutcomes = mergedOutcomes()
+        val matchingEntries = allOutcomes.entries
             .filter { OrphanedPropertyGuard.matchesSourceName(it.key, classNameOrSuffix) }
 
         if (matchingEntries.isEmpty()) {
@@ -45,8 +55,10 @@ class ConditionReportAssert(
             )
         }
 
-        val allNegative = matchingEntries.all { !it.value.isFullMatch }
-        if (!allNegative) {
+        val fullMatchSources = matchingEntries.filter { it.value.isFullMatch }.map { it.key }
+        val activeMatch = fullMatchSources.isNotEmpty() &&
+            (beanFactory == null || OrphanedPropertyGuard.isAnySourceRegistered(fullMatchSources, beanFactory))
+        if (activeMatch) {
             throw AssertionError(
                 "Expected auto-configuration matching '$classNameOrSuffix' to back off, but it matched.",
             )
@@ -55,7 +67,8 @@ class ConditionReportAssert(
     }
 
     fun assertNotExcluded(classNameOrSuffix: String): ConditionReportAssert {
-        val excluded = report.exclusions.filter {
+        val allExclusions = generateSequence(report) { it.parent }.flatMap { it.exclusions.asSequence() }.toSet()
+        val excluded = allExclusions.filter {
             OrphanedPropertyGuard.matchesSourceName(it, classNameOrSuffix)
         }
         if (excluded.isNotEmpty()) {
@@ -66,13 +79,26 @@ class ConditionReportAssert(
         return this
     }
 
+    private fun mergedOutcomes(): Map<String, ConditionEvaluationReport.ConditionAndOutcomes> {
+        val merged = linkedMapOf<String, ConditionEvaluationReport.ConditionAndOutcomes>()
+        for (current in generateSequence(report) { it.parent }) {
+            for ((source, outcomes) in current.conditionAndOutcomesBySource) {
+                val existing = merged[source]
+                if (existing == null || (!existing.isFullMatch && outcomes.isFullMatch)) {
+                    merged[source] = outcomes
+                }
+            }
+        }
+        return merged
+    }
+
     companion object {
         @JvmStatic
         fun from(context: ConfigurableApplicationContext): ConditionReportAssert =
-            ConditionReportAssert(ConditionEvaluationReport.get(context.beanFactory))
+            ConditionReportAssert(ConditionEvaluationReport.get(context.beanFactory), context.beanFactory)
 
         @JvmStatic
         fun from(beanFactory: ConfigurableListableBeanFactory): ConditionReportAssert =
-            ConditionReportAssert(ConditionEvaluationReport.get(beanFactory))
+            ConditionReportAssert(ConditionEvaluationReport.get(beanFactory), beanFactory)
     }
 }

@@ -1,14 +1,15 @@
 package eu.grupavii.boottruth.diff
 
+import tools.jackson.core.JacksonException
 import tools.jackson.databind.ObjectMapper
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.time.Clock
 import java.time.Instant
 import java.util.HexFormat
 import kotlin.io.path.extension
-import kotlin.io.path.isRegularFile
 import kotlin.io.path.nameWithoutExtension
 
 enum class FleetServiceStatus {
@@ -175,13 +176,15 @@ class FleetDiffEngine @JvmOverloads constructor(
         )
     }
 
+    @JvmOverloads
     fun diffManifest(
         manifestPath: Path,
         fleetNameOverride: String? = null,
         baselineLabelOverride: String? = null,
         targetLabelOverride: String? = null,
+        allowExternalPaths: Boolean = false,
     ): FleetDiffReport {
-        val manifest = parseManifest(manifestPath)
+        val manifest = parseManifest(manifestPath, allowExternalPaths = allowExternalPaths)
         return diffServices(
             specs = manifest.services,
             fleetName = fleetNameOverride ?: manifest.fleetName,
@@ -250,23 +253,44 @@ class FleetDiffEngine @JvmOverloads constructor(
                     errorMessage = "Target snapshot does not exist: $targetPath",
                 )
             }
+            val targetSha = sha256OfFile(targetPath)
+            try {
+                parser.parse(targetPath)
+            } catch (ex: Exception) {
+                return FleetServiceResult(
+                    serviceName = spec.name,
+                    team = spec.team,
+                    status = FleetServiceStatus.ERROR,
+                    targetPath = targetPath.toString(),
+                    targetSha256 = targetSha,
+                    errorMessage = "Failed to parse target snapshot: ${safeErrorMessage(ex)}",
+                )
+            }
             return FleetServiceResult(
                 serviceName = spec.name,
                 team = spec.team,
                 status = FleetServiceStatus.NEW_SERVICE,
                 targetPath = targetPath.toString(),
-                targetSha256 = sha256OfFile(targetPath),
+                targetSha256 = targetSha,
             )
         }
 
         if (basePath != null && targetPath == null) {
-            val baseSha = if (Files.isRegularFile(basePath)) sha256OfFile(basePath) else null
+            if (!Files.isRegularFile(basePath)) {
+                return FleetServiceResult(
+                    serviceName = spec.name,
+                    team = spec.team,
+                    status = FleetServiceStatus.ERROR,
+                    baselinePath = basePath.toString(),
+                    errorMessage = "Baseline snapshot does not exist: $basePath",
+                )
+            }
             return FleetServiceResult(
                 serviceName = spec.name,
                 team = spec.team,
                 status = FleetServiceStatus.MISSING_TARGET,
                 baselinePath = basePath.toString(),
-                baselineSha256 = baseSha,
+                baselineSha256 = sha256OfFile(basePath),
                 errorMessage = "Baseline snapshot exists without a matching target snapshot.",
             )
         }
@@ -350,7 +374,7 @@ class FleetDiffEngine @JvmOverloads constructor(
                 targetPath = targetPath.toString(),
                 baselineSha256 = baselineSha,
                 targetSha256 = targetSha,
-                errorMessage = "Failed to parse baseline snapshot: ${ex.message}",
+                errorMessage = "Failed to parse baseline snapshot: ${safeErrorMessage(ex)}",
             )
         }
 
@@ -365,7 +389,7 @@ class FleetDiffEngine @JvmOverloads constructor(
                 targetPath = targetPath.toString(),
                 baselineSha256 = baselineSha,
                 targetSha256 = targetSha,
-                errorMessage = "Failed to parse target snapshot: ${ex.message}",
+                errorMessage = "Failed to parse target snapshot: ${safeErrorMessage(ex)}",
             )
         }
 
@@ -422,7 +446,10 @@ class FleetDiffEngine @JvmOverloads constructor(
         val result = linkedMapOf<String, Path>()
         Files.list(dir).use { stream ->
             stream
-                .filter { it.isRegularFile() && it.extension.equals("json", ignoreCase = true) }
+                .filter {
+                    Files.isRegularFile(it, LinkOption.NOFOLLOW_LINKS) &&
+                        it.extension.equals("json", ignoreCase = true)
+                }
                 .sorted()
                 .forEach { file ->
                     result[file.nameWithoutExtension] = file
@@ -432,10 +459,23 @@ class FleetDiffEngine @JvmOverloads constructor(
     }
 
     companion object {
+        private const val MAX_MANIFEST_BYTES: Long = 5L * 1024L * 1024L
+        private const val MAX_SNAPSHOT_BYTES: Long = 50L * 1024L * 1024L
+
         @JvmStatic
-        fun parseManifest(manifestPath: Path, objectMapper: ObjectMapper = ObjectMapper()): FleetManifest {
+        @JvmOverloads
+        fun parseManifest(
+            manifestPath: Path,
+            objectMapper: ObjectMapper = ObjectMapper(),
+            allowExternalPaths: Boolean = false,
+        ): FleetManifest {
             require(Files.isRegularFile(manifestPath)) { "Fleet manifest does not exist: $manifestPath" }
+            val manifestSize = Files.size(manifestPath)
+            require(manifestSize <= MAX_MANIFEST_BYTES) {
+                "Fleet manifest exceeds maximum allowed size (${MAX_MANIFEST_BYTES / (1024 * 1024)} MB): $manifestPath"
+            }
             val baseDir = manifestPath.toAbsolutePath().normalize().parent
+            val realBaseDir = baseDir?.let { runCatching { it.toRealPath() }.getOrDefault(it) }
             val root = objectMapper.readTree(Files.readString(manifestPath))
             require(root.isObject) { "Fleet manifest must be a JSON object: $manifestPath" }
 
@@ -445,10 +485,17 @@ class FleetDiffEngine @JvmOverloads constructor(
             val servicesNode = root.path("services")
             require(servicesNode.isArray) { "Fleet manifest must contain a 'services' array: $manifestPath" }
 
+            val seenNames = linkedSetOf<String>()
             val specs = buildList {
                 servicesNode.forEachIndexed { idx, node ->
+                    require(node.isObject) {
+                        "Fleet manifest service[$idx] must be a JSON object: $manifestPath"
+                    }
                     val name = node.path("name").asString("").trim()
                     require(name.isNotEmpty()) { "Fleet manifest service[$idx] is missing a non-empty 'name'." }
+                    require(seenNames.add(name)) {
+                        "Fleet manifest contains duplicate service name '$name': $manifestPath"
+                    }
                     val team = node.path("team").asString("").trim().ifEmpty { null }
                     val baselineRaw = node.path("baseline").asString("").trim().ifEmpty { null }
                     val targetRaw = node.path("target").asString("").trim().ifEmpty { null }
@@ -465,11 +512,11 @@ class FleetDiffEngine @JvmOverloads constructor(
                     add(
                         FleetServiceSpec(
                             name = name,
-                            baselinePath = baselineRaw?.let { resolveRelative(baseDir, it) },
-                            targetPath = targetRaw?.let { resolveRelative(baseDir, it) },
+                            baselinePath = baselineRaw?.let { resolveManifestPath(baseDir, realBaseDir, it, allowExternalPaths) },
+                            targetPath = targetRaw?.let { resolveManifestPath(baseDir, realBaseDir, it, allowExternalPaths) },
                             team = team,
                             ignorePatterns = ignorePatterns,
-                            ignoreFile = ignoreFileRaw?.let { resolveRelative(baseDir, it) },
+                            ignoreFile = ignoreFileRaw?.let { resolveManifestPath(baseDir, realBaseDir, it, allowExternalPaths) },
                         ),
                     )
                 }
@@ -529,16 +576,70 @@ class FleetDiffEngine @JvmOverloads constructor(
             )
         }
 
-        internal fun sha256OfFile(path: Path): String = sha256Hex(Files.readAllBytes(path))
+        internal fun sha256OfFile(path: Path): String {
+            val size = Files.size(path)
+            require(size <= MAX_SNAPSHOT_BYTES) {
+                "Snapshot file exceeds maximum allowed size (${MAX_SNAPSHOT_BYTES / (1024 * 1024)} MB): $path"
+            }
+            val digest = MessageDigest.getInstance("SHA-256")
+            val buffer = ByteArray(8192)
+            Files.newInputStream(path).use { input ->
+                var read = input.read(buffer)
+                while (read >= 0) {
+                    if (read > 0) {
+                        digest.update(buffer, 0, read)
+                    }
+                    read = input.read(buffer)
+                }
+            }
+            return HexFormat.of().formatHex(digest.digest())
+        }
 
         internal fun sha256Hex(bytes: ByteArray): String {
             val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
             return HexFormat.of().formatHex(digest)
         }
 
-        private fun resolveRelative(baseDir: Path?, rawPath: String): Path {
+        private fun safeErrorMessage(ex: Exception): String = when (ex) {
+            is JacksonException -> {
+                val loc = ex.location
+                if (loc != null && loc.lineNr > 0) {
+                    "Invalid JSON syntax (${ex.javaClass.simpleName} at line ${loc.lineNr}, column ${loc.columnNr})."
+                } else {
+                    "Invalid JSON syntax (${ex.javaClass.simpleName})."
+                }
+            }
+            else -> ex.message ?: ex.javaClass.simpleName
+        }
+
+        private fun resolveManifestPath(
+            baseDir: Path?,
+            realBaseDir: Path?,
+            rawPath: String,
+            allowExternalPaths: Boolean,
+        ): Path {
             val p = Path.of(rawPath)
-            return if (p.isAbsolute || baseDir == null) p else baseDir.resolve(p).normalize()
+            val resolved = if (p.isAbsolute || baseDir == null) p.normalize() else baseDir.resolve(p).normalize()
+            if (!allowExternalPaths && baseDir != null) {
+                require(!p.isAbsolute) {
+                    "Fleet manifest path '$rawPath' must be relative to the manifest directory (pass allowExternalPaths=true to permit external paths)."
+                }
+                require(resolved.startsWith(baseDir)) {
+                    "Fleet manifest path '$rawPath' escapes the manifest directory '$baseDir'."
+                }
+                if (Files.exists(resolved, LinkOption.NOFOLLOW_LINKS)) {
+                    require(!Files.isSymbolicLink(resolved)) {
+                        "Fleet manifest path '$rawPath' must not be a symbolic link."
+                    }
+                    if (realBaseDir != null) {
+                        val realResolved = resolved.toRealPath()
+                        require(realResolved.startsWith(realBaseDir)) {
+                            "Fleet manifest path '$rawPath' resolves outside the manifest directory '$realBaseDir'."
+                        }
+                    }
+                }
+            }
+            return resolved
         }
     }
 }

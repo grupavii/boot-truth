@@ -68,14 +68,14 @@ boot-truth-diff conditions-boot3.json conditions-boot4.json \
   --fail-on-regression
 ```
 
-BootTruth uses a **76-entry Boot 3 → Boot 4 package relocation map** and **17 verified `ClassSplitWarning` rules** (`Boot3To4PackageMap`) so you immediately separate harmless package renames and clean class splits from genuine production regressions:
+BootTruth uses a **92-entry Boot 3 → Boot 4 package relocation map** and **19 verified `ClassSplitWarning` rules** (`Boot3To4PackageMap`) so you immediately separate harmless package renames and clean class splits from genuine production regressions:
 
 | Category | Risk | Meaning & Action |
 |---|---|---|
 | `RENAMED_IN_BOOT_4` | Info | Auto-configuration moved to its new Boot 4 modular package (`org.springframework.boot.<tech>.autoconfigure.*`) and still matched. Safe. |
 | `DISAPPEARED_FROM_REPORT` | **Critical** | Auto-configuration matched in Boot 3 and completely vanished in Boot 4 — usually a **missing modular Boot 4 starter JAR** (BootTruth prints the exact starter hint). |
 | `REGRESSION_POSITIVE_TO_NEGATIVE` | **High** | Auto-configuration (or its Boot 4 split replacement) is on the classpath, matched in Boot 3, and backed off in Boot 4 (includes the exact unmet `@Conditional*` reason). |
-| `CLASS_SPLIT_WARNING` | **High** | Flags stale/partial exclusions and incomplete Boot 4 class splits across 17 splits (`SecurityAutoConfiguration`, `ReactiveSecurityAutoConfiguration`, OAuth2 Resource Server & Client, `ServletWebServerFactoryAutoConfiguration` / `ReactiveWebServerFactoryAutoConfiguration`, `HttpClientAutoConfiguration`, `JacksonAutoConfiguration`, `SqlInitializationAutoConfiguration`, Actuator Health, Management Contexts, and `OpenTelemetryAutoConfiguration`). |
+| `CLASS_SPLIT_WARNING` | **High** | Flags stale/partial exclusions and incomplete Boot 4 class splits across 19 splits (`SecurityAutoConfiguration`, `ReactiveSecurityAutoConfiguration`, OAuth2 Resource Server & Client, `ServletWebServerFactoryAutoConfiguration` / `ReactiveWebServerFactoryAutoConfiguration`, `HttpClientAutoConfiguration`, `JacksonAutoConfiguration`, `SqlInitializationAutoConfiguration`, `SessionAutoConfiguration`, `BatchAutoConfiguration`, Actuator Health, Management Contexts, and `OpenTelemetryAutoConfiguration`). |
 | `ACTIVATED_NEGATIVE_TO_POSITIVE` | Medium | Previously inactive auto-configuration turned on (e.g., fallback `SimpleCacheConfiguration` or unexpected default `SecurityFilterChain`). |
 
 ---

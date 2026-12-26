@@ -228,4 +228,38 @@ class BootTruthDiffMojoTest {
 
         assertThat(xmlParamNames.sorted()).isEqualTo(mojoFieldNames)
     }
+
+    @Test
+    fun `resolves default boot-truth-ignore and SARIF relative URIs against module projectBaseDir`() {
+        val repoRoot = Path.of("..").toAbsolutePath().normalize()
+        val moduleDir = Files.createDirectories(tempDir.resolve("payments-module"))
+        val targetCopy = Files.createDirectories(moduleDir.resolve("snapshots")).resolve("target.json")
+        Files.copy(repoRoot.resolve("samples/target-boot4.json"), targetCopy)
+        Files.writeString(
+            moduleDir.resolve(".boot-truth-ignore"),
+            """
+            regression:CaffeineCacheConfiguration
+            disappeared:KafkaAutoConfiguration
+            split:SecurityAutoConfiguration
+            """.trimIndent(),
+        )
+        val sarifOut = moduleDir.resolve("target/boot-truth.sarif")
+
+        val mojo = BootTruthDiffMojo().apply {
+            baseline = repoRoot.resolve("samples/baseline-boot3.json").toFile()
+            target = targetCopy.toFile()
+            format = "sarif"
+            failOnRegression = true
+            outputFile = sarifOut.toFile()
+            projectBaseDir = moduleDir.toFile()
+        }
+
+        mojo.execute()
+
+        assertThat(sarifOut).exists()
+        assertThat(Files.readString(sarifOut))
+            .contains("\"version\" : \"2.1.0\"")
+            .contains("\"uri\" : \"snapshots/target.json\"")
+            .contains("\"kind\" : \"external\"")
+    }
 }

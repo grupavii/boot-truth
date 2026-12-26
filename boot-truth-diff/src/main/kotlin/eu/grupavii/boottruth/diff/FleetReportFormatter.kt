@@ -1,22 +1,33 @@
 package eu.grupavii.boottruth.diff
 
 import tools.jackson.databind.ObjectMapper
+import java.nio.file.Path
+import java.util.Locale
 
 object FleetReportFormatter {
 
-    fun format(report: FleetDiffReport, format: String): String = when (format.trim().lowercase()) {
+    @JvmOverloads
+    fun format(
+        report: FleetDiffReport,
+        format: String,
+        workingDirectory: Path? = null,
+    ): String = when (format.trim().lowercase(Locale.ROOT)) {
         "text", "txt" -> formatText(report)
         "markdown", "md" -> formatMarkdown(report)
         "json" -> formatJson(report)
         "attestation" -> formatAttestationJson(report)
-        "sarif" -> formatSarif(report)
+        "sarif" -> formatSarif(report, workingDirectory = workingDirectory)
         else -> throw IllegalArgumentException(
             "Unsupported BootTruth fleet diff format '$format'. Supported values: text, markdown (md), json, attestation, sarif.",
         )
     }
 
-    fun formatSarif(report: FleetDiffReport, objectMapper: ObjectMapper = ObjectMapper()): String =
-        SarifReportFormatter.formatFleet(report, objectMapper)
+    @JvmOverloads
+    fun formatSarif(
+        report: FleetDiffReport,
+        objectMapper: ObjectMapper = ObjectMapper(),
+        workingDirectory: Path? = null,
+    ): String = SarifReportFormatter.formatFleet(report, objectMapper, workingDirectory)
 
     fun formatText(report: FleetDiffReport): String = buildString {
         appendLine("BootTruth Fleet Conditions Diff Report - ${report.verdict}")
@@ -72,9 +83,13 @@ object FleetReportFormatter {
     }.trimEnd()
 
     fun formatMarkdown(report: FleetDiffReport): String = buildString {
-        appendLine("## BootTruth Fleet Conditions Diff (`${report.fleetName}`) — `${report.verdict}`")
+        appendLine("## BootTruth Fleet Conditions Diff (${DiffReportFormatter.escapeInlineCode(report.fleetName)}) — ${DiffReportFormatter.escapeInlineCode(report.verdict)}")
         appendLine()
-        appendLine("> **Comparison:** `${report.baselineLabel}` → `${report.targetLabel}` · **Generated:** `${report.generatedAt}`")
+        appendLine(
+            "> **Comparison:** ${DiffReportFormatter.escapeInlineCode(report.baselineLabel)} → " +
+                "${DiffReportFormatter.escapeInlineCode(report.targetLabel)} · " +
+                "**Generated:** ${DiffReportFormatter.escapeInlineCode(report.generatedAt)}",
+        )
         appendLine()
         appendLine("| Metric | Count |")
         appendLine("|---|---|")
@@ -100,9 +115,13 @@ object FleetReportFormatter {
             appendLine("| Auto-Configuration | Category | Affected Services | Boot 4 Starter Hint |")
             appendLine("|---|---|---|---|")
             report.hotspots.forEach { hotspot ->
-                val hint = hotspot.starterHint?.let { "`$it`" } ?: "—"
-                val servicesList = hotspot.affectedServices.joinToString(", ") { "`$it`" }
-                appendLine("| `${hotspot.source}` | `${hotspot.kind}` | **${hotspot.affectedServices.size}** ($servicesList) | $hint |")
+                val hint = hotspot.starterHint?.let { DiffReportFormatter.escapeInlineCode(it) } ?: "—"
+                val servicesList = hotspot.affectedServices.joinToString(", ") { DiffReportFormatter.escapeInlineCode(it) }
+                appendLine(
+                    "| ${DiffReportFormatter.escapeInlineCode(hotspot.source)} | " +
+                        "${DiffReportFormatter.escapeInlineCode(hotspot.kind.name)} | " +
+                        "**${hotspot.affectedServices.size}** ($servicesList) | $hint |",
+                )
             }
         }
 
@@ -122,10 +141,13 @@ object FleetReportFormatter {
             val dis = svc.diff?.disappeared?.size ?: 0
             val spl = svc.diff?.splitWarnings?.size ?: 0
             val sup = svc.diff?.suppressed?.size ?: 0
+            val svcCode = DiffReportFormatter.escapeInlineCode(svc.serviceName)
+            val statusCode = DiffReportFormatter.escapeInlineCode(svc.status.name)
             if (hasTeams) {
-                appendLine("| `${svc.serviceName}` | ${svc.team ?: "—"} | `${svc.status}` | $reg | $dis | $spl | $sup |")
+                val teamText = svc.team?.let { DiffReportFormatter.escapeMarkdownText(it) } ?: "—"
+                appendLine("| $svcCode | $teamText | $statusCode | $reg | $dis | $spl | $sup |")
             } else {
-                appendLine("| `${svc.serviceName}` | `${svc.status}` | $reg | $dis | $spl | $sup |")
+                appendLine("| $svcCode | $statusCode | $reg | $dis | $spl | $sup |")
             }
         }
 
@@ -136,20 +158,32 @@ object FleetReportFormatter {
             failingServices.forEach { svc ->
                 appendLine()
                 appendLine("<details>")
-                appendLine("<summary><strong>${svc.serviceName}</strong> — <code>${svc.status}</code></summary>")
+                appendLine(
+                    "<summary><strong>${DiffReportFormatter.escapeHtml(svc.serviceName)}</strong> — " +
+                        "<code>${DiffReportFormatter.escapeHtml(svc.status.name)}</code></summary>",
+                )
                 appendLine()
                 if (svc.errorMessage != null) {
-                    appendLine("- **Error:** ${svc.errorMessage}")
+                    appendLine("- **Error:** ${DiffReportFormatter.escapeMarkdownText(svc.errorMessage)}")
                 }
                 svc.diff?.let { diff ->
                     diff.regressions.forEach { d ->
-                        appendLine("- **Regression:** `${d.source}` — ${d.details.joinToString("; ")}")
+                        appendLine(
+                            "- **Regression:** ${DiffReportFormatter.escapeInlineCode(d.source)} — " +
+                                DiffReportFormatter.escapeMarkdownText(d.details.joinToString("; ")),
+                        )
                     }
                     diff.disappeared.forEach { d ->
-                        appendLine("- **Disappeared:** `${d.source}` — ${d.details.joinToString("; ")}")
+                        appendLine(
+                            "- **Disappeared:** ${DiffReportFormatter.escapeInlineCode(d.source)} — " +
+                                DiffReportFormatter.escapeMarkdownText(d.details.joinToString("; ")),
+                        )
                     }
                     diff.splitWarnings.forEach { d ->
-                        appendLine("- **Boot 4 Split:** `${d.source}` — ${d.details.joinToString("; ")}")
+                        appendLine(
+                            "- **Boot 4 Split:** ${DiffReportFormatter.escapeInlineCode(d.source)} — " +
+                                DiffReportFormatter.escapeMarkdownText(d.details.joinToString("; ")),
+                        )
                     }
                 }
                 appendLine()

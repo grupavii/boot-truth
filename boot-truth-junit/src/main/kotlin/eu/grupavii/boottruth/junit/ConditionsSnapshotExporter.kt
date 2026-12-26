@@ -6,6 +6,7 @@ import org.springframework.util.ClassUtils
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.Locale
 
 /**
  * Exports a Spring Boot `/actuator/conditions`-compatible JSON snapshot directly from a live
@@ -19,22 +20,33 @@ object ConditionsSnapshotExporter {
 
     @JvmStatic
     fun toJson(context: ConfigurableApplicationContext): String {
+        val chain = generateSequence<ConfigurableApplicationContext>(context) {
+            it.parent as? ConfigurableApplicationContext
+        }.toList()
+
+        val assignedIds = mutableListOf<String>()
+        val usedIds = hashSetOf<String>()
+        chain.forEachIndexed { idx, ctx ->
+            val baseId = ctx.id.takeIf { it.isNotBlank() }
+                ?: if (idx == 0) "application" else "application-$idx"
+            var uniqueId = baseId
+            var suffix = 1
+            while (!usedIds.add(uniqueId)) {
+                uniqueId = "$baseId-$suffix"
+                suffix++
+            }
+            assignedIds += uniqueId
+        }
+
         val contexts = linkedMapOf<String, ContextConditions>()
-        var current: ConfigurableApplicationContext? = context
-        var index = 0
-        while (current != null) {
-            val contextId = current.id.takeIf { it.isNotBlank() }
-                ?: if (index == 0) "application" else "application-$index"
-            val parentId = (current.parent as? ConfigurableApplicationContext)
-                ?.id
-                ?.takeIf { it.isNotBlank() }
-            val report = ConditionEvaluationReport.get(current.beanFactory)
+        chain.forEachIndexed { idx, ctx ->
+            val contextId = assignedIds[idx]
+            val parentId = if (idx + 1 < assignedIds.size) assignedIds[idx + 1] else null
+            val report = ConditionEvaluationReport.get(ctx.beanFactory)
             contexts[contextId] = ContextConditions(
                 parentId = parentId,
                 report = report,
             )
-            current = current.parent as? ConfigurableApplicationContext
-            index++
         }
         return serializeContexts(contexts)
     }
@@ -219,7 +231,7 @@ object ConditionsSnapshotExporter {
                 '\r' -> append("\\r")
                 '\t' -> append("\\t")
                 else -> if (ch.code < 0x20) {
-                    append("\\u%04x".format(ch.code))
+                    append(String.format(Locale.ROOT, "\\u%04x", ch.code))
                 } else {
                     append(ch)
                 }
