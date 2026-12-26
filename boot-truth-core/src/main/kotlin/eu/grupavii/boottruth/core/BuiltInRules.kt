@@ -525,6 +525,30 @@ object BuiltInRules {
         severity = RuleSeverity.ERROR,
     )
 
+    val BATCH_AUTO_CONFIG_BACKOFF = PropertyConsumerRule(
+        id = "BT-BATCH-001",
+        propertyPrefixes = listOf("spring.batch"),
+        expectedConsumers = listOf(
+            "BatchAutoConfiguration",
+            "BatchJdbcAutoConfiguration",
+        ),
+        description = "spring.batch.* properties are configured, but neither BatchAutoConfiguration nor BatchJdbcAutoConfiguration matched (commonly triggered by omitting spring-boot-starter-batch / spring-boot-starter-batch-jdbc, or by adding @EnableBatchProcessing / a DefaultBatchConfiguration subclass which disables Spring Boot's Batch auto-configuration and JDBC schema initialization).",
+        remediation = "Add org.springframework.boot:spring-boot-starter-batch (plus spring-boot-starter-batch-jdbc for JDBC JobRepository in Spring Boot 4) and remove @EnableBatchProcessing unless intentionally replacing Boot's batch auto-configuration.",
+        severity = RuleSeverity.ERROR,
+    )
+
+    val BATCH_JDBC_STORE_BACKOFF = PropertyConsumerRule(
+        id = "BT-BATCH-002",
+        propertyPrefixes = listOf("spring.batch.jdbc"),
+        expectedConsumers = listOf(
+            "BatchJdbcAutoConfiguration",
+            "org.springframework.boot.autoconfigure.batch.BatchAutoConfiguration",
+        ),
+        description = "spring.batch.jdbc.* properties are configured, but Spring Boot's JDBC Batch auto-configuration (BatchJdbcAutoConfiguration) did not match — in Spring Boot 4, keeping only spring-boot-starter-batch without spring-boot-starter-batch-jdbc (or missing DataSource / PlatformTransactionManager, or adding @EnableBatchProcessing) silently reverts Spring Batch to in-memory ResourcelessJobRepository with zero metadata persistence.",
+        remediation = "Add org.springframework.boot:spring-boot-starter-batch-jdbc alongside a JDBC DataSource and PlatformTransactionManager, and remove @EnableBatchProcessing so BatchJdbcAutoConfiguration applies spring.batch.jdbc.*.",
+        severity = RuleSeverity.ERROR,
+    )
+
     @JvmStatic
     fun defaults(): List<PropertyConsumerRule> = listOf(
         CACHE_CAFFEINE_FALLBACK,
@@ -566,5 +590,7 @@ object BuiltInRules {
         QUARTZ_JDBC_STORE_BACKOFF,
         MAIL_SENDER_BACKOFF,
         GRAPHQL_AUTO_CONFIG_BACKOFF,
+        BATCH_AUTO_CONFIG_BACKOFF,
+        BATCH_JDBC_STORE_BACKOFF,
     )
 }

@@ -1467,4 +1467,47 @@ class LivePropertyVerifierTest {
                 .containsExactlyInAnyOrder("spring.graphql.path", "spring.graphql.*")
         }
     }
+
+    @Test
+    fun `LIVE-BATCH-001 detects missing JobRepository and ResourcelessJobRepository fallback with zero false positives`() {
+        // Zero false positives when spring.batch.* is not configured
+        GenericApplicationContext().use { context ->
+            context.refresh()
+            assertThat(LivePropertyVerifier().verify(context).hasViolations).isFalse()
+        }
+
+        // Configured spring.batch.* without any JobRepository bean
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.batch.job.name" to "dailySettlement"),
+                ),
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsExactly("LIVE-BATCH-001")
+            assertThat(report.violations.single().actualValue).contains("0 JobRepository beans")
+        }
+
+        // Configured spring.batch.jdbc.* with ResourcelessJobRepository -> silent persistence loss!
+        GenericApplicationContext().use { context ->
+            context.environment.propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.batch.jdbc.initialize-schema" to "always"),
+                ),
+            )
+            context.beanFactory.registerSingleton(
+                "jobRepository",
+                org.springframework.batch.core.repository.support.ResourcelessJobRepository(),
+            )
+            context.refresh()
+
+            val report = LivePropertyVerifier().verify(context)
+            assertThat(report.violations.map { it.checkId }).containsExactly("LIVE-BATCH-001")
+            assertThat(report.violations.single().actualValue).contains("ResourcelessJobRepository")
+        }
+    }
 }

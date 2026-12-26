@@ -121,7 +121,7 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 - [x] Quartz Scheduler (`spring.quartz.*`) rules & live check (`BT-QUARTZ-001`, `BT-QUARTZ-002`, `LIVE-QUARTZ-001`) catching missing `spring-boot-starter-quartz`, custom `SchedulerFactoryBean`, or JDBC job-store back-off silently reverting to `RAMJobStore`
 - [x] JavaMail (`spring.mail.*`) rule & live check (`BT-MAIL-001`, `LIVE-MAIL-001`) catching missing `spring-boot-starter-mail` or custom `JavaMailSender` dropping host/port/TLS properties
 - [x] Spring GraphQL (`spring.graphql.*`) rule & live check (`BT-GRAPHQL-001`, `LIVE-GRAPHQL-001`) catching missing `spring-boot-starter-graphql` or Servlet vs. WebFlux transport back-off
-- [ ] Spring Batch (`spring.batch.*`) rule (`BT-BATCH-001`) catching missing `spring-boot-starter-batch` or `@EnableBatchProcessing` unexpectedly disabling Boot's `BatchAutoConfiguration` & job execution
+- [x] Spring Batch (`spring.batch.*`, `spring.batch.jdbc.*`) rules & live check (`BT-BATCH-001`, `BT-BATCH-002`, `LIVE-BATCH-001`) catching missing `spring-boot-starter-batch` / `spring-boot-starter-batch-jdbc` (silent `ResourcelessJobRepository` fallback) or `@EnableBatchProcessing` unexpectedly disabling Boot's `BatchAutoConfiguration` & job execution
 - [ ] JMS & Spring Boot 4.2 AMQP 1.0 (`spring.jms.*`, `spring.amqp.*`) rules & live checks (`BT-JMS-001`, `BT-AMQP-002`) catching missing modular starters and custom connection/listener factory back-off
 
 ---

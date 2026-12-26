@@ -23,6 +23,8 @@ dependencies {
     testImplementation(libs.spring.boot.starter.quartz)
     testImplementation(libs.spring.boot.starter.mail)
     testImplementation(libs.spring.boot.starter.graphql)
+    testImplementation(libs.spring.boot.starter.batch)
+    testImplementation(libs.spring.boot.starter.batch.jdbc)
     testImplementation(libs.spring.boot.starter.flyway)
     testImplementation(libs.spring.boot.starter.liquibase)
     testImplementation(libs.spring.boot.starter.webmvc)

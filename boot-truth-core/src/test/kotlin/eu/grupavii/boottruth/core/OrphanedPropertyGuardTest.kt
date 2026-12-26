@@ -1984,4 +1984,64 @@ class OrphanedPropertyGuardTest {
         }
         assertThat(OrphanedPropertyGuard().inspect(graphqlEnv, matchedReport).hasViolations).isFalse()
     }
+
+    @Test
+    fun `BT-BATCH-001 and BT-BATCH-002 detect missing starter, EnableBatchProcessing back-off, and missing batch-jdbc with zero false positives`() {
+        val cleanEnv = StandardEnvironment()
+        val backedOffReport = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.batch.autoconfigure.BatchAutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.noMatch("@ConditionalOnMissingBean found @EnableBatchProcessing"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(cleanEnv, backedOffReport).hasViolations).isFalse()
+
+        val batchEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.batch.job.name" to "dailySettlement"),
+                ),
+            )
+        }
+        val absentBatch = OrphanedPropertyGuard().inspect(batchEnv, newReport())
+        assertThat(absentBatch.violations.map { it.rule.id }).containsExactly("BT-BATCH-001")
+        assertThat(absentBatch.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+
+        val backedOffBatch = OrphanedPropertyGuard().inspect(batchEnv, backedOffReport)
+        assertThat(backedOffBatch.violations.map { it.rule.id }).containsExactly("BT-BATCH-001")
+        assertThat(backedOffBatch.violations.single().consumerStatus).isEqualTo(ConsumerStatus.BACKED_OFF)
+
+        val matchedDefaultBatch = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.batch.autoconfigure.BatchAutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(batchEnv, matchedDefaultBatch).hasViolations).isFalse()
+
+        // spring.batch.jdbc.* configured while only BatchAutoConfiguration (ResourcelessJobRepository) matched -> BT-BATCH-002!
+        val jdbcBatchEnv = StandardEnvironment().apply {
+            propertySources.addFirst(
+                MapPropertySource(
+                    "applicationConfig",
+                    mapOf("spring.batch.jdbc.initialize-schema" to "always"),
+                ),
+            )
+        }
+        val missingJdbcStarter = OrphanedPropertyGuard().inspect(jdbcBatchEnv, matchedDefaultBatch)
+        assertThat(missingJdbcStarter.violations.map { it.rule.id }).containsExactly("BT-BATCH-002")
+        assertThat(missingJdbcStarter.violations.single().consumerStatus).isEqualTo(ConsumerStatus.ABSENT_FROM_REPORT)
+
+        val matchedJdbcBatch = newReport().apply {
+            recordConditionEvaluation(
+                "org.springframework.boot.batch.jdbc.autoconfigure.BatchJdbcAutoConfiguration",
+                DummyCondition(),
+                ConditionOutcome.match("matched"),
+            )
+        }
+        assertThat(OrphanedPropertyGuard().inspect(jdbcBatchEnv, matchedJdbcBatch).hasViolations).isFalse()
+    }
 }

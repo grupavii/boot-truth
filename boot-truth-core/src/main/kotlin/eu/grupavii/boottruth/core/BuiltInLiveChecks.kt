@@ -870,6 +870,21 @@ object BuiltInLiveChecks {
         }
     }
 
+    val BATCH_CONFIG: LivePropertyCheck = object : LivePropertyCheck {
+        override val id: String = "LIVE-BATCH-001"
+
+        override fun verify(context: ConfigurableApplicationContext): List<LiveVerificationViolation> {
+            val configured = configuredKeys(context.environment)
+            if (!hasAnyPrefix(configured, "spring.batch")) {
+                return emptyList()
+            }
+            if (!ClassUtils.isPresent("org.springframework.batch.core.repository.JobRepository", context.classLoader)) {
+                return emptyList()
+            }
+            return BatchLiveCheckHelper.verify(id, severity, context, configured)
+        }
+    }
+
     @JvmStatic
     fun defaults(): List<LivePropertyCheck> = listOf(
         HIKARI_POOL_CONFIG,
@@ -899,6 +914,7 @@ object BuiltInLiveChecks {
         QUARTZ_SCHEDULER_CONFIG,
         MAIL_SENDER_CONFIG,
         GRAPHQL_CONFIG,
+        BATCH_CONFIG,
     )
 
     internal fun configuredKeys(

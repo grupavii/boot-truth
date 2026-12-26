@@ -270,6 +270,15 @@ object Boot3To4PackageMap {
             ),
             note = "Spring Boot 4 split monolithic SessionAutoConfiguration into core SessionAutoConfiguration plus store-specific modular auto-configurations (SessionDataRedisAutoConfiguration, JdbcSessionAutoConfiguration, etc.): excluding only SessionAutoConfiguration leaves store auto-configurations active, and omitting the store starter silently drops distributed sessions.",
         ),
+        ClassSplitWarning(
+            boot3Class = "org.springframework.boot.autoconfigure.batch.BatchAutoConfiguration",
+            boot4Replacements = listOf(
+                "org.springframework.boot.batch.autoconfigure.BatchAutoConfiguration",
+                "org.springframework.boot.batch.jdbc.autoconfigure.BatchJdbcAutoConfiguration",
+                "org.springframework.boot.batch.autoconfigure.BatchJobLauncherAutoConfiguration",
+            ),
+            note = "Spring Boot 4 split BatchAutoConfiguration into BatchAutoConfiguration (ResourcelessJobRepository), BatchJdbcAutoConfiguration (spring-boot-starter-batch-jdbc), and BatchJobLauncherAutoConfiguration: omitting spring-boot-starter-batch-jdbc silently reverts JDBC jobs to in-memory ResourcelessJobRepository.",
+        ),
 
         // Actuator Health, Management Context & OpenTelemetry
         ClassSplitWarning(
