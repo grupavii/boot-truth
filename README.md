@@ -83,8 +83,8 @@ BootTruth live verification detected 2 mismatch(es) (13 checks evaluated):
 | [`boot-truth-starter`](boot-truth-starter) | Opt-in Spring Boot 4 `@AutoConfiguration` (`boot-truth.mode=WARN\|FAIL`), live bean verification, custom YAML/SPI rules, and optional zero-bloat `/actuator/boottruth` diagnostics endpoint. |
 | [`boot-truth-diff`](boot-truth-diff) | Standalone `/actuator/conditions` snapshot diff engine & CLI (`text`, `markdown`, `json`, `sarif`) plus multi-service `fleet` aggregation & SHA-256 attestation export (`--attestation-out`). |
 | [`boot-truth-autofix`](boot-truth-autofix) | Standalone zero-Spring deterministic, format-preserving auto-remediation engine & CLI (`--dry-run` unified diff preview & `--apply`) for Boot 3 → 4 YAML/`.properties` migrations, `spring.cache.type` pins, and opt-in `--include-build-files` modular starter patches. |
-| [`boot-truth-gradle-plugin`](boot-truth-gradle-plugin) | Gradle plugin (`eu.grupavii.boottruth.diff`) running `bootTruthDiff` directly in Gradle verification builds. |
-| [`boot-truth-maven-plugin`](boot-truth-maven-plugin) | Maven plugin (`boot-truth:diff`, `verify` phase) for running snapshot drift checks in Maven pipelines. |
+| [`boot-truth-gradle-plugin`](boot-truth-gradle-plugin) | Gradle plugin (`eu.grupavii.boottruth.diff`) running `bootTruthDiff` and multi-service `bootTruthFleetDiff` (with SHA-256 attestation export) directly in Gradle verification builds. |
+| [`boot-truth-maven-plugin`](boot-truth-maven-plugin) | Maven plugin (`boot-truth:diff` and `boot-truth:fleet-diff`, `verify` phase) for running single-service and multi-service fleet drift checks with attestation export in Maven pipelines. |
 | [`boot-truth-examples`](boot-truth-examples) | Runnable Spring Boot 4 showcase (`default` vs. `broken`, `broken-jackson`, `broken-httpclient`, `broken-resilience4j`, `broken-vthreads` profiles) demonstrating live verification and `/actuator/boottruth` diagnostics. |
 
 ---

@@ -2,7 +2,7 @@
 
 This roadmap tracks completed milestones and upcoming work for **BootTruth** (`eu.grupavii.boottruth`) on the path from core foundation to `v1.0.0`.
 
-> **Current status:** `v0.5.0` released to [Maven Central](https://central.sonatype.com/search?q=g:eu.grupavii.boottruth) — `v0.6.0`, `v0.7.0`, and `v0.8.0` completed on `main`, actively preparing `v0.9.0` on the path to `v1.0.0`.
+> **Current status:** `v0.5.0` released to [Maven Central](https://central.sonatype.com/search?q=g:eu.grupavii.boottruth) — `v0.6.0` through `v0.9.0` completed on `main`, actively preparing `v1.0.0`.
 > **Runtime scope:** BootTruth runtime modules (`boot-truth-core`, `boot-truth-junit`, `boot-truth-starter`) stay cleanly **Spring Boot 4.0+ native** (no legacy Boot 3 runtime compatibility layer). Spring Boot 3.x teams follow the zero-dependency Boot 3 baseline-capture guide in [`docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md`](docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md) and diff against Boot 4 using standalone `boot-truth-diff`.
 
 ---
@@ -126,10 +126,10 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ---
 
-## v0.9.0 — CI, Platform Parity, Auto-Fix & Core Modularization 🚧
+## v0.9.0 — CI, Platform Parity, Auto-Fix & Core Modularization ✅
 
 - [x] New auto-remediation module (`boot-truth-autofix`) generating deterministic, opt-in patches (`--dry-run` / unified diff preview & `--apply`) from static project scans, `boot-truth-diff` reports, and `/actuator/boottruth` diagnostics (Boot 3 → 4 YAML/`.properties` key renames such as `spring.data.mongodb.*` → `spring.mongodb.*`, `spring.session.redis.*` → `spring.session.data.redis.*`, `spring.http.client.*` → `spring.http.clients.*`, `management.otlp.{tracing,logging}.*` → `management.opentelemetry.{tracing,logging}.export.otlp.*`, `spring.graphql.path` → `spring.graphql.http.path`, pinning `spring.cache.type`, and opt-in `--include-build-files` patches for missing Boot 4 modular starters)
-- [ ] Add `fleet` mode and `--attestation-out` support to the reusable composite GitHub Action, `boot-truth-gradle-plugin`, and `boot-truth-maven-plugin`
+- [x] Add `fleet` mode and `--attestation-out` support to the reusable composite GitHub Action, `boot-truth-gradle-plugin` (`bootTruthFleetDiff`), and `boot-truth-maven-plugin` (`boot-truth:fleet-diff`)
 - [x] Modularize internal `*LiveCheckHelper` classes out of `BuiltInLiveChecks.kt` and fill remaining `boot-truth-core` unit test symmetry gaps
 
 ---

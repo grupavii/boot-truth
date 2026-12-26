@@ -1,15 +1,41 @@
 name: "BootTruth Conditions Diff"
-description: "Diff Spring Boot /actuator/conditions snapshots (Boot 3 -> Boot 4 or staging -> prod) and optionally post or update a sticky Markdown PR comment."
+description: "Diff Spring Boot /actuator/conditions snapshots (single-service or multi-service fleet; Boot 3 -> Boot 4 or staging -> prod), export SHA-256 attestations or SARIF, and optionally post or update a sticky Markdown PR comment."
 
 inputs:
+  mode:
+    description: "Execution mode: 'single' (default, compares two snapshot files) or 'fleet' (compares two snapshot directories or a fleet JSON manifest)."
+    required: false
+    default: "single"
   baseline:
-    description: "Path to baseline /actuator/conditions JSON snapshot (e.g. Spring Boot 3 or staging)."
-    required: true
+    description: "Path to baseline /actuator/conditions JSON snapshot (single mode) or baseline snapshots directory (fleet mode when manifest is unset)."
+    required: false
+    default: ""
   target:
-    description: "Path to target /actuator/conditions JSON snapshot (e.g. Spring Boot 4 or candidate build)."
-    required: true
+    description: "Path to target /actuator/conditions JSON snapshot (single mode) or target snapshots directory (fleet mode when manifest is unset)."
+    required: false
+    default: ""
+  manifest:
+    description: "Path to a fleet.json manifest file (fleet mode only; mutually exclusive with baseline/target directories)."
+    required: false
+    default: ""
+  fleet-name:
+    description: "Optional fleet identifier for reports and attestation documents (fleet mode only)."
+    required: false
+    default: ""
+  baseline-label:
+    description: "Optional baseline label for fleet reports and attestation documents (fleet mode only)."
+    required: false
+    default: ""
+  target-label:
+    description: "Optional target label for fleet reports and attestation documents (fleet mode only)."
+    required: false
+    default: ""
+  attestation-out:
+    description: "Optional file path where a SHA-256-hashed fleet attestation JSON document will be exported (fleet mode only)."
+    required: false
+    default: ""
   version:
-    description: "BootTruth CLI release version to download (e.g. '0.8.0', 'latest', or 'source' to build from the action checkout)."
+    description: "BootTruth CLI release version to download (e.g. '0.9.0', 'latest', or 'source' to build from the action checkout)."
     required: false
     default: "0.5.0"
   sha256:
@@ -21,7 +47,7 @@ inputs:
     required: false
     default: "true"
   format:
-    description: "Output report format: markdown, text, json, or sarif."
+    description: "Output report format: markdown, text, json, sarif (and 'attestation' in fleet mode)."
     required: false
     default: "markdown"
   normalize-boot4:
@@ -49,6 +75,9 @@ outputs:
   report-path:
     description: "Path to the generated diff report file."
     value: ${{ steps.diff.outputs.report_path }}
+  attestation-path:
+    description: "Path to the generated fleet attestation JSON file (empty unless mode=fleet and attestation-out is set)."
+    value: ${{ steps.diff.outputs.attestation_path }}
   exit-code:
     description: "Exit code returned by boot-truth-diff (0 = clean, 1 = CLI/input error, 2 = drift detected)."
     value: ${{ steps.diff.outputs.exit_code }}
@@ -142,8 +171,14 @@ runs:
       shell: bash
       env:
         CLI_BIN: ${{ steps.resolve.outputs.cli_bin }}
+        DIFF_MODE: ${{ inputs.mode }}
         BASELINE_PATH: ${{ inputs.baseline }}
         TARGET_PATH: ${{ inputs.target }}
+        MANIFEST_PATH: ${{ inputs.manifest }}
+        FLEET_NAME: ${{ inputs.fleet-name }}
+        BASELINE_LABEL: ${{ inputs.baseline-label }}
+        TARGET_LABEL: ${{ inputs.target-label }}
+        ATTESTATION_OUT: ${{ inputs.attestation-out }}
         REPORT_FORMAT: ${{ inputs.format }}
         NORMALIZE_BOOT4: ${{ inputs.normalize-boot4 }}
         FAIL_ON_REGRESSION: ${{ inputs.fail-on-regression }}
@@ -152,33 +187,85 @@ runs:
         COMMENT_ON_PR: ${{ inputs.comment-on-pr }}
       run: |
         set -euo pipefail
+        if [ "${DIFF_MODE}" != "single" ] && [ "${DIFF_MODE}" != "fleet" ]; then
+          echo "::error::Invalid mode '${DIFF_MODE}'. Supported values: single, fleet."
+          exit 1
+        fi
+
         case "${REPORT_FORMAT}" in
           sarif) REPORT_EXT="sarif" ;;
-          json) REPORT_EXT="json" ;;
+          json|attestation) REPORT_EXT="json" ;;
           text|txt) REPORT_EXT="txt" ;;
           *) REPORT_EXT="md" ;;
         esac
         REPORT_FILE="${RUNNER_TEMP}/boot-truth-diff-report.${REPORT_EXT}"
 
-        ARGS=("--format" "${REPORT_FORMAT}")
-        if [ "${FAIL_ON_REGRESSION}" = "true" ]; then
-          ARGS+=("--fail-on-regression")
-        fi
-        if [ "${NORMALIZE_BOOT4}" = "false" ]; then
-          ARGS+=("--no-boot4-normalize")
-        fi
-        if [ -n "${IGNORE_FILE}" ]; then
-          ARGS+=("--ignore-file" "${IGNORE_FILE}")
-        fi
-        if [ -n "${IGNORE_PATTERNS}" ]; then
-          while IFS= read -r line; do
-            trimmed="$(echo "${line}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
-            if [ -n "${trimmed}" ] && [[ "${trimmed}" != \#* ]]; then
-              ARGS+=("--ignore" "${trimmed}")
+        build_args() {
+          local fmt="$1"
+          local include_fail="$2"
+          local include_attest="$3"
+          local -n out_args="$4"
+          out_args=()
+
+          if [ "${DIFF_MODE}" = "fleet" ]; then
+            out_args+=("fleet")
+            if [ -n "${MANIFEST_PATH}" ]; then
+              if [ -n "${BASELINE_PATH}" ] || [ -n "${TARGET_PATH}" ]; then
+                echo "::error::In fleet mode, specify either 'manifest' or 'baseline'+'target' directories, not both."
+                exit 1
+              fi
+              out_args+=("--manifest" "${MANIFEST_PATH}")
+            else
+              if [ -z "${BASELINE_PATH}" ] || [ -z "${TARGET_PATH}" ]; then
+                echo "::error::In fleet mode, provide either 'manifest' or both 'baseline' and 'target' directories."
+                exit 1
+              fi
             fi
-          done <<< "${IGNORE_PATTERNS}"
-        fi
-        ARGS+=("--" "${BASELINE_PATH}" "${TARGET_PATH}")
+            if [ -n "${FLEET_NAME}" ]; then
+              out_args+=("--fleet-name" "${FLEET_NAME}")
+            fi
+            if [ -n "${BASELINE_LABEL}" ]; then
+              out_args+=("--baseline-label" "${BASELINE_LABEL}")
+            fi
+            if [ -n "${TARGET_LABEL}" ]; then
+              out_args+=("--target-label" "${TARGET_LABEL}")
+            fi
+            if [ "${include_attest}" = "true" ] && [ -n "${ATTESTATION_OUT}" ]; then
+              out_args+=("--attestation-out" "${ATTESTATION_OUT}")
+            fi
+          else
+            if [ -z "${BASELINE_PATH}" ] || [ -z "${TARGET_PATH}" ]; then
+              echo "::error::In single mode, both 'baseline' and 'target' inputs are required."
+              exit 1
+            fi
+          fi
+
+          out_args+=("--format" "${fmt}")
+          if [ "${include_fail}" = "true" ] && [ "${FAIL_ON_REGRESSION}" = "true" ]; then
+            out_args+=("--fail-on-regression")
+          fi
+          if [ "${NORMALIZE_BOOT4}" = "false" ]; then
+            out_args+=("--no-boot4-normalize")
+          fi
+          if [ -n "${IGNORE_FILE}" ]; then
+            out_args+=("--ignore-file" "${IGNORE_FILE}")
+          fi
+          if [ -n "${IGNORE_PATTERNS}" ]; then
+            while IFS= read -r line; do
+              trimmed="$(echo "${line}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+              if [ -n "${trimmed}" ] && [[ "${trimmed}" != \#* ]]; then
+                out_args+=("--ignore" "${trimmed}")
+              fi
+            done <<< "${IGNORE_PATTERNS}"
+          fi
+
+          if [ "${DIFF_MODE}" = "single" ] || [ -z "${MANIFEST_PATH}" ]; then
+            out_args+=("--" "${BASELINE_PATH}" "${TARGET_PATH}")
+          fi
+        }
+
+        declare -a ARGS
+        build_args "${REPORT_FORMAT}" "true" "true" ARGS
 
         set +e
         "${CLI_BIN}" "${ARGS[@]}" > "${REPORT_FILE}"
@@ -187,6 +274,11 @@ runs:
 
         cat "${REPORT_FILE}"
         echo "report_path=${REPORT_FILE}" >> "${GITHUB_OUTPUT}"
+        if [ "${DIFF_MODE}" = "fleet" ] && [ -n "${ATTESTATION_OUT}" ]; then
+          echo "attestation_path=${ATTESTATION_OUT}" >> "${GITHUB_OUTPUT}"
+        else
+          echo "attestation_path=" >> "${GITHUB_OUTPUT}"
+        fi
         echo "exit_code=${EXIT_CODE}" >> "${GITHUB_OUTPUT}"
 
         if [ "${EXIT_CODE}" -ne 0 ] && [ "${EXIT_CODE}" -ne 2 ]; then
@@ -196,22 +288,8 @@ runs:
 
         if [ "${COMMENT_ON_PR}" = "true" ] && [ "${REPORT_FORMAT}" != "markdown" ] && [ "${REPORT_FORMAT}" != "md" ]; then
           MARKDOWN_REPORT_FILE="${RUNNER_TEMP}/boot-truth-diff-comment.md"
-          MD_ARGS=("--format" "markdown")
-          if [ "${NORMALIZE_BOOT4}" = "false" ]; then
-            MD_ARGS+=("--no-boot4-normalize")
-          fi
-          if [ -n "${IGNORE_FILE}" ]; then
-            MD_ARGS+=("--ignore-file" "${IGNORE_FILE}")
-          fi
-          if [ -n "${IGNORE_PATTERNS}" ]; then
-            while IFS= read -r line; do
-              trimmed="$(echo "${line}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
-              if [ -n "${trimmed}" ] && [[ "${trimmed}" != \#* ]]; then
-                MD_ARGS+=("--ignore" "${trimmed}")
-              fi
-            done <<< "${IGNORE_PATTERNS}"
-          fi
-          MD_ARGS+=("--" "${BASELINE_PATH}" "${TARGET_PATH}")
+          declare -a MD_ARGS
+          build_args "markdown" "false" "false" MD_ARGS
           "${CLI_BIN}" "${MD_ARGS[@]}" > "${MARKDOWN_REPORT_FILE}" || true
           echo "comment_report_path=${MARKDOWN_REPORT_FILE}" >> "${GITHUB_OUTPUT}"
         else
@@ -223,11 +301,16 @@ runs:
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
+        DIFF_MODE: ${{ inputs.mode }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         REPORT_PATH: ${{ steps.diff.outputs.comment_report_path }}
       run: |
         set -euo pipefail
-        MARKER="<!-- boot-truth-diff-report -->"
+        if [ "${DIFF_MODE}" = "fleet" ]; then
+          MARKER="<!-- boot-truth-fleet-diff-report -->"
+        else
+          MARKER="<!-- boot-truth-diff-report -->"
+        fi
         COMMENT_FILE="${RUNNER_TEMP}/boot-truth-pr-comment.md"
         {
           echo "${MARKER}"

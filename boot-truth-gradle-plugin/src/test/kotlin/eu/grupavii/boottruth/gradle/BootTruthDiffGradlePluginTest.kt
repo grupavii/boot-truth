@@ -275,6 +275,121 @@ class BootTruthDiffGradlePluginTest {
             .contains("\"uri\" : \"snapshots/boot4/target-boot4.json\"")
     }
 
+    @Test
+    fun `bootTruthFleetDiff runs directory-pair fleet diff with attestation export under Gradle configuration cache`() {
+        writeSettings()
+        val repoRoot = Path.of("..").toAbsolutePath().normalize()
+        val baseDir = Files.createDirectories(projectDir.resolve("fleet/boot3"))
+        val targetDir = Files.createDirectories(projectDir.resolve("fleet/boot4"))
+        Files.copy(repoRoot.resolve("samples/baseline-boot3.json"), baseDir.resolve("payments-api.json"))
+        Files.copy(repoRoot.resolve("samples/target-boot4.json"), targetDir.resolve("payments-api.json"))
+
+        writeBuildFile(
+            """
+            plugins {
+                id("eu.grupavii.boottruth.diff")
+            }
+
+            bootTruthDiff {
+                fleet {
+                    baselineDir.set(file("fleet/boot3"))
+                    targetDir.set(file("fleet/boot4"))
+                    fleetName.set("payments-fleet")
+                    format.set("markdown")
+                    failOnRegression.set(false)
+                    outputFile.set(layout.buildDirectory.file("reports/boot-truth/fleet.md"))
+                    attestationOutputFile.set(layout.buildDirectory.file("reports/boot-truth/fleet-attestation.json"))
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val first = GradleRunner.create()
+            .withProjectDir(projectDir.toFile())
+            .withPluginClasspath()
+            .withArguments("bootTruthFleetDiff", "--configuration-cache", "--stacktrace")
+            .build()
+
+        assertThat(first.task(":bootTruthFleetDiff")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+        assertThat(first.output)
+            .contains("BootTruth Fleet Conditions Diff (`payments-fleet`) — `FAIL`")
+            .contains("Configuration cache entry stored")
+
+        val reportFile = projectDir.resolve("build/reports/boot-truth/fleet.md")
+        val attestationFile = projectDir.resolve("build/reports/boot-truth/fleet-attestation.json")
+        assertThat(reportFile).exists()
+        assertThat(attestationFile).exists()
+        assertThat(Files.readString(attestationFile))
+            .contains("\"reportSha256\"")
+            .contains("\"verdict\" : \"FAIL\"")
+
+        val second = GradleRunner.create()
+            .withProjectDir(projectDir.toFile())
+            .withPluginClasspath()
+            .withArguments("bootTruthFleetDiff", "--configuration-cache", "--rerun-tasks", "--stacktrace")
+            .build()
+        assertThat(second.task(":bootTruthFleetDiff")?.outcome).isEqualTo(TaskOutcome.SUCCESS)
+        assertThat(second.output).contains("Configuration cache entry reused")
+    }
+
+    @Test
+    fun `bootTruthFleetDiff supports manifest mode, SARIF relative URIs, and fails build on drift when failOnRegression is true`() {
+        writeSettings()
+        val repoRoot = Path.of("..").toAbsolutePath().normalize()
+        val snapshots = Files.createDirectories(projectDir.resolve("snapshots"))
+        Files.copy(repoRoot.resolve("samples/baseline-boot3.json"), snapshots.resolve("orders-base.json"))
+        Files.copy(repoRoot.resolve("samples/target-boot4.json"), snapshots.resolve("orders-target.json"))
+        Files.writeString(
+            projectDir.resolve("fleet.json"),
+            """
+            {
+              "fleetName": "commerce-fleet",
+              "services": [
+                {
+                  "name": "orders-api",
+                  "team": "checkout",
+                  "baseline": "snapshots/orders-base.json",
+                  "target": "snapshots/orders-target.json"
+                }
+              ]
+            }
+            """.trimIndent(),
+        )
+
+        writeBuildFile(
+            """
+            plugins {
+                id("eu.grupavii.boottruth.diff")
+            }
+
+            bootTruthDiff {
+                fleet {
+                    manifest.set(file("fleet.json"))
+                    format.set("sarif")
+                    failOnRegression.set(true)
+                    outputFile.set(layout.buildDirectory.file("reports/boot-truth/fleet.sarif"))
+                    attestationOutputFile.set(layout.buildDirectory.file("reports/boot-truth/fleet-attestation.json"))
+                }
+            }
+            """.trimIndent(),
+        )
+
+        val failed = GradleRunner.create()
+            .withProjectDir(projectDir.toFile())
+            .withPluginClasspath()
+            .withArguments("bootTruthFleetDiff")
+            .buildAndFail()
+
+        assertThat(failed.task(":bootTruthFleetDiff")?.outcome).isEqualTo(TaskOutcome.FAILED)
+        assertThat(failed.output).contains("BootTruth fleet diff 'commerce-fleet' failed (FAIL)")
+
+        val sarifFile = projectDir.resolve("build/reports/boot-truth/fleet.sarif")
+        assertThat(sarifFile).exists()
+        assertThat(Files.readString(sarifFile))
+            .contains("\"version\" : \"2.1.0\"")
+            .contains("\"uri\" : \"snapshots/orders-target.json\"")
+    }
+
     private fun writeSettings() {
         Files.writeString(projectDir.resolve("settings.gradle.kts"), """rootProject.name = "sample-consumer"""")
     }
