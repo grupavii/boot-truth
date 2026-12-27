@@ -33,6 +33,22 @@ internal object YamlPatcher {
         val endLine: Int, // exclusive
     )
 
+    fun findLineNumbers(content: String, canonicalPath: String): List<Int> {
+        val split = PropertiesPatcher.splitPreservingLines(content)
+        val docs = splitDocuments(split.lines)
+        val targetNorm = PropertiesPatcher.normalizeKey(canonicalPath)
+        val hits = mutableListOf<Int>()
+        for (doc in docs) {
+            val nodes = parseDocumentNodes(split.lines, doc)
+            for (node in nodes) {
+                if (node.hasInlineValue && node.normalizedPath == targetNorm) {
+                    hits += node.lineIndex + 1
+                }
+            }
+        }
+        return hits
+    }
+
     fun collectEntries(content: String): List<ConfigLeafEntry> {
         val split = PropertiesPatcher.splitPreservingLines(content)
         val docs = splitDocuments(split.lines)

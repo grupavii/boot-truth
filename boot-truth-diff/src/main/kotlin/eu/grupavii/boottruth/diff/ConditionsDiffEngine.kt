@@ -143,6 +143,23 @@ public class ConditionsDiffEngine @JvmOverloads constructor(
                     details = targetNeg[canonical]?.reasons.orEmpty(),
                 )
                 else -> {
+                    val enclosingNegEntry = findEnclosingNegativeEntry(canonical, targetNeg)
+                    if (enclosingNegEntry != null) {
+                        val (enclosingCanonical, enclosingEntry) = enclosingNegEntry
+                        // If the enclosing @Configuration class backed off in target, Spring never
+                        // evaluates its nested @Configuration classes or @Bean methods. Never report
+                        // this as DISAPPEARED_FROM_REPORT ("missing Boot 4 modular starter").
+                        if (enclosingCanonical !in basePos) {
+                            regressions += ConditionDrift(
+                                source = entry.displayName,
+                                kind = DriftKind.REGRESSION_POSITIVE_TO_NEGATIVE,
+                                details = enclosingEntry.reasons.ifEmpty {
+                                    listOf("Enclosing configuration '${enclosingEntry.displayName}' backed off in target.")
+                                },
+                            )
+                        }
+                        continue
+                    }
                     val starterHint = if (normalizeBoot3ToBoot4Packages) {
                         Boot3To4PackageMap.starterHintFor(entry.displayName)
                     } else {
@@ -211,6 +228,45 @@ public class ConditionsDiffEngine @JvmOverloads constructor(
         val displayName: String,
         val reasons: List<String>,
     )
+
+    private fun findEnclosingNegativeEntry(
+        canonical: String,
+        targetNeg: Map<String, NormalizedEntry>,
+    ): Pair<String, NormalizedEntry>? {
+        for (candidate in enclosingCandidates(canonical)) {
+            val match = targetNeg[candidate]
+            if (match != null) {
+                return candidate to match
+            }
+        }
+        return null
+    }
+
+    private fun enclosingCandidates(source: String): List<String> {
+        val candidates = linkedSetOf<String>()
+        var current = source
+        if ('#' in current) {
+            current = current.substringBefore('#')
+            candidates += current
+        }
+        while ('$' in current) {
+            current = current.substringBeforeLast('$')
+            candidates += current
+        }
+        // Spring Boot's /actuator/conditions JSON also renders nested classes with '.' (e.g. Outer.Inner)
+        var dotCurrent = current
+        while ('.' in dotCurrent) {
+            val parent = dotCurrent.substringBeforeLast('.')
+            val parentSimple = parent.substringAfterLast('.')
+            if (parentSimple.firstOrNull()?.isUpperCase() == true) {
+                candidates += parent
+                dotCurrent = parent
+            } else {
+                break
+            }
+        }
+        return candidates.toList()
+    }
 
     private fun normalizeMap(raw: Map<String, List<String>>): Map<String, NormalizedEntry> {
         val result = linkedMapOf<String, NormalizedEntry>()

@@ -84,4 +84,80 @@ class BuildFilePatcherTest {
         val insertedIdx = addedPom.content.indexOf("spring-boot-starter-batch-jdbc")
         assertThat(insertedIdx).isGreaterThan(dmEnd)
     }
+
+    @Test
+    fun `maven replaceDependency drops stale raw-library version and addDependency skips build plugin dependencies`() {
+        val pom = ProjectTextFile(
+            path = Path.of("pom.xml"),
+            relativePath = "pom.xml",
+            kind = ProjectFileKind.MAVEN_POM,
+            content = """
+                <project>
+                  <build>
+                    <plugins>
+                      <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <dependencies>
+                          <dependency>
+                            <groupId>org.junit.platform</groupId>
+                            <artifactId>junit-platform-surefire-provider</artifactId>
+                          </dependency>
+                        </dependencies>
+                      </plugin>
+                    </plugins>
+                  </build>
+                  <dependencies>
+                    <!-- TODO consider spring-boot-starter-kafka -->
+                    <dependency>
+                      <groupId>org.flywaydb</groupId>
+                      <artifactId>flyway-core</artifactId>
+                      <version>10.10.0</version>
+                    </dependency>
+                  </dependencies>
+                </project>
+            """.trimIndent() + "\n",
+        )
+
+        // Commented-out artifact must not fool hasArtifact
+        assertThat(BuildFilePatcher.hasArtifact(pom, "spring-boot-starter-kafka")).isFalse()
+
+        val addedKafka = BuildFilePatcher.addDependency(pom, "org.springframework.boot", "spring-boot-starter-kafka")
+        assertThat(addedKafka.changed).isTrue()
+        val buildEnd = addedKafka.content.indexOf("</build>")
+        val kafkaIdx = addedKafka.content.indexOf("<artifactId>spring-boot-starter-kafka</artifactId>")
+        assertThat(kafkaIdx).isGreaterThan(buildEnd)
+
+        val replacedFlyway = BuildFilePatcher.replaceDependency(
+            pom.copy(content = addedKafka.content),
+            "org.flywaydb",
+            "flyway-core",
+            "org.springframework.boot",
+            "spring-boot-starter-flyway",
+        )
+        assertThat(replacedFlyway.changed).isTrue()
+        assertThat(replacedFlyway.content)
+            .contains("<groupId>org.springframework.boot</groupId>")
+            .contains("<artifactId>spring-boot-starter-flyway</artifactId>")
+            .doesNotContain("<version>10.10.0</version>")
+    }
+
+    @Test
+    fun `gradle hasArtifact ignores commented dependencies and enforces token boundaries`() {
+        val gradleKts = ProjectTextFile(
+            path = Path.of("build.gradle.kts"),
+            relativePath = "build.gradle.kts",
+            kind = ProjectFileKind.GRADLE_KTS,
+            content = """
+                dependencies {
+                    // implementation("org.springframework.boot:spring-boot-starter-kafka")
+                    implementation("org.springframework.boot:spring-boot-starter-batch-jdbc")
+                }
+            """.trimIndent(),
+        )
+
+        assertThat(BuildFilePatcher.hasArtifact(gradleKts, "spring-boot-starter-kafka")).isFalse()
+        assertThat(BuildFilePatcher.hasArtifact(gradleKts, "spring-boot-starter-batch")).isFalse()
+        assertThat(BuildFilePatcher.hasArtifact(gradleKts, "spring-boot-starter-batch-jdbc")).isTrue()
+    }
 }

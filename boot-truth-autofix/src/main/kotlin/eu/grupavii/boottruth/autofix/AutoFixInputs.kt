@@ -201,7 +201,19 @@ public object AutoFixInputs {
                     val propertyKey = node.path("propertyKey").asString("").trim()
                     if (checkId.isEmpty()) continue
                     val beanName = node.path("beanName").asString("").trim().ifEmpty { null }
-                    add(LiveDiagnosticItem(checkId = checkId, propertyKey = propertyKey, beanName = beanName))
+                    val expectedValue = node.path("expectedValue").asString("").trim().ifEmpty { null }
+                        ?.let { AutoFixSanitizer.sanitizeValueForSummary(propertyKey, it) }
+                    val actualValue = node.path("actualValue").asString("").trim().ifEmpty { null }
+                        ?.let { AutoFixSanitizer.sanitizeValueForSummary(propertyKey, it) }
+                    add(
+                        LiveDiagnosticItem(
+                            checkId = checkId,
+                            propertyKey = propertyKey,
+                            beanName = beanName,
+                            expectedValue = expectedValue,
+                            actualValue = actualValue,
+                        ),
+                    )
                 }
             }
         }

@@ -338,4 +338,89 @@ class AgentRemediationTest {
         val prompt = AutoFixReportFormatter.formatAgentPrompt(plan)
         assertThat(prompt).contains("No non-deterministic agent remediation tasks remain.")
     }
+
+    @Test
+    fun `consolidates overlapping orphan, live, and diff signals into one root-cause task and matches exact yaml paths`(
+        @TempDir tempDir: Path,
+    ) {
+        val javaDir = Files.createDirectories(tempDir.resolve("src/main/java/com/acme"))
+        Files.writeString(
+            javaDir.resolve("DbConfig.java"),
+            """
+            package com.acme;
+            import javax.sql.DataSource;
+            import org.springframework.context.annotation.Bean;
+
+            class DbConfig {
+                @Bean
+                DataSource reportingDataSource() { return null; }
+            }
+            """.trimIndent(),
+        )
+        val resDir = Files.createDirectories(tempDir.resolve("src/main/resources"))
+        Files.writeString(
+            resDir.resolve("application.yml"),
+            """
+            spring:
+              datasource:
+                hikari:
+                  maximum-pool-size: 25
+                  connection-timeout: 5000
+            boot-truth:
+              enabled: true
+            """.trimIndent(),
+        )
+
+        val diffReport = ConditionsDiffReport(
+            regressions = listOf(
+                ConditionDrift(
+                    source = "DataSourceAutoConfiguration.PooledDataSourceConfiguration",
+                    kind = DriftKind.REGRESSION_POSITIVE_TO_NEGATIVE,
+                    details = listOf("OnBeanCondition: @ConditionalOnMissingBean (types: javax.sql.DataSource) found beans of type 'javax.sql.DataSource' reportingDataSource"),
+                ),
+            ),
+            disappeared = emptyList(),
+            splitWarnings = emptyList(),
+            newlyActivated = emptyList(),
+            newlyAdded = emptyList(),
+        )
+        val diagnostics = BootTruthDiagnosticsInput(
+            orphanedViolations = listOf(
+                OrphanedDiagnosticItem(
+                    ruleId = "BT-JDBC-001",
+                    configuredProperties = listOf(
+                        "spring.datasource.hikari.maximum-pool-size",
+                        "spring.datasource.hikari.connection-timeout",
+                    ),
+                    consumerStatus = "BACKED_OFF",
+                ),
+            ),
+            liveViolations = listOf(
+                LiveDiagnosticItem("LIVE-JDBC-001", "spring.datasource.hikari.maximum-pool-size", "reportingDataSource", "25", "10"),
+                LiveDiagnosticItem("LIVE-JDBC-001", "spring.datasource.hikari.connection-timeout", "reportingDataSource", "5000ms", "30000ms"),
+                LiveDiagnosticItem("LIVE-SCHED-002", "spring.threads.virtual.enabled", "taskScheduler"),
+            ),
+        )
+
+        val plan = AutoFixEngine().plan(
+            projectRoot = tempDir,
+            diffReport = diffReport,
+            diagnostics = diagnostics,
+        )
+        val brief = plan.agentBrief!!
+
+        // 1 consolidated JDBC root-cause task + 1 LIVE-SCHED-002 task (NOT 5 duplicated tasks!)
+        assertThat(brief.tasks).hasSize(2)
+        val jdbcTask = brief.tasks.first { it.ruleId.startsWith("BT-JDBC-001") }
+        assertThat(jdbcTask.ruleId).isEqualTo("BT-JDBC-001 + LIVE-JDBC-001")
+        assertThat(jdbcTask.evidence.joinToString("\n"))
+            .contains("expected=25, actual=10")
+            .contains("expected=5000ms, actual=30000ms")
+            .contains("diff regression (DataSourceAutoConfiguration.PooledDataSourceConfiguration)")
+
+        // Exact YAML path matching: LIVE-SCHED-002 must NOT falsely point to `boot-truth.enabled: true`
+        val schedTask = brief.tasks.first { it.ruleId == "LIVE-SCHED-002" }
+        assertThat(schedTask.suspectedLocations.map { it.relativePath })
+            .doesNotContain("src/main/resources/application.yml")
+    }
 }

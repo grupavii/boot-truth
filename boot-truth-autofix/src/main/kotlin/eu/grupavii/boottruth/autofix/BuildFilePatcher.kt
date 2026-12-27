@@ -7,11 +7,13 @@ package eu.grupavii.boottruth.autofix
 internal object BuildFilePatcher {
 
     fun hasArtifact(file: ProjectTextFile, artifactId: String): Boolean {
-        val content = file.content
-        if (artifactId in content) return true
+        val uncommented = stripComments(file.content, file.kind)
+        val exactArtifactRegex = Regex("""(?<![A-Za-z0-9_.-])${Regex.escape(artifactId)}(?![A-Za-z0-9_.-])""")
+        if (exactArtifactRegex.containsMatchIn(uncommented)) return true
         // Also detect Gradle Version Catalog accessor naming (e.g. libs.spring.boot.starter.kafka)
         val catalogStyle = artifactId.replace('-', '.')
-        return "libs.$catalogStyle" in content
+        val catalogRegex = Regex("""\blibs\.${Regex.escape(catalogStyle)}(?![A-Za-z0-9_.-])""")
+        return catalogRegex.containsMatchIn(uncommented)
     }
 
     fun addDependency(
@@ -72,7 +74,19 @@ internal object BuildFilePatcher {
                     return PatchResult(file.content, changed = false)
                 }
                 val updated = depRegex.replace(file.content) { m ->
-                    "${m.groupValues[1]}$newGroupId${m.groupValues[2]}$newArtifactId${m.groupValues[3]}"
+                    val replacedBlock = "${m.groupValues[1]}$newGroupId${m.groupValues[2]}$newArtifactId${m.groupValues[3]}"
+                    if (newVersion != null) {
+                        val versionTagRegex = Regex("""(<version>\s*)[^<]+(\s*</version>)""")
+                        if (versionTagRegex.containsMatchIn(replacedBlock)) {
+                            versionTagRegex.replace(replacedBlock) { vm -> "${vm.groupValues[1]}$newVersion${vm.groupValues[2]}" }
+                        } else {
+                            replacedBlock
+                        }
+                    } else {
+                        // Drop stale version from the replaced raw library (e.g. flyway-core 10.x)
+                        // so Spring Boot BOM manages the new modular starter cleanly.
+                        Regex("""(?m)^[ \t]*<version>[^<]*</version>[ \t]*\r?\n?""").replace(replacedBlock, "")
+                    }
                 }
                 PatchResult(updated, changed = updated != file.content)
             }
@@ -191,13 +205,19 @@ internal object BuildFilePatcher {
     }
 
     private fun findProjectDependenciesCloseLine(lines: List<String>): Int? {
-        var inDependencyManagement = false
+        var ignoredDepth = 0
         var inProjectDependencies = false
         for (i in lines.indices) {
             val trimmed = lines[i].trim()
-            if ("<dependencyManagement>" in trimmed) inDependencyManagement = true
-            if ("</dependencyManagement>" in trimmed) inDependencyManagement = false
-            if (!inDependencyManagement && trimmed.startsWith("<dependencies")) {
+            if (trimmed.startsWith("<!--")) continue
+            if ("<dependencyManagement>" in trimmed || "<build>" in trimmed || "<profiles>" in trimmed || "<reporting>" in trimmed) {
+                ignoredDepth++
+            }
+            if ("</dependencyManagement>" in trimmed || "</build>" in trimmed || "</profiles>" in trimmed || "</reporting>" in trimmed) {
+                ignoredDepth = (ignoredDepth - 1).coerceAtLeast(0)
+                continue
+            }
+            if (ignoredDepth == 0 && (trimmed == "<dependencies>" || trimmed.startsWith("<dependencies ") || trimmed.startsWith("<dependencies>"))) {
                 inProjectDependencies = true
             }
             if (inProjectDependencies && "</dependencies>" in trimmed) {
@@ -205,6 +225,33 @@ internal object BuildFilePatcher {
             }
         }
         return null
+    }
+
+    private fun stripComments(content: String, kind: ProjectFileKind): String = when (kind) {
+        ProjectFileKind.MAVEN_POM -> Regex("""<!--[\s\S]*?-->""").replace(content, "")
+        ProjectFileKind.GRADLE_KTS, ProjectFileKind.GRADLE_GROOVY -> {
+            val noBlock = Regex("""/\*[\s\S]*?\*/""").replace(content, "")
+            noBlock.lineSequence().joinToString("\n") { line -> stripLineCommentOutsideStrings(line) }
+        }
+        else -> content
+    }
+
+    private fun stripLineCommentOutsideStrings(line: String): String {
+        var inSingle = false
+        var inDouble = false
+        var i = 0
+        while (i < line.length) {
+            val ch = line[i]
+            if (!inSingle && !inDouble && ch == '/' && i + 1 < line.length && line[i + 1] == '/') {
+                return line.substring(0, i)
+            }
+            when {
+                ch == '\'' && !inDouble -> inSingle = !inSingle
+                ch == '"' && !inSingle && (i == 0 || line[i - 1] != '\\') -> inDouble = !inDouble
+            }
+            i++
+        }
+        return line
     }
 
     private fun countCharOutsideStrings(line: String, target: Char): Int {

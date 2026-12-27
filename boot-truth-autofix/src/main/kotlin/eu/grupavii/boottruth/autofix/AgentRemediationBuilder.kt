@@ -1,6 +1,7 @@
 package eu.grupavii.boottruth.autofix
 
 import eu.grupavii.boottruth.diff.Boot3To4PackageMap
+import eu.grupavii.boottruth.diff.ConditionDrift
 import eu.grupavii.boottruth.diff.ConditionsDiffReport
 import java.nio.file.Path
 
@@ -9,6 +10,10 @@ import java.nio.file.Path
  * BootTruth issues (`ADVISORY_ONLY`, `SKIPPED_CONFLICT`, `SPLIT_CLASS_WARNING`, `LIVE-*` bean
  * mismatches, `BACKED_OFF` / `EXCLUDED` auto-configurations, classic bridge JARs, and Version
  * Catalog updates) grounded with exact `path:line` evidence from the repository.
+ *
+ * Correlates overlapping signals (e.g. `BT-JDBC-001` + multiple `LIVE-JDBC-001` property mismatches
+ * + `BT-DIFF-001` on the same bean) into one root-cause task per issue so agents never receive
+ * noisy duplicate tickets.
  */
 public object AgentRemediationBuilder {
 
@@ -18,6 +23,81 @@ public object AgentRemediationBuilder {
         "Never add spring-boot-starter-classic or spring-boot-autoconfigure-classic as a migration crutch.",
         "Never add rule/check IDs to boot-truth.disabled-rules or disabled-checks unless explicitly approved.",
         "Never commit or echo plaintext credentials, tokens, or private keys.",
+    )
+
+    private val FOUND_BEAN_REGEX = Regex("""found beans? of type '[^']+' ([A-Za-z0-9_$-]+)""")
+
+    private val LIVE_TO_ORPHAN_RULES: Map<String, Set<String>> = mapOf(
+        "LIVE-JDBC-001" to setOf("BT-JDBC-001"),
+        "LIVE-CACHE-001" to setOf("BT-CACHE-001", "BT-CACHE-002"),
+        "LIVE-JACKSON-001" to setOf("BT-JACKSON-001"),
+        "LIVE-HTTP-001" to setOf("BT-HTTP-001", "BT-HTTP-002", "BT-HTTP-003"),
+        "LIVE-R4J-001" to setOf("BT-R4J-001", "BT-R4J-002", "BT-R4J-003", "BT-R4J-004", "BT-R4J-005", "BT-R4J-006"),
+        "LIVE-KAFKA-001" to setOf("BT-KAFKA-001"),
+        "LIVE-AMQP-001" to setOf("BT-AMQP-001"),
+        "LIVE-AMQP-002" to setOf("BT-AMQP-002", "BT-AMQP-003"),
+        "LIVE-JMS-001" to setOf("BT-JMS-001", "BT-JMS-002"),
+        "LIVE-RSOCKET-001" to setOf("BT-RSOCKET-001"),
+        "LIVE-SEC-001" to setOf("BT-SEC-001"),
+        "LIVE-OAUTH2-001" to setOf("BT-OAUTH2-001"),
+        "LIVE-OAUTH2-002" to setOf("BT-OAUTH2-002"),
+        "LIVE-SSL-001" to setOf("BT-SSL-001"),
+        "LIVE-OBS-001" to setOf("BT-OBS-001", "BT-OBS-002"),
+        "LIVE-OBS-002" to setOf("BT-OBS-003"),
+        "LIVE-OBS-003" to setOf("BT-OBS-004"),
+        "LIVE-VTHREADS-001" to setOf("BT-VTHREADS-001"),
+        "LIVE-TASK-001" to setOf("BT-TASK-001"),
+        "LIVE-SCHED-001" to setOf("BT-SCHED-001"),
+        "LIVE-JPA-001" to setOf("BT-JPA-001"),
+        "LIVE-REDIS-001" to setOf("BT-REDIS-001"),
+        "LIVE-MONGO-001" to setOf("BT-MONGO-001"),
+        "LIVE-SESSION-001" to setOf("BT-SESSION-001"),
+        "LIVE-QUARTZ-001" to setOf("BT-QUARTZ-001", "BT-QUARTZ-002"),
+        "LIVE-MAIL-001" to setOf("BT-MAIL-001"),
+        "LIVE-GRAPHQL-001" to setOf("BT-GRAPHQL-001"),
+        "LIVE-BATCH-001" to setOf("BT-BATCH-001", "BT-BATCH-002"),
+        "LIVE-R2DBC-001" to setOf("BT-R2DBC-001"),
+    )
+
+    private val AUTOCONFIG_HINT_TO_RULES: List<Pair<String, Set<String>>> = listOf(
+        "DataSourceAutoConfiguration" to setOf("BT-JDBC-001"),
+        "DataSourceConfiguration" to setOf("BT-JDBC-001"),
+        "JacksonAutoConfiguration" to setOf("BT-JACKSON-001"),
+        "Jackson2AutoConfiguration" to setOf("BT-JACKSON-002"),
+        "HttpClientAutoConfiguration" to setOf("BT-HTTP-001"),
+        "ImperativeHttpClientAutoConfiguration" to setOf("BT-HTTP-002", "BT-HTTP-001"),
+        "ReactiveHttpClientAutoConfiguration" to setOf("BT-HTTP-003", "BT-HTTP-001"),
+        "CircuitBreakerAutoConfiguration" to setOf("BT-R4J-001"),
+        "RetryAutoConfiguration" to setOf("BT-R4J-002"),
+        "RateLimiterAutoConfiguration" to setOf("BT-R4J-003"),
+        "BulkheadAutoConfiguration" to setOf("BT-R4J-004", "BT-R4J-006"),
+        "TimeLimiterAutoConfiguration" to setOf("BT-R4J-005"),
+        "TaskExecutorConfiguration" to setOf("BT-TASK-001", "BT-VTHREADS-001"),
+        "SimpleAsyncTaskExecutorBuilderConfiguration" to setOf("BT-TASK-001", "BT-VTHREADS-001"),
+        "TaskSchedulingConfigurations" to setOf("BT-SCHED-001", "LIVE-SCHED-002", "BT-TASK-001"),
+        "SimpleAsyncTaskSchedulerBuilderConfiguration" to setOf("BT-SCHED-001", "LIVE-SCHED-002", "BT-TASK-001"),
+        "CaffeineCacheConfiguration" to setOf("BT-CACHE-001"),
+        "RedisCacheConfiguration" to setOf("BT-CACHE-002"),
+        "KafkaAnnotationDrivenConfiguration" to setOf("BT-KAFKA-001"),
+        "RabbitAnnotationDrivenConfiguration" to setOf("BT-AMQP-001"),
+        "AmqpAutoConfiguration" to setOf("BT-AMQP-002"),
+        "AmqpAnnotationDrivenConfiguration" to setOf("BT-AMQP-003"),
+        "JmsAnnotationDrivenConfiguration" to setOf("BT-JMS-001"),
+        "JmsAutoConfiguration" to setOf("BT-JMS-002"),
+        "JpaBaseConfiguration" to setOf("BT-JPA-001"),
+        "HibernateJpaAutoConfiguration" to setOf("BT-JPA-001"),
+        "DataRedisAutoConfiguration" to setOf("BT-REDIS-001"),
+        "MongoAutoConfiguration" to setOf("BT-MONGO-001"),
+        "SessionDataRedisAutoConfiguration" to setOf("BT-SESSION-001"),
+        "JdbcSessionAutoConfiguration" to setOf("BT-SESSION-001"),
+        "QuartzAutoConfiguration" to setOf("BT-QUARTZ-001", "BT-QUARTZ-002"),
+        "MailSender" to setOf("BT-MAIL-001"),
+        "GraphQlAutoConfiguration" to setOf("BT-GRAPHQL-001"),
+        "BatchAutoConfiguration" to setOf("BT-BATCH-001"),
+        "BatchJdbcAutoConfiguration" to setOf("BT-BATCH-002"),
+        "FlywayAutoConfiguration" to setOf("BT-FLYWAY-001"),
+        "LiquibaseAutoConfiguration" to setOf("BT-LIQUIBASE-001"),
+        "SslAutoConfiguration" to setOf("BT-SSL-001"),
     )
 
     @JvmStatic
@@ -59,13 +139,28 @@ public object AgentRemediationBuilder {
 
         val tasks = mutableListOf<AgentRemediationTask>()
         val coveredKeys = linkedSetOf<String>()
+        val ruleToTaskIndex = linkedMapOf<String, Int>()
+        val beanToTaskIndex = linkedMapOf<String, Int>()
         var taskCounter = 1
         fun nextTaskId(): String = "AGENT-${taskCounter++.toString().padStart(3, '0')}"
+
+        fun mergeLocations(existing: List<SourceEvidence>, added: List<SourceEvidence>): List<SourceEvidence> {
+            val merged = linkedMapOf<Pair<String, Int>, SourceEvidence>()
+            existing.forEach { merged.putIfAbsent(it.relativePath to it.lineNumber, it) }
+            added.forEach { merged.putIfAbsent(it.relativePath to it.lineNumber, it) }
+            return merged.values.sortedWith(compareBy({ it.relativePath }, { it.lineNumber })).take(8)
+        }
 
         // 1. Conflicting deterministic config patches (highest signal for manual resolution)
         for (conflict in skippedConflicts) {
             val locations = if (conflict.relativePath != null) {
-                locator.locateConfigFile(conflict.relativePath, extractKeyHint(conflict.summary))
+                val keys = extractKeyHints(conflict.summary)
+                if (keys.isNotEmpty()) {
+                    keys.flatMap { locator.locateConfigFile(conflict.relativePath, it) }
+                        .distinctBy { it.relativePath to it.lineNumber }
+                } else {
+                    locator.locateConfigFile(conflict.relativePath)
+                }
             } else {
                 emptyList()
             }
@@ -142,39 +237,7 @@ public object AgentRemediationBuilder {
             coveredKeys += "BT-DIFF-003:${split.source}"
         }
 
-        // 3. Single-service diff regressions (Positive -> Negative)
-        diffReport?.regressions?.forEach { reg ->
-            val simpleName = reg.source.substringAfterLast('.').substringBefore('$').substringBefore('#')
-            val locations = locator.locateForRule(
-                ruleId = "BT-DIFF-001",
-                extraKeywords = listOf(simpleName),
-            )
-            tasks += AgentRemediationTask(
-                taskId = nextTaskId(),
-                ruleId = "BT-DIFF-001",
-                priority = AgentTaskPriority.HIGH,
-                category = AgentTaskCategory.REGRESSION_INVESTIGATION,
-                title = "Investigate auto-configuration regression: $simpleName",
-                symptom = "'${reg.source}' matched in baseline /actuator/conditions but backed off in target.",
-                evidence = reg.details.map { AutoFixSanitizer.sanitizeForPromptData(it, maxLength = 600) },
-                suspectedLocations = locations,
-                recommendedSteps = listOf(
-                    "Read the unmet @Conditional condition details in the evidence block (e.g. @ConditionalOnMissingBean, @ConditionalOnClass, @ConditionalOnProperty).",
-                    "If caused by a custom @Bean, switch to a Spring Boot 4 customizer/configurer callback or mark auxiliary beans with @Bean(defaultCandidate = false).",
-                    "If caused by a missing class after upgrading to Spring Boot 4, add the required modular starter dependency.",
-                ),
-                doNotDo = listOf(
-                    "Do NOT ignore the regression in .boot-truth-ignore before verifying the runtime behavior change is intentional.",
-                ),
-                verificationSteps = listOf(
-                    "Re-run `boot-truth-diff --fail-on-regression` against a fresh target /actuator/conditions snapshot.",
-                    "Run `$testCommand`.",
-                ),
-            )
-            coveredKeys += "BT-DIFF-001:${reg.source}"
-        }
-
-        // 4. Orphaned property BACKED_OFF / EXCLUDED diagnostics (code-level back-offs)
+        // 3. Orphaned property BACKED_OFF / EXCLUDED diagnostics (code-level back-offs)
         diagnostics?.orphanedViolations
             ?.filter { it.consumerStatus == "BACKED_OFF" || it.consumerStatus == "EXCLUDED" }
             ?.forEach { violation ->
@@ -184,6 +247,7 @@ public object AgentRemediationBuilder {
                     configuredProperties = violation.configuredProperties,
                 )
                 val sanitizedProps = violation.configuredProperties.map { AutoFixSanitizer.sanitizeForPromptData(it) }
+                val idx = tasks.size
                 tasks += AgentRemediationTask(
                     taskId = nextTaskId(),
                     ruleId = violation.ruleId,
@@ -204,44 +268,127 @@ public object AgentRemediationBuilder {
                         "Run `$testCommand` and confirm `/actuator/boottruth` reports 0 violations for ${violation.ruleId}.",
                     ),
                 )
+                ruleToTaskIndex.putIfAbsent(violation.ruleId, idx)
                 coveredKeys += "DIAG-ORPHAN:${violation.ruleId}"
             }
 
-        // 5. Live bean property-value verification mismatches (LIVE-*)
-        diagnostics?.liveViolations?.forEach { live ->
-            val playbook = AgentRemediationPlaybooks.forRule(live.checkId)
-            val extraKeywords = buildList {
-                live.beanName?.takeIf { it.isNotBlank() }?.let(::add)
+        // 4. Live bean property-value mismatches grouped by (checkId, beanName) and correlated with BT-* tasks
+        val liveGroups = diagnostics?.liveViolations.orEmpty()
+            .groupBy { it.checkId to it.beanName.orEmpty() }
+        for ((groupKey, items) in liveGroups) {
+            val (checkId, rawBeanName) = groupKey
+            val beanName = rawBeanName.ifBlank { null }
+            val safeBean = beanName?.let { AutoFixSanitizer.sanitizeForPromptData(it) }
+            val liveEvidenceLines = items.map { item ->
+                val safeProp = AutoFixSanitizer.sanitizeForPromptData(item.propertyKey)
+                val valuesPart = when {
+                    !item.expectedValue.isNullOrBlank() && !item.actualValue.isNullOrBlank() ->
+                        " (expected=${AutoFixSanitizer.sanitizeForPromptData(item.expectedValue, 120)}, actual=${AutoFixSanitizer.sanitizeForPromptData(item.actualValue, 120)})"
+                    else -> ""
+                }
+                val beanPart = safeBean?.let { " on bean '$it'" }.orEmpty()
+                "$checkId$beanPart: $safeProp$valuesPart"
             }
-            val locations = locator.locateForRule(
-                ruleId = live.checkId,
-                configuredProperties = listOf(live.propertyKey).filter { it.isNotBlank() },
-                extraKeywords = extraKeywords,
+
+            val extraLocations = locator.locateForRule(
+                ruleId = checkId,
+                configuredProperties = items.map { it.propertyKey }.filter { it.isNotBlank() }.distinct(),
+                extraKeywords = listOfNotNull(beanName),
             )
-            val safeKey = AutoFixSanitizer.sanitizeForPromptData(live.propertyKey)
-            val beanSuffix = live.beanName?.let { " on bean '${AutoFixSanitizer.sanitizeForPromptData(it)}'" }.orEmpty()
-            tasks += AgentRemediationTask(
-                taskId = nextTaskId(),
-                ruleId = live.checkId,
-                priority = AgentTaskPriority.HIGH,
-                category = AgentTaskCategory.LIVE_MISMATCH,
-                title = playbook.title,
-                symptom = "Live check ${live.checkId} detected runtime mismatch for '$safeKey'$beanSuffix.",
-                evidence = buildList {
-                    add("checkId=${live.checkId}")
-                    if (safeKey.isNotBlank()) add("propertyKey=$safeKey")
-                    live.beanName?.let { add("beanName=${AutoFixSanitizer.sanitizeForPromptData(it)}") }
-                },
-                suspectedLocations = locations,
-                recommendedSteps = playbook.recommendedSteps,
-                doNotDo = playbook.doNotDo,
-                referenceSnippet = playbook.referenceSnippet,
-                verificationSteps = listOf(
-                    "Verify in tests with: `${playbook.verificationAssertion}`.",
-                    "Run `$testCommand` and confirm ${live.checkId} passes cleanly.",
-                ),
-            )
-            coveredKeys += "DIAG-LIVE:${live.checkId}:${live.propertyKey}"
+
+            val matchingOrphanIndex = LIVE_TO_ORPHAN_RULES[checkId]
+                ?.firstNotNullOfOrNull { orphanRuleId -> ruleToTaskIndex[orphanRuleId] }
+
+            if (matchingOrphanIndex != null) {
+                val existing = tasks[matchingOrphanIndex]
+                val mergedRuleId = if (checkId in existing.ruleId) existing.ruleId else "${existing.ruleId} + $checkId"
+                tasks[matchingOrphanIndex] = existing.copy(
+                    ruleId = mergedRuleId,
+                    evidence = (existing.evidence + liveEvidenceLines).distinct(),
+                    suspectedLocations = mergeLocations(existing.suspectedLocations, extraLocations),
+                )
+                ruleToTaskIndex.putIfAbsent(checkId, matchingOrphanIndex)
+                if (beanName != null) {
+                    beanToTaskIndex.putIfAbsent(beanName, matchingOrphanIndex)
+                }
+            } else {
+                val playbook = AgentRemediationPlaybooks.forRule(checkId)
+                val propSummary = items.map { AutoFixSanitizer.sanitizeForPromptData(it.propertyKey) }
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                    .joinToString(", ")
+                val beanSuffix = safeBean?.let { " on bean '$it'" }.orEmpty()
+                val idx = tasks.size
+                tasks += AgentRemediationTask(
+                    taskId = nextTaskId(),
+                    ruleId = checkId,
+                    priority = AgentTaskPriority.HIGH,
+                    category = AgentTaskCategory.LIVE_MISMATCH,
+                    title = playbook.title,
+                    symptom = "Live check $checkId detected ${items.size} runtime mismatch(es) for '$propSummary'$beanSuffix.",
+                    evidence = liveEvidenceLines,
+                    suspectedLocations = extraLocations,
+                    recommendedSteps = playbook.recommendedSteps,
+                    doNotDo = playbook.doNotDo,
+                    referenceSnippet = playbook.referenceSnippet,
+                    verificationSteps = listOf(
+                        "Verify in tests with: `${playbook.verificationAssertion}`.",
+                        "Run `$testCommand` and confirm $checkId passes cleanly.",
+                    ),
+                )
+                ruleToTaskIndex.putIfAbsent(checkId, idx)
+                if (beanName != null) {
+                    beanToTaskIndex.putIfAbsent(beanName, idx)
+                }
+            }
+            coveredKeys += "DIAG-LIVE:$checkId:${beanName.orEmpty()}"
+        }
+
+        // 5. Single-service diff regressions (Positive -> Negative), correlated with diagnostic root causes when possible
+        diffReport?.regressions?.forEach { reg ->
+            val extractedBeans = extractFoundBeanNames(reg.details)
+            val correlatedIdx = findCorrelatedTaskIndex(reg, extractedBeans, beanToTaskIndex, ruleToTaskIndex)
+            val regEvidence = reg.details.map { detail ->
+                "diff regression (${reg.source}): ${AutoFixSanitizer.sanitizeForPromptData(detail, maxLength = 600)}"
+            }.ifEmpty {
+                listOf("diff regression (${reg.source}): backed off in target snapshot")
+            }
+
+            if (correlatedIdx != null) {
+                val existing = tasks[correlatedIdx]
+                tasks[correlatedIdx] = existing.copy(
+                    evidence = (existing.evidence + regEvidence).distinct(),
+                )
+            } else {
+                val simpleName = reg.source.substringAfterLast('.').substringBefore('$').substringBefore('#')
+                val locations = locator.locateForRule(
+                    ruleId = "BT-DIFF-001",
+                    extraKeywords = (extractedBeans + simpleName).distinct(),
+                )
+                tasks += AgentRemediationTask(
+                    taskId = nextTaskId(),
+                    ruleId = "BT-DIFF-001",
+                    priority = AgentTaskPriority.HIGH,
+                    category = AgentTaskCategory.REGRESSION_INVESTIGATION,
+                    title = "Investigate auto-configuration regression: $simpleName",
+                    symptom = "'${reg.source}' matched in baseline /actuator/conditions but backed off in target.",
+                    evidence = reg.details.map { AutoFixSanitizer.sanitizeForPromptData(it, maxLength = 600) },
+                    suspectedLocations = locations,
+                    recommendedSteps = listOf(
+                        "Read the unmet @Conditional condition details in the evidence block (e.g. @ConditionalOnMissingBean, @ConditionalOnClass, @ConditionalOnProperty).",
+                        "If caused by a custom @Bean, switch to a Spring Boot 4 customizer/configurer callback or mark auxiliary beans with @Bean(defaultCandidate = false).",
+                        "If caused by a missing class after upgrading to Spring Boot 4, add the required modular starter dependency.",
+                    ),
+                    doNotDo = listOf(
+                        "Do NOT ignore the regression in .boot-truth-ignore before verifying the runtime behavior change is intentional.",
+                    ),
+                    verificationSteps = listOf(
+                        "Re-run `boot-truth-diff --fail-on-regression` against a fresh target /actuator/conditions snapshot.",
+                        "Run `$testCommand`.",
+                    ),
+                )
+            }
+            coveredKeys += "BT-DIFF-001:${reg.source}"
         }
 
         // 6. Spring Boot 4 classic bridge JARs (BT-CLASSIC-001)
@@ -364,6 +511,28 @@ public object AgentRemediationBuilder {
         )
     }
 
+    private fun extractFoundBeanNames(details: List<String>): List<String> =
+        details.flatMap { detail ->
+            FOUND_BEAN_REGEX.findAll(detail).map { it.groupValues[1] }.toList()
+        }.distinct()
+
+    private fun findCorrelatedTaskIndex(
+        reg: ConditionDrift,
+        extractedBeans: List<String>,
+        beanToTaskIndex: Map<String, Int>,
+        ruleToTaskIndex: Map<String, Int>,
+    ): Int? {
+        for (bean in extractedBeans) {
+            beanToTaskIndex[bean]?.let { return it }
+        }
+        for ((hint, rules) in AUTOCONFIG_HINT_TO_RULES) {
+            if (reg.source.contains(hint)) {
+                rules.firstNotNullOfOrNull { ruleToTaskIndex[it] }?.let { return it }
+            }
+        }
+        return null
+    }
+
     private fun detectBuildTool(buildFiles: List<ProjectTextFile>): String = when {
         buildFiles.any { it.kind == ProjectFileKind.GRADLE_KTS } -> "gradle-kts"
         buildFiles.any { it.kind == ProjectFileKind.GRADLE_GROOVY } -> "gradle-groovy"
@@ -377,8 +546,9 @@ public object AgentRemediationBuilder {
         else -> "Run the project's full test suite"
     }
 
-    private fun extractKeyHint(summary: String): String? {
-        val match = Regex("""'([a-zA-Z0-9_.-]+)'""").find(summary)
-        return match?.groupValues?.getOrNull(1)
-    }
+    private fun extractKeyHints(summary: String): List<String> =
+        Regex("""'([a-zA-Z0-9_.-]+)'""").findAll(summary)
+            .map { it.groupValues[1] }
+            .distinct()
+            .toList()
 }

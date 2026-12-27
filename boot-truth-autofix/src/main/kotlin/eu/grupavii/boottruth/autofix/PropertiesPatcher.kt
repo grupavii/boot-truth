@@ -28,6 +28,14 @@ internal object PropertiesPatcher {
         val rawValue: String,
     )
 
+    fun findLineNumbers(content: String, canonicalKey: String): List<Int> {
+        val lines = splitPreservingLines(content).lines
+        val targetNorm = normalizeKey(canonicalKey)
+        return parseLines(lines)
+            .filter { it.normalizedKey == targetNorm }
+            .map { it.lineIndex + 1 }
+    }
+
     fun collectEntries(content: String): List<ConfigLeafEntry> {
         val lines = splitPreservingLines(content).lines
         return parseLines(lines).map { entry ->

@@ -116,6 +116,8 @@ public data class LiveDiagnosticItem @JvmOverloads constructor(
     public val checkId: String,
     public val propertyKey: String,
     public val beanName: String? = null,
+    public val expectedValue: String? = null,
+    public val actualValue: String? = null,
 )
 
 /**

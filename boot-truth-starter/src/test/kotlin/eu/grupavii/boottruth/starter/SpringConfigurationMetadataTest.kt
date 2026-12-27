@@ -56,7 +56,7 @@ class SpringConfigurationMetadataTest {
         assertThat(hintsByName.getValue("boot-truth.disabled-rules"))
             .containsExactlyInAnyOrderElementsOf(expectedRuleIds)
 
-        val expectedLiveCheckIds = BuiltInLiveChecks.defaults().map { it.id }
+        val expectedLiveCheckIds = BuiltInLiveChecks.defaults().map { it.id } + BuiltInLiveChecks.JPA_OPEN_IN_VIEW_WARNING.id
         assertThat(hintsByName.getValue("boot-truth.live-verification.disabled-checks"))
             .containsExactlyInAnyOrderElementsOf(expectedLiveCheckIds)
     }

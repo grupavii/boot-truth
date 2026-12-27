@@ -266,4 +266,35 @@ class ConditionsDiffEngineTest {
             .contains("Suppressed (Allowlisted)           : 3")
             .contains("SUPPRESSED (Allowlisted via --ignore / .boot-truth-ignore)")
     }
+
+    @Test
+    fun `enclosing configuration back-off does not misclassify nested bean method as disappeared Boot 4 starter`() {
+        val baseline = ConditionsSnapshot(
+            positiveMatches = mapOf(
+                "DataSourceAutoConfiguration.PooledDataSourceConfiguration" to listOf("matched"),
+                "DataSourceAutoConfiguration.PooledDataSourceConfiguration#jdbcConnectionDetails" to listOf("matched"),
+                "OuterConfig\$InnerConfig" to listOf("matched"),
+            ),
+            negativeMatches = emptyMap(),
+            exclusions = emptySet(),
+        )
+        val target = ConditionsSnapshot(
+            positiveMatches = emptyMap(),
+            negativeMatches = mapOf(
+                "DataSourceAutoConfiguration.PooledDataSourceConfiguration" to listOf(
+                    "OnBeanCondition: @ConditionalOnMissingBean found bean reportingDataSource",
+                ),
+                "OuterConfig" to listOf("OnPropertyCondition: disabled"),
+            ),
+            exclusions = emptySet(),
+        )
+
+        val report = ConditionsDiffEngine().diff(baseline, target)
+        assertThat(report.disappeared).isEmpty()
+        assertThat(report.regressions.map { it.source })
+            .containsExactlyInAnyOrder(
+                "DataSourceAutoConfiguration.PooledDataSourceConfiguration",
+                "OuterConfig\$InnerConfig",
+            )
+    }
 }

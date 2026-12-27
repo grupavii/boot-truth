@@ -124,20 +124,19 @@ internal class SourceEvidenceLocator private constructor(
                 ),
             )
         }
-        val leaf = keyHint.substringAfterLast('.')
         val lines = file.content.lines()
-        val hits = mutableListOf<SourceEvidence>()
-        lines.forEachIndexed { idx, line ->
-            if (line.contains(keyHint, ignoreCase = true) || line.contains("$leaf:", ignoreCase = true) || line.contains("$leaf=", ignoreCase = true)) {
-                hits += SourceEvidence(
+        val exactLines = exactConfigLineNumbers(file, keyHint)
+        if (exactLines.isNotEmpty()) {
+            return exactLines.take(3).map { lineNum ->
+                SourceEvidence(
                     relativePath = file.relativePath,
-                    lineNumber = idx + 1,
+                    lineNumber = lineNum,
                     matchedSignal = "Property '$keyHint'",
-                    snippet = AutoFixSanitizer.sanitizeForPromptData(line),
+                    snippet = AutoFixSanitizer.sanitizeForPromptData(lines.getOrNull(lineNum - 1).orEmpty()),
                 )
             }
         }
-        return hits.take(3)
+        return emptyList()
     }
 
     private fun findBeanDeclarations(beanTypes: List<String>): List<SourceEvidence> {
@@ -149,20 +148,25 @@ internal class SourceEvidenceLocator private constructor(
             val lines = file.lines
             for (i in lines.indices) {
                 val trimmed = lines[i].trim()
-                if (!trimmed.startsWith("@Bean")) continue
-                // Inspect @Bean line plus next up to 4 lines for return type / method signature
-                val windowEnd = (i + 4).coerceAtMost(lines.lastIndex)
+                if (trimmed.startsWith("//") || trimmed.startsWith("*")) continue
+                if (!BEAN_ANNOTATION_REGEX.containsMatchIn(trimmed)) continue
+                // Inspect @Bean line plus next up to 8 lines for return type / method signature
+                val windowEnd = (i + 8).coerceAtMost(lines.lastIndex)
                 for (j in i..windowEnd) {
-                    val match = typeRegex.find(lines[j])
+                    val candidate = lines[j]
+                    val match = typeRegex.find(candidate)
                     if (match != null) {
                         val matchedType = match.groupValues[1]
-                        val snippet = if (j == i) lines[j] else "${lines[i].trim()} ${lines[j].trim()}"
+                        val snippet = if (j == i) candidate else "${lines[i].trim()} ${candidate.trim()}"
                         hits += SourceEvidence(
                             relativePath = file.relativePath,
                             lineNumber = i + 1,
                             matchedSignal = "Custom @Bean $matchedType",
                             snippet = AutoFixSanitizer.sanitizeForPromptData(snippet),
                         )
+                        break
+                    }
+                    if (j > i && BEAN_ANNOTATION_REGEX.containsMatchIn(candidate)) {
                         break
                     }
                 }
@@ -220,28 +224,25 @@ internal class SourceEvidenceLocator private constructor(
     }
 
     private fun findInConfigFiles(propertyKey: String, signal: String): List<SourceEvidence> {
-        val leaf = propertyKey.substringAfterLast('.')
         val hits = mutableListOf<SourceEvidence>()
         for (file in configFiles) {
             val lines = file.content.lines()
-            val matchingLineIdx = lines.indexOfFirst { line ->
-                val trimmed = line.trim()
-                !trimmed.startsWith("#") && (
-                    trimmed.startsWith(propertyKey, ignoreCase = true) ||
-                        trimmed.startsWith("$leaf:", ignoreCase = true) ||
-                        trimmed.startsWith("$leaf=", ignoreCase = true)
-                    )
-            }
-            if (matchingLineIdx >= 0) {
+            for (lineNum in exactConfigLineNumbers(file, propertyKey)) {
                 hits += SourceEvidence(
                     relativePath = file.relativePath,
-                    lineNumber = matchingLineIdx + 1,
+                    lineNumber = lineNum,
                     matchedSignal = signal,
-                    snippet = AutoFixSanitizer.sanitizeForPromptData(lines[matchingLineIdx]),
+                    snippet = AutoFixSanitizer.sanitizeForPromptData(lines.getOrNull(lineNum - 1).orEmpty()),
                 )
             }
         }
         return hits
+    }
+
+    private fun exactConfigLineNumbers(file: ProjectTextFile, canonicalKey: String): List<Int> = when (file.kind) {
+        ProjectFileKind.YAML -> YamlPatcher.findLineNumbers(file.content, canonicalKey)
+        ProjectFileKind.PROPERTIES -> PropertiesPatcher.findLineNumbers(file.content, canonicalKey)
+        else -> emptyList()
     }
 
     companion object {
@@ -260,6 +261,7 @@ internal class SourceEvidenceLocator private constructor(
             "node_modules",
         )
 
+        private val BEAN_ANNOTATION_REGEX = Regex("""@Bean\b""")
         private val BATCH_TRAP_REGEX = Regex("""@EnableBatchProcessing\b|\bDefaultBatchConfiguration\b""")
         private val FIXED_DELAY_SCHEDULED_REGEX = Regex("""@Scheduled\s*\([^)]*\bfixedDelay(?:String)?\s*=""")
         private val EXCLUDE_ANNOTATION_REGEX = Regex("""@(?:SpringBootApplication|EnableAutoConfiguration)\s*\([^)]*\bexclude(?:Name)?\s*=""")
