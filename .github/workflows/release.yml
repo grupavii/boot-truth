@@ -10,8 +10,13 @@ on:
         description: "Release version without leading 'v' (e.g. 1.0.0)"
         required: true
         type: string
+      publish_to_github_packages:
+        description: "Publish all 7 modules to GitHub Packages (no Maven Central quota limit)"
+        required: false
+        default: true
+        type: boolean
       publish_to_maven_central:
-        description: "Upload signed bundle to Maven Central Portal"
+        description: "Upload signed bundle to Maven Central Portal (promote/sync release)"
         required: false
         default: false
         type: boolean
@@ -28,6 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      packages: write
 
     steps:
       - name: Checkout repository
@@ -41,6 +47,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_VERSION: ${{ inputs.version }}
+          INPUT_PUBLISH_GH: ${{ inputs.publish_to_github_packages }}
           INPUT_PUBLISH: ${{ inputs.publish_to_maven_central }}
           INPUT_PUBLISH_GRADLE: ${{ inputs.publish_to_gradle_plugin_portal }}
         run: |
@@ -48,21 +55,29 @@ jobs:
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             VERSION="$INPUT_VERSION"
             TAG="v${VERSION}"
-            if [ "$INPUT_PUBLISH" = "true" ]; then
-              PUBLISH="true"
+            if [[ "$VERSION" == *-* ]]; then
+              IS_PRERELEASE="true"
             else
-              PUBLISH="false"
+              IS_PRERELEASE="false"
             fi
-            if [ "$INPUT_PUBLISH_GRADLE" = "true" ]; then
-              PUBLISH_GRADLE="true"
-            else
-              PUBLISH_GRADLE="false"
-            fi
+            PUBLISH_GH=$([ "$INPUT_PUBLISH_GH" = "true" ] && echo "true" || echo "false")
+            PUBLISH=$([ "$INPUT_PUBLISH" = "true" ] && echo "true" || echo "false")
+            PUBLISH_GRADLE=$([ "$INPUT_PUBLISH_GRADLE" = "true" ] && echo "true" || echo "false")
           else
             TAG="${GITHUB_REF_NAME}"
             VERSION="${TAG#v}"
-            PUBLISH="true"
-            PUBLISH_GRADLE="true"
+            PUBLISH_GH="true"
+            if [[ "$VERSION" == *-* ]]; then
+              # Pre-release tags (e.g. v1.0.0-rc.1) publish to GitHub Packages + GitHub Pre-release
+              # without consuming Maven Central quota.
+              IS_PRERELEASE="true"
+              PUBLISH="false"
+              PUBLISH_GRADLE="false"
+            else
+              IS_PRERELEASE="false"
+              PUBLISH="true"
+              PUBLISH_GRADLE="true"
+            fi
           fi
 
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
@@ -77,10 +92,12 @@ jobs:
           {
             echo "version=${VERSION}"
             echo "tag=${TAG}"
+            echo "is_prerelease=${IS_PRERELEASE}"
+            echo "publish_github_packages=${PUBLISH_GH}"
             echo "publish=${PUBLISH}"
             echo "publish_gradle=${PUBLISH_GRADLE}"
           } >> "$GITHUB_OUTPUT"
-          echo "Releasing BootTruth ${VERSION} (tag=${TAG}, publish_to_maven_central=${PUBLISH}, publish_to_gradle_plugin_portal=${PUBLISH_GRADLE})"
+          echo "Releasing BootTruth ${VERSION} (tag=${TAG}, prerelease=${IS_PRERELEASE}, github_packages=${PUBLISH_GH}, maven_central=${PUBLISH}, gradle_plugin_portal=${PUBLISH_GRADLE})"
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
@@ -122,6 +139,15 @@ jobs:
             cd boot-truth-autofix/build/libs
             sha256sum "boot-truth-autofix-${RELEASE_VERSION}-all.jar" > "boot-truth-autofix-${RELEASE_VERSION}-all.jar.sha256"
           )
+
+      - name: Publish all modules to GitHub Packages
+        if: steps.meta.outputs.publish_github_packages == 'true'
+        env:
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: ./gradlew publishAllToGitHubPackages -Pversion="$RELEASE_VERSION" --stacktrace
 
       - name: Package signed Maven Central bundle
         if: steps.meta.outputs.publish == 'true'
@@ -210,8 +236,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ steps.meta.outputs.tag }}
           RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          IS_PRERELEASE: ${{ steps.meta.outputs.is_prerelease }}
         run: |
           set -euo pipefail
+          EXTRA_FLAGS=()
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            EXTRA_FLAGS+=("--prerelease")
+          fi
           gh release create "$RELEASE_TAG" \
             "boot-truth-diff/build/distributions/boot-truth-diff-${RELEASE_VERSION}.zip" \
             "boot-truth-diff/build/distributions/boot-truth-diff-${RELEASE_VERSION}.zip.sha256" \
@@ -226,4 +257,5 @@ jobs:
             "boot-truth-autofix/build/libs/boot-truth-autofix-${RELEASE_VERSION}-all.jar" \
             "boot-truth-autofix/build/libs/boot-truth-autofix-${RELEASE_VERSION}-all.jar.sha256" \
             --title "BootTruth ${RELEASE_TAG}" \
-            --generate-notes
+            --generate-notes \
+            "${EXTRA_FLAGS[@]}"

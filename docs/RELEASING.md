@@ -1,6 +1,6 @@
 # Releasing BootTruth
 
-BootTruth publishes all 7 library and plugin modules under group `eu.grupavii.boottruth` to Maven Central, publishes `eu.grupavii.boottruth.diff` to the Gradle Plugin Portal, and attaches standalone CLI archives & executable fat-JARs (plus JBang catalog launchers) on GitHub Releases:
+BootTruth publishes all 7 library and plugin modules under group `eu.grupavii.boottruth` to **GitHub Packages** (fast/frequent snapshots & pre-releases with zero Maven Central quota impact) and **Maven Central** (stable releases), publishes `eu.grupavii.boottruth.diff` to the **Gradle Plugin Portal**, and attaches standalone CLI archives & executable fat-JARs (plus JBang catalog launchers) on **GitHub Releases**:
 - `boot-truth-core`
 - `boot-truth-junit`
 - `boot-truth-starter`
@@ -10,6 +10,32 @@ BootTruth publishes all 7 library and plugin modules under group `eu.grupavii.bo
 - `boot-truth-maven-plugin` (`packaging = maven-plugin`)
 
 (`boot-truth-examples` is intentionally excluded from publication.)
+
+---
+
+## Publishing Channels & Cadence
+
+| Channel | Trigger | Maven Central Quota? | Purpose |
+|---|---|---|---|
+| **GitHub Packages (`SNAPSHOT`)** | Automatic on `push` to `main` (when `gradle.properties` ends in `-SNAPSHOT`) or manual [`Publish GitHub Packages`](../.github/workflows/github-packages.yml) | No | Frequent dev/preview builds using `GITHUB_TOKEN` (zero extra secrets). |
+| **GitHub Packages + GitHub Pre-release** | Pre-release tag `vX.Y.Z-rc.1` / `vX.Y.Z-beta.1` (or `workflow_dispatch`) | No | Frequent RC / early-access releases with full CLI fat-JARs & Maven artifacts. |
+| **Maven Central + Gradle Plugin Portal + GitHub Packages + GitHub Release** | Stable tag `vX.Y.Z` | Yes | Official stable release synced across all public registries. |
+| **Promote / Sync to Maven Central** | Manual [`Release`](../.github/workflows/release.yml) `workflow_dispatch` with `version=X.Y.Z`, `publish_to_github_packages=false`, `publish_to_maven_central=true` | Yes | Promote an already-tested release to Maven Central (or retry Gradle Plugin Portal independently) when quota resets. |
+
+### Consuming from GitHub Packages (Gradle / Maven)
+
+```kotlin
+repositories {
+    mavenCentral()
+    maven {
+        url = uri("https://maven.pkg.github.com/grupavii/boot-truth")
+        credentials {
+            username = System.getenv("GITHUB_ACTOR")
+            password = System.getenv("GITHUB_TOKEN") // PAT with read:packages
+        }
+    }
+}
+```
 
 ---
 

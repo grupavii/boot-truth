@@ -1,0 +1,80 @@
+name: Publish GitHub Packages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional version override (e.g. 1.0.0-rc.1 or 1.1.0-SNAPSHOT). Defaults to gradle.properties version."
+        required: false
+        default: ""
+        type: string
+
+permissions: {}
+
+jobs:
+  publish-github-packages:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve package version
+        id: meta
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="$INPUT_VERSION"
+          else
+            VERSION="$(grep -E '^version=' gradle.properties | head -n 1 | cut -d'=' -f2- | tr -d '\r[:space:]')"
+          fi
+
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid SemVer package version: ${VERSION}"
+            exit 1
+          fi
+
+          # On automatic pushes to main, only publish -SNAPSHOT versions so immutable release numbers
+          # (e.g. 1.0.0 staged before tagging) do not hit 409 Conflict when the release tag runs.
+          if [ "$EVENT_NAME" = "push" ] && [[ "$VERSION" != *-SNAPSHOT ]]; then
+            echo "::notice::Skipping automatic GitHub Packages publish on main because version '${VERSION}' is non-SNAPSHOT (will be published by tag release or workflow_dispatch)."
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 21
+        if: steps.meta.outputs.should_publish == 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle
+        if: steps.meta.outputs.should_publish == 'true'
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run verification suite
+        if: steps.meta.outputs.should_publish == 'true'
+        env:
+          PKG_VERSION: ${{ steps.meta.outputs.version }}
+        run: ./gradlew check -Pversion="$PKG_VERSION" --stacktrace
+
+      - name: Publish all modules to GitHub Packages
+        if: steps.meta.outputs.should_publish == 'true'
+        env:
+          PKG_VERSION: ${{ steps.meta.outputs.version }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: ./gradlew publishAllToGitHubPackages -Pversion="$PKG_VERSION" --stacktrace

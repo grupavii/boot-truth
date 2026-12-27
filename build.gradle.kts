@@ -96,6 +96,19 @@ subprojects {
                     name = "centralStaging"
                     url = uri(centralStagingDir)
                 }
+                maven {
+                    name = "githubPackages"
+                    val githubRepo = System.getenv("GITHUB_REPOSITORY")
+                        ?.takeIf { it.isNotBlank() }
+                        ?: "grupavii/boot-truth"
+                    url = uri("https://maven.pkg.github.com/$githubRepo")
+                    credentials {
+                        username = System.getenv("GITHUB_ACTOR")
+                            ?: project.findProperty("gpr.user")?.toString()
+                        password = System.getenv("GITHUB_TOKEN")
+                            ?: project.findProperty("gpr.key")?.toString()
+                    }
+                }
             }
 
             if (!plugins.hasPlugin("java-gradle-plugin")) {
@@ -164,6 +177,14 @@ subprojects {
                 }
             }
         }
+    }
+}
+
+val publishAllToGitHubPackages = tasks.register("publishAllToGitHubPackages") {
+    group = "publishing"
+    description = "Publishes all 7 release modules (including Gradle plugin marker) to GitHub Packages."
+    publishableModuleDescriptions.keys.forEach { moduleName ->
+        dependsOn(project(":$moduleName").tasks.named("publishAllPublicationsToGithubPackagesRepository"))
     }
 }
 
