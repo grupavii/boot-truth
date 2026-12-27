@@ -174,6 +174,7 @@ jobs:
         if: steps.meta.outputs.publish_gradle == 'true'
         env:
           RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          PUBLISHED_CENTRAL: ${{ steps.meta.outputs.publish }}
           GRADLE_PUBLISH_KEY: ${{ secrets.GRADLE_PUBLISH_KEY }}
           GRADLE_PUBLISH_SECRET: ${{ secrets.GRADLE_PUBLISH_SECRET }}
         run: |
@@ -182,6 +183,25 @@ jobs:
             echo "::notice::GRADLE_PUBLISH_KEY/GRADLE_PUBLISH_SECRET not configured; skipping Gradle Plugin Portal publication."
             exit 0
           fi
+
+          if [ "$PUBLISHED_CENTRAL" = "true" ]; then
+            POM_URL="https://repo1.maven.org/maven2/eu/grupavii/boottruth/boot-truth-diff/${RELEASE_VERSION}/boot-truth-diff-${RELEASE_VERSION}.pom"
+            echo "Waiting for ${POM_URL} to sync on Maven Central before publishing Gradle plugin..."
+            SYNCED="false"
+            for attempt in $(seq 1 40); do
+              if curl --fail --silent --head "$POM_URL" >/dev/null 2>&1; then
+                SYNCED="true"
+                echo "Maven Central artifact available (attempt ${attempt})."
+                break
+              fi
+              sleep 30
+            done
+            if [ "$SYNCED" != "true" ]; then
+              echo "::warning::boot-truth-diff:${RELEASE_VERSION} did not appear on Maven Central within 20 minutes. Skipping Gradle Plugin Portal publish so GitHub Release can complete; re-run Release via workflow_dispatch with publish_to_gradle_plugin_portal=true once Maven Central sync finishes."
+              exit 0
+            fi
+          fi
+
           ./gradlew :boot-truth-gradle-plugin:publishPlugins -Pversion="$RELEASE_VERSION" --stacktrace
 
       - name: Create GitHub Release with auto-generated changelog, CLI archives, and fat-JARs

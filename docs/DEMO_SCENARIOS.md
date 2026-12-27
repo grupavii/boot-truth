@@ -71,10 +71,26 @@ Or combine all 5 broken profiles in `WARN` mode and inspect `GET http://localhos
 
 ---
 
-## Scenario 3: Full Trap Proof Suite (31 Built-In Rules + 20 Live Checks)
+## Scenario 3: Full Trap Proof Suite (45 Built-In Rules + 30 Default / 1 Opt-In Live Checks)
 
-Run the full executable proof suite across all Spring Boot 4 rules and live checks (`CACHE`, `JDBC`, `RSOCKET`, `KAFKA`, `SEC`, `OAUTH2`, `SSL`, `OBS` / OpenTelemetry, `HTTP`, `R4J`, `R2DBC`, `AMQP`, `VTHREADS`, `TASK`, `SCHED`, `JACKSON`, `FLYWAY`, `LIQUIBASE`, and `BT-CLASSIC-001`):
+Run the full executable proof suite across all Spring Boot 4 rules and live checks (`CACHE`, `JDBC`, `JPA`, `REDIS`, `MONGO`, `SESSION`, `QUARTZ`, `MAIL`, `GRAPHQL`, `BATCH`, `JMS`, `AMQP`, `RSOCKET`, `KAFKA`, `SEC`, `OAUTH2`, `SSL`, `OBS` / OpenTelemetry, `HTTP`, `R4J`, `R2DBC`, `VTHREADS`, `TASK`, `SCHED`, `JACKSON`, `FLYWAY`, `LIQUIBASE`, and `BT-CLASSIC-001`):
 
 ```bash
 ./gradlew :boot-truth-junit:test
+```
+
+---
+
+## Scenario 4: Deterministic Auto-Fix & Harness-Agnostic Agent Remediation Brief (`boot-truth-autofix`)
+
+Preview deterministic Boot 3 → 4 config patches and generate a grounded Markdown remediation brief (with exact `path:line` source locations) for any coding agent:
+
+```bash
+./gradlew :boot-truth-autofix:fatJar
+java -jar boot-truth-autofix/build/libs/boot-truth-autofix-*-all.jar \
+  --project boot-truth-examples \
+  --baseline samples/baseline-boot3.json \
+  --target samples/target-boot4.json \
+  --format agent-prompt \
+  --agent-prompt-out build/boot-truth-agent-brief.md
 ```

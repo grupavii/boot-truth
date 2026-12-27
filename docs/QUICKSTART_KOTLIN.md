@@ -17,15 +17,15 @@ pluginManagement {
 ```kotlin
 // build.gradle.kts
 plugins {
-    id("eu.grupavii.boottruth.diff") version "0.5.0"
+    id("eu.grupavii.boottruth.diff") version "1.0.0"
 }
 
 dependencies {
     // Layer 1: Opt-in startup guard & live bean verification
-    implementation("eu.grupavii.boottruth:boot-truth-starter:0.5.0")
+    implementation("eu.grupavii.boottruth:boot-truth-starter:1.0.0")
 
     // Layer 2: JUnit 5 & AssertJ infrastructure contract assertions
-    testImplementation("eu.grupavii.boottruth:boot-truth-junit:0.5.0")
+    testImplementation("eu.grupavii.boottruth:boot-truth-junit:1.0.0")
 }
 ```
 
@@ -127,11 +127,11 @@ bootTruthDiff {
 
 ```yaml
 # .github/workflows/boot-upgrade-gate.yml
-- uses: grupavii/boot-truth/.github/actions/boot-truth-diff@v0.5.0
+- uses: grupavii/boot-truth/.github/actions/boot-truth-diff@v1.0.0
   with:
     baseline: samples/baseline-boot3.json
     target: samples/target-boot4.json
-    version: "0.5.0"
+    version: "1.0.0"
     format: sarif # outputs.report-path (.sarif) works directly with github/codeql-action/upload-sarif
     fail-on-regression: "true"
     comment-on-pr: "true" # Automatically renders Markdown for PR comments

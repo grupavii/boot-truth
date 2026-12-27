@@ -28,7 +28,7 @@ Add these secrets in **GitHub → Settings → Secrets and variables → Actions
 
 ---
 
-## Binary Compatibility (ABI) Policy (`0.9.0+`)
+## Binary Compatibility (ABI) Policy (`1.0.0+`)
 
 All 7 publishable modules enforce Kotlin `explicitApi()` and Kotlin ABI Validation (`checkKotlinAbi`, automatically executed by `./gradlew check`).
 
@@ -36,7 +36,7 @@ All 7 publishable modules enforce Kotlin `explicitApi()` and Kotlin ABI Validati
   ```bash
   ./gradlew updateKotlinAbi
   ```
-- Review the `git diff -- '*.api'` carefully before committing to guarantee zero accidental breaking ABI changes.
+- Review the `git diff -- '*.api'` carefully before committing to guarantee zero accidental breaking ABI changes within `1.x`.
 
 ---
 
@@ -46,17 +46,17 @@ All 7 publishable modules enforce Kotlin `explicitApi()` and Kotlin ABI Validati
 2. Update the pinned Maven version in [`cli/boot-truth-diff.java`](../cli/boot-truth-diff.java) and [`cli/boot-truth-autofix.java`](../cli/boot-truth-autofix.java) (`//DEPS ...:X.Y.Z`) so JBang users resolve the new release automatically.
 3. Verify everything locally (tests, ABI check, plugin validation, Maven Central bundle, and executable fat-JARs):
    ```bash
-   ./gradlew check packageCentralBundle :boot-truth-diff:fatJar :boot-truth-autofix:fatJar -Pversion=0.9.0
+   ./gradlew check packageCentralBundle :boot-truth-diff:fatJar :boot-truth-autofix:fatJar -Pversion=1.0.0
    ```
 4. Commit, tag, and push:
    ```bash
-   git tag v0.9.0
-   git push origin main v0.9.0
+   git tag v1.0.0
+   git push origin main v1.0.0
    ```
 5. Pushing a `v*.*.*` tag automatically triggers [`.github/workflows/release.yml`](../.github/workflows/release.yml), which:
-   - Runs `./gradlew check -Pversion=0.9.0` (including `checkKotlinAbi` and `validatePlugins`) on JDK 21.
+   - Runs `./gradlew check -Pversion=1.0.0` (including `checkKotlinAbi` and `validatePlugins`) on JDK 21.
    - Builds signed POMs, JARs, `-sources.jar`, `-javadoc.jar`, and checksums via `packageCentralBundle -PrequireSigning=true`.
    - Uploads the bundle to Maven Central Portal (`publishingType=AUTOMATIC`).
-   - Publishes `eu.grupavii.boottruth.diff` to the Gradle Plugin Portal (when `GRADLE_PUBLISH_KEY`/`GRADLE_PUBLISH_SECRET` are configured).
+   - Waits for `boot-truth-diff` to sync on Maven Central and publishes `eu.grupavii.boottruth.diff` to the Gradle Plugin Portal (when `GRADLE_PUBLISH_KEY`/`GRADLE_PUBLISH_SECRET` are configured; can also be triggered standalone via `workflow_dispatch`).
    - Creates a GitHub Release with auto-generated categorized release notes and attaches `.zip`, `.tar`, and executable `-all.jar` fat-JARs (each with `.sha256` checksums) for both `boot-truth-diff` and `boot-truth-autofix`.
 6. Bump `version` in [`gradle.properties`](../gradle.properties) to the next `-SNAPSHOT` (e.g., `1.1.0-SNAPSHOT`).

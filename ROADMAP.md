@@ -2,7 +2,7 @@
 
 This roadmap tracks completed milestones and upcoming work for **BootTruth** (`eu.grupavii.boottruth`) on the path from core foundation to `v1.0.0`.
 
-> **Current status:** `v0.5.0` released to [Maven Central](https://central.sonatype.com/search?q=g:eu.grupavii.boottruth) — `v0.6.0` through `v0.9.0` completed on `main`; preparing agentic remediation prompts & final API freeze before `v1.0.0`.
+> **Current status:** **`v1.0.0`** ready for release to [Maven Central](https://central.sonatype.com/search?q=g:eu.grupavii.boottruth), Gradle Plugin Portal, JBang, and GitHub Releases (`45` built-in rules, `30` default + `1` opt-in live bean checks, `92` Boot 3 → 4 package relocations, `19` class splits, `15` deterministic auto-fix recipes + harness-agnostic agent remediation briefs).
 > **Runtime scope:** BootTruth runtime modules (`boot-truth-core`, `boot-truth-junit`, `boot-truth-starter`) stay cleanly **Spring Boot 4.0+ native** (no legacy Boot 3 runtime compatibility layer). Spring Boot 3.x teams follow the zero-dependency Boot 3 baseline-capture guide in [`docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md`](docs/BOOT3_TO_BOOT4_MIGRATION_GUIDE.md) and diff against Boot 4 using standalone `boot-truth-diff`.
 
 ---
@@ -136,9 +136,9 @@ This roadmap tracks completed milestones and upcoming work for **BootTruth** (`e
 
 ---
 
-## v1.0.0 — Final 1.0 API Freeze & Public Release 🎯
+## v1.0.0 — Stable 1.0 API Freeze & Public Release ✅
 
-- [ ] Final 1.0.0 public API audit & freeze across all 7 publishable modules (Maven Central + Gradle Plugin Portal + GitHub Releases)
+- [x] Final 1.0.0 public API audit, binary compatibility baselines (`checkKotlinAbi` across all 7 publishable modules), live E2E verification on `boot-truth-examples`, and release pipeline readiness (Maven Central + Gradle Plugin Portal + executable fat-JARs + JBang catalog + GitHub Releases)
 
 ---
 

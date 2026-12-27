@@ -35,9 +35,9 @@ inputs:
     required: false
     default: ""
   version:
-    description: "BootTruth CLI release version to download (e.g. '0.9.0', 'latest', or 'source' to build from the action checkout)."
+    description: "BootTruth CLI release version to download (e.g. '1.0.0', 'latest', or 'source' to build from the action checkout)."
     required: false
-    default: "0.5.0"
+    default: "1.0.0"
   sha256:
     description: "Optional expected SHA-256 hex digest of boot-truth-diff-<version>.zip (overrides downloading the release .sha256 sidecar)."
     required: false
@@ -117,7 +117,7 @@ runs:
           fi
 
           if [[ ! "${RESOLVED_VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::Invalid BootTruth version '${RESOLVED_VERSION}'. Expected a SemVer release (e.g. 0.8.0), 'latest', or 'source'."
+            echo "::error::Invalid BootTruth version '${RESOLVED_VERSION}'. Expected a SemVer release (e.g. 1.0.0), 'latest', or 'source'."
             exit 1
           fi
 

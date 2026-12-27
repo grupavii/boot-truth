@@ -1,6 +1,6 @@
 ///usr/bin/env jbang "$0" "$@" ; exit $?
 //JAVA 21+
-//DEPS eu.grupavii.boottruth:boot-truth-diff:0.9.0
+//DEPS eu.grupavii.boottruth:boot-truth-diff:1.0.0
 
 import eu.grupavii.boottruth.diff.BootTruthDiffCliKt;
 

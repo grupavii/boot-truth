@@ -139,18 +139,19 @@ jbang boot-truth-diff@grupavii/boot-truth samples/baseline-boot3.json samples/ta
 jbang boot-truth-autofix@grupavii/boot-truth --project . --dry-run
 
 # Or standalone executable fat-JAR from GitHub Releases
-java -jar boot-truth-diff-0.9.0-all.jar samples/baseline-boot3.json samples/target-boot4.json --format markdown --fail-on-regression
-java -jar boot-truth-autofix-0.9.0-all.jar --project . --dry-run
+java -jar boot-truth-diff-1.0.0-all.jar samples/baseline-boot3.json samples/target-boot4.json --format markdown --fail-on-regression
+java -jar boot-truth-autofix-1.0.0-all.jar --project . --dry-run
+java -jar boot-truth-autofix-1.0.0-all.jar --project . --format agent-prompt --agent-prompt-out boot-truth-agent-brief.md
 ```
 
 Or drop the reusable composite GitHub Action into any PR workflow:
 
 ```yaml
-- uses: grupavii/boot-truth/.github/actions/boot-truth-diff@v0.5.0
+- uses: grupavii/boot-truth/.github/actions/boot-truth-diff@v1.0.0
   with:
     baseline: samples/baseline-boot3.json
     target: samples/target-boot4.json
-    version: "0.5.0"
+    version: "1.0.0"
     fail-on-regression: "true"
     comment-on-pr: "true"
     # Optional: suppress approved drifts (or commit a .boot-truth-ignore file in repo root)
